@@ -1,4 +1,4 @@
-package org.gapsigner.core.ur
+package org.gapvault.core.ur
 
 import com.gorunjinian.bcur.Cbor
 import com.gorunjinian.bcur.ResultType

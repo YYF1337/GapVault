@@ -34,14 +34,14 @@ wsh(sortedmulti(2,[fp/84'/0'/0']xpubA/0/*,[fp/84'/0'/0']xpubB/0/*,[fp/84'/0'/0']
 
 | 功能 | 位置 |
 |---|---|
-| 描述符构建与校验和 | `core/src/main/kotlin/org/gapsigner/core/btc/MultisigDescriptor.kt` |
-| BDK 钱包封装 | `core/src/main/kotlin/org/gapsigner/core/btc/BtcMultisigWallet.kt` |
-| PSBT 二维码传输 | `core/src/main/kotlin/org/gapsigner/core/ur/PsbtUr.kt` |
-| Android 冷端 | `app-cold/src/main/kotlin/org/gapsigner/cold/MainActivity.kt` |
+| 描述符构建与校验和 | `core/src/main/kotlin/org/gapvault/core/btc/MultisigDescriptor.kt` |
+| BDK 钱包封装 | `core/src/main/kotlin/org/gapvault/core/btc/BtcMultisigWallet.kt` |
+| PSBT 二维码传输 | `core/src/main/kotlin/org/gapvault/core/ur/PsbtUr.kt` |
+| Android 冷端 | `app-cold/src/main/kotlin/org/gapvault/cold/MainActivity.kt` |
 
 ## 验证
 
-`core/src/test/kotlin/org/gapsigner/core/btc/BtcMultisigWalletTest.kt` 覆盖：
+`core/src/test/kotlin/org/gapvault/core/btc/BtcMultisigWalletTest.kt` 覆盖：
 
 - 2-of-3 P2WSH 地址确定性与差异性。
 - 含私钥与仅公钥派生地址一致。

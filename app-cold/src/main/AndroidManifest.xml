@@ -18,9 +18,9 @@
 
     <application
         android:allowBackup="false"
-        android:label="GAP Signer"
+        android:label="GapVault"
         android:supportsRtl="true"
-        android:theme="@style/Theme.GapSigner"
+        android:theme="@style/Theme.GapVault"
         android:usesCleartextTraffic="false">
 
         <activity

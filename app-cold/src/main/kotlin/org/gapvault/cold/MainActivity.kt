@@ -1,4 +1,4 @@
-package org.gapsigner.cold
+package org.gapvault.cold
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -53,12 +53,12 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.delay
-import org.gapsigner.core.btc.BtcMultisigWallet
-import org.gapsigner.core.btc.BtcNetwork
-import org.gapsigner.core.btc.CosignerKey
-import org.gapsigner.core.btc.MultisigDescriptor
-import org.gapsigner.core.ur.PsbtUr
-import org.gapsigner.core.ur.PsbtUrDecoder
+import org.gapvault.core.btc.BtcMultisigWallet
+import org.gapvault.core.btc.BtcNetwork
+import org.gapvault.core.btc.CosignerKey
+import org.gapvault.core.btc.MultisigDescriptor
+import org.gapvault.core.ur.PsbtUr
+import org.gapvault.core.ur.PsbtUrDecoder
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

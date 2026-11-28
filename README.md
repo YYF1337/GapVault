@@ -1,4 +1,4 @@
-# GAP Signer
+# GapVault
 
 Android 气隙多签签名器。冷端离线保管私钥并签名，观察端联网构造交易与广播，两端仅通过二维码通信。
 
@@ -19,7 +19,7 @@ Android 气隙多签签名器。冷端离线保管私钥并签名，观察端联
 ## 架构
 
 ```
-gap-signer/
+GapVault/
 ├── core/       纯 Kotlin：描述符、PSBT、UR 传输
 └── app-cold/   Android 冷端：扫码、核对、签名、展示二维码
 ```

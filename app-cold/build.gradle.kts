@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "org.gapsigner.cold"
+    namespace = "org.gapvault.cold"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "org.gapsigner.cold"
+        applicationId = "org.gapvault.cold"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

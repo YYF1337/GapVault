@@ -1,4 +1,4 @@
-package org.gapsigner.core.btc
+package org.gapvault.core.btc
 
 /** 多签脚本类型。 */
 enum class ScriptType {

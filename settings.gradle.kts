@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "gap-signer"
+rootProject.name = "GapVault"
 
 include(":core")
 include(":app-cold")
