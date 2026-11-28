@@ -63,6 +63,7 @@ app-cold → core → BDK（平台制品）+ bcur-kotlin（平台制品）
 ## 文档
 
 - `docs/multisig.md`：描述符、PSBT 流程、代码入口与限制。
+- `docs/chain-adapters.md`：TRON 多签、TRON 资源质押、EVM 质押等链特有功能的扩展方案。
 - `.github/workflows/build.yml`：CI 执行 core 测试、冷端构建与权限校验。
 
 ## 集成与借鉴
