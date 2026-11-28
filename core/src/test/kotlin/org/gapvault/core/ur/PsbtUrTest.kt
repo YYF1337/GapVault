@@ -1,4 +1,4 @@
-package org.gapsigner.core.ur
+package org.gapvault.core.ur
 
 import java.util.Base64
 import kotlin.test.Test

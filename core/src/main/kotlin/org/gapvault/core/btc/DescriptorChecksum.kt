@@ -1,4 +1,4 @@
-package org.gapsigner.core.btc
+package org.gapvault.core.btc
 
 /**
  * BIP-380 描述符校验和。

@@ -1,4 +1,4 @@
-package org.gapsigner.core.btc
+package org.gapvault.core.btc
 
 import org.bitcoindevkit.Address
 import org.bitcoindevkit.Amount
