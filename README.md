@@ -62,6 +62,8 @@ app-cold → core → BDK（平台制品）+ bcur-kotlin（平台制品）
 
 ## 文档
 
+- `docs/requirements.md`：需求基线，功能、安全、兼容性、交付要求与实现状态。
+- `docs/design/`：设计文档历史，含链调研、范围、安全、多签方案。
 - `docs/multisig.md`：描述符、PSBT 流程、代码入口与限制。
 - `docs/chain-adapters.md`：全部计划支持链的原生多签、质押、治理、代币标准与参考项目清单。
 - `.github/workflows/build.yml`：CI 执行 core 测试、冷端构建与权限校验。
