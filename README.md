@@ -62,6 +62,7 @@ app-cold → core → BDK（平台制品）+ bcur-kotlin（平台制品）
 
 ## 文档
 
+- `AGENTS.md`：项目全量信息、硬性约束、构建命令与代理操作清单。
 - `docs/requirements.md`：需求基线，功能、安全、兼容性、交付要求与实现状态。
 - `docs/design/`：设计文档历史，含链调研、范围、安全、多签方案。
 - `docs/multisig.md`：描述符、PSBT 流程、代码入口与限制。
