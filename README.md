@@ -1,105 +1,75 @@
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 # GapVault
 
-Android 气隙多签签名器。冷端离线保管私钥并签名，观察端联网构造交易与广播，两端仅通过二维码通信。
+GapVault is an Android air-gapped multisig signer. The cold app keeps private keys offline and signs transactions; the watch-only app builds transactions and broadcasts. Data moves between the two devices only through QR codes.
 
-当前实现范围：**BTC 原生多签**。EVM、自研观察端、三重认证、内存零化属于后续阶段。
+**Limit**: the code has not been audited by a third party. Do not use it for large amounts. The cold device must stay offline permanently (no SIM, Wi-Fi, Bluetooth, or NFC).
 
-## 状态
+## What it does
 
-| 模块 | 状态 |
-|---|---|
-| 描述符多签（P2WSH / P2SH-P2WSH / P2SH） | 已实现 |
-| PSBT 签名、合并、finalize、提取交易 | 已实现，JVM 测试通过 |
-| BC-UR v2 动画二维码（`crypto-psbt`） | 已实现，往返测试通过 |
-| Android 冷端（Compose，无 INTERNET 权限） | 已构建，APK 权限仅 CAMERA |
-| 自研观察端 App | 未实现；当前使用 Sparrow / BlueWallet 作为观察端 |
-| 多套助记词管理、三重认证、内存零化 | 未实现 |
-| EVM / Layer2 | 未实现 |
+- **Cold app (`app-cold`)**: encrypted vault (AES-256-GCM, Keystore + Argon2id wrapping), signing authentication, transaction field-by-field review, QR signing. The manifest does not declare `INTERNET`; a build task `verifyNoInternetPermission` fails the build if it appears.
+- **Watch-only app (`app-watch`)**: read-only wallets, PSBT building, signature merging, EVM / TRON / Solana / LTC / DOGE / BCH / ZEC broadcasting, WalletConnect v2 request forwarding, balances with USDT conversion (CoinGecko, 5-minute cache).
+- **Shared core (`shared/core`)**: pure Kotlin descriptor / PSBT / BC-UR / multi-chain derivation code. `ChainAdapter` + `ChainRegistry` register per-chain adapters.
+- **Supported chains**: BTC (descriptor multisig, P2WSH / P2SH-P2WSH / P2SH), EVM, TRON, Litecoin, Dogecoin, Bitcoin Cash, Zcash (transparent, v5 / ZIP-244), Stellar, Solana, Cosmos, XRP, TON, NEAR, Sui, Aptos, Filecoin, CKB, Cardano, Substrate, Monero.
+- **Chain-specific operations**: TRON staking / resource delegation / SR voting / permission updates; Cosmos delegation, redelegation, rewards, governance and IBC transfers; Solana SPL token transfers, ATA creation and Stake Program instructions; XRP TrustSet, NFT offers and escrow; TON Jetton transfers; EVM Permit2, governance votes, Safe execTransaction, ERC-4337 and beacon deposits.
+- **Bilingual UI**: English (default) and Simplified Chinese, switchable in Settings; applies after app restart.
+- **Monero**: import via official 24/25-word mnemonic or spend key; export as the official 25-word backup for recovery in official wallets. BIP-39 direct derivation to Monero addresses is deliberately not supported — such addresses cannot be recovered in official wallets.
 
-## 架构
+## Quick start
 
-```
-GapVault/
-├── core/       纯 Kotlin：描述符、PSBT、UR 传输
-└── app-cold/   Android 冷端：扫码、核对、签名、展示二维码
-```
-
-依赖方向：
-
-```
-app-cold → core → BDK（平台制品）+ bcur-kotlin（平台制品）
-```
-
-冷端 `AndroidManifest.xml` 不声明 `android.permission.INTERNET`。
-
-## 构建
-
-环境要求：JDK 17、Android SDK 34。`minSdk` 为 24，由 `bdk-android` 决定。
+Prerequisites: JDK 17, Android SDK 34, Windows / macOS / Linux.
 
 ```bash
-./gradlew :core:test
+./gradlew :shared:core:test
 ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission
+./gradlew :app-watch:assembleDebug
 ```
 
-产物：`app-cold/build/outputs/apk/debug/app-cold-debug.apk`。
+Expected output: `BUILD SUCCESSFUL`; APKs at `app-cold/build/outputs/apk/debug/app-cold-debug.apk` and `app-watch/build/outputs/apk/debug/app-watch-debug.apk`.
 
-## 使用流程
+Configuration: `local.properties` holds `sdk.dir`. The watch app reads `WALLETCONNECT_PROJECT_ID` from `local.properties` or the environment (empty disables WalletConnect).
 
-```
-观察端（Sparrow / BlueWallet）
-  1. 导入多签描述符，创建只读钱包
-  2. 构造交易，生成未签名 PSBT 二维码
+## Usage flow
 
-冷端（app-cold）
-  3. 扫码，解码 crypto-psbt
-  4. 核对输入、输出、找零地址、金额、手续费
-  5. 使用本机私钥签名，展示签名 PSBT 二维码
-
-观察端
-  6. 扫描签名二维码
-  7. 合并其他签名，finalize，广播
+```text
+Cold device: create vault → create/import recovery phrase → export public keys (QR)
+Watch-only:  scan keys → build unsigned PSBT → show QR
+Cold device: scan → review inputs/outputs/fee → authenticate → sign → show QR
+Watch-only:  scan signature → merge → finalize → broadcast
 ```
 
-## 文档
+Signing requires the cold device to fully decode a transaction before any signature; requests that cannot be decoded or that carry unknown methods are rejected, and flagged transactions need an explicit acknowledgment. dApp flows use the `GVD1` / `GVS1` QR envelope protocol.
 
-- `AGENTS.md`：项目全量信息、硬性约束、构建命令与代理操作清单。
-- `docs/requirements.md`：需求基线，功能、安全、兼容性、交付要求与实现状态。
-- `docs/design/`：设计文档历史，含链调研、范围、安全、多签方案。
-- `docs/multisig.md`：描述符、PSBT 流程、代码入口与限制。
-- `docs/chain-adapters.md`：全部计划支持链的原生多签、质押、治理、代币标准与参考项目清单。
-- `.github/workflows/build.yml`：CI 执行 core 测试、冷端构建与权限校验。
+## Documentation
 
-## 集成与借鉴
+- [docs/requirements.md](docs/requirements.md) — requirements baseline
+- [docs/multisig.md](docs/multisig.md) — descriptor / PSBT implementation
+- [docs/chain-adapters.md](docs/chain-adapters.md) — per-chain capability matrix
+- [docs/progress.md](docs/progress.md) — progress and node configuration
+- [docs/security-review.md](docs/security-review.md) — internal security review
+- [SECURITY.md](SECURITY.md) — vulnerability reporting
 
-本项目不重复实现底层密码学与二维码协议，按以下方式整合现有开源实现。
+## Development
 
-| 项目 | 许可证 | 用途 | 使用方式 |
-|---|---|---|---|
-| [bitcoindevkit/bdk](https://github.com/bitcoindevkit/bdk) | Apache-2.0 OR MIT | 描述符解析、地址派生、PSBT、钱包与签名引擎 | 依赖 `org.bitcoindevkit:bdk-jvm` / `bdk-android` |
-| [gorunjinian/bcur-kotlin](https://github.com/gorunjinian/bcur-kotlin) | MIT | BC-UR v2 编解码、Bytewords、喷泉码 | 依赖 `com.gorunjinian:bcur-kotlin` |
-| [KeystoneHQ/ur-registry](https://github.com/KeystoneHQ/ur-registry) | Apache-2.0 | `crypto-psbt` 等 UR 类型与 CBOR 结构定义 | 协议参考 |
-| [OneKey Air-Gap 文档](https://developer.onekey.so/en/air-gap/) | 文档 | UR 类型路由、v1/v2 解码器差异 | 协议参考 |
-| [sparrowwallet/sparrow](https://github.com/sparrowwallet/sparrow) | Apache-2.0 | 多签 PSBT 工作流、描述符交互、气隙签名流程 | 设计参考，未复制代码 |
-| [BlueWallet](https://github.com/BlueWallet/BlueWallet) | MIT | Vault 多签的创建、备份与协调流程 | 设计参考，未复制代码 |
-| [AirVault / Lensly](https://github.com/al-shukran/airvault) | Apache-2.0 | 无 INTERNET 权限的 manifest 约束与构建期校验思路 | 设计参考 |
-| [MetroVault](https://github.com/gorunjinian/MetroVault) | GPL-3.0 | 冷端安全策略、暴力破解防护、多地址类型管理 | 设计参考，未复制代码 |
-| [Bitcoin Core](https://github.com/bitcoin/bitcoin) | MIT | BIP-380 描述符校验和算法 | 算法参考，独立实现 |
-| [BIP-67](https://github.com/bitcoin/bips/blob/master/bip-0067.mediawiki) / [BIP-174](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki) / [BIP-370](https://github.com/bitcoin/bips/blob/master/bip-0370.mediawiki) | BIP | `sortedmulti`、PSBT v0/v2 | 规范依据 |
+```bash
+./gradlew :shared:core:test            # core unit tests
+./gradlew :app-cold:testDebugUnitTest  # cold app unit tests
+./gradlew :app-watch:testDebugUnitTest # watch app unit tests
+./gradlew :app-cold:lintDebug          # lint
+```
 
-许可证隔离说明：
+CI runs core + unit tests, both debug builds, and the permission check (`.github/workflows/build.yml`). Instrumented signing tests live in `app-cold/src/androidTest/` and need a device or emulator.
 
-- 仅以依赖方式使用 Apache-2.0 / MIT 项目。
-- GPL-3.0 项目（MetroVault、Polkadot Vault）仅参考设计，不复制代码。
-- 本项目采用 Apache-2.0。
+See [CONTRIBUTING.md](CONTRIBUTING.md) for build, test and commit conventions.
 
-## 安全说明
+## Security model
 
-- 未经第三方审计，勿用于大额资金。
-- 仅在测试网或极小金额下验证。
-- 冷端设备须恢复出厂、移除 SIM、关闭 Wi-Fi/蓝牙/NFC，并永久保持离线。
-- 签名前必须在冷端屏幕核对收款地址、金额、找零地址与手续费。
-- 助记词仅离线备份，禁止截图、拍照、云端存储。
+- The cold app runs without `INTERNET`; camera and screen are the only data channels.
+- Keys stay in byte arrays, are encrypted at rest with AES-256-GCM (DEK wrapped by Keystore and Argon2id password), and are zeroed on lock.
+- Startup device checks (root indicators, debugger, hook frameworks, APK signature baseline) are local and read-only; a signature mismatch blocks wallet features.
+- Not covered: physical forensics, system-level malware, screen/camera hijacking, supply-chain attacks. See [docs/security-review.md](docs/security-review.md).
 
-## 许可证
+## Status and support
 
-Apache License 2.0，见 `LICENSE`。
+Pre-release software (version 0.1.0), under active development. Licensed Apache-2.0; see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Use the issue tracker for bug reports.
