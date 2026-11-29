@@ -45,6 +45,7 @@
 
     <!-- Scanner -->
     <string name="signsc_waiting_scan">Waiting for scan</string>
+    <string name="signsc_open_camera">Open camera to scan</string>
     <string name="signsc_scan_support">Supports crypto-psbt, bytes UR and GVD1 requests; multi-frame payloads are joined automatically.</string>
     <string name="signsc_ur_parse_failed">Failed to parse the UR QR code</string>
     <string name="signsc_qr_unrecognized">QR content not recognized</string>

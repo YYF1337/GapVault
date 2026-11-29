@@ -235,7 +235,12 @@ private fun QrScannerImpl(
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
-            val view = PreviewView(ctx)
+            // SurfaceView 在 Compose 互操作里会被 MIUI 合成到错误位置（盖住文字）；
+            // 改用 TextureView（COMPATIBLE），由 CameraX 通过变换矩阵对齐，屏幕上渲染正确。
+            val view = PreviewView(ctx).apply {
+                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                scaleType = PreviewView.ScaleType.FILL_CENTER
+            }
             val future = ProcessCameraProvider.getInstance(ctx)
             future.addListener({
                 val provider = future.get()

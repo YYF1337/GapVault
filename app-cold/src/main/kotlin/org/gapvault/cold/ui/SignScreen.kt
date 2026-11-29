@@ -19,10 +19,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +71,7 @@ internal fun SignScreen(vm: ColdViewModel) {
     var scannerError by remember { mutableStateOf<String?>(null) }
     var gate by remember { mutableStateOf(false) }
     var pendingAck by remember { mutableStateOf(false) }
+    var showScanner by remember { mutableStateOf(false) }
     val decoder = remember(sessionId) { SignQrDecoder() }
     val delivered = remember(sessionId) { AtomicBoolean(false) }
     val ctx = LocalContext.current
@@ -178,6 +184,7 @@ internal fun SignScreen(vm: ColdViewModel) {
             scanning -> ScannerCard(
                 progress = progress,
                 error = scannerError,
+                onOpenScanner = { showScanner = true },
                 onPart = { raw ->
                     if (delivered.get()) return@ScannerCard
                     val text = raw.trim()
@@ -188,6 +195,7 @@ internal fun SignScreen(vm: ColdViewModel) {
                         }
                         progress = decoder.progress
                         if (payload != null && delivered.compareAndSet(false, true)) {
+                            showScanner = false
                             scanning = false
                             when (payload) {
                                 is SignQrPayload.Psbt -> vm.onPsbtDecoded(payload.base64)
@@ -196,6 +204,7 @@ internal fun SignScreen(vm: ColdViewModel) {
                         }
                     } else if (text.startsWith("GVD1") || text.startsWith("{")) {
                         if (delivered.compareAndSet(false, true)) {
+                            showScanner = false
                             scanning = false
                             progress = 1.0
                             vm.onDappRaw(text)
@@ -215,6 +224,40 @@ internal fun SignScreen(vm: ColdViewModel) {
         if (scanning && vm.pendingPsbt == null && vm.dappRequest == null) {
             GvBanner(stringResource(R.string.signsc_banner_auto_match))
         }
+    }
+
+    if (scanning && showScanner) {
+        SignScanDialog(
+            progress = progress,
+            error = scannerError,
+            onPart = { raw ->
+                if (delivered.get()) return@SignScanDialog
+                val text = raw.trim()
+                if (text.startsWith("UR:", ignoreCase = true)) {
+                    val payload = runCatching { decoder.receive(text) }.getOrElse {
+                        scannerError = it.message ?: ctx.getString(R.string.signsc_ur_parse_failed)
+                        null
+                    }
+                    progress = decoder.progress
+                    if (payload != null && delivered.compareAndSet(false, true)) {
+                        showScanner = false
+                        scanning = false
+                        when (payload) {
+                            is SignQrPayload.Psbt -> vm.onPsbtDecoded(payload.base64)
+                            is SignQrPayload.Text -> vm.onDappRaw(payload.value)
+                        }
+                    }
+                } else if (text.startsWith("GVD1") || text.startsWith("{")) {
+                    if (delivered.compareAndSet(false, true)) {
+                        showScanner = false
+                        scanning = false
+                        progress = 1.0
+                        vm.onDappRaw(text)
+                    }
+                }
+            },
+            onDismiss = { showScanner = false }
+        )
     }
 
     if (gate) {
@@ -237,6 +280,7 @@ internal fun SignScreen(vm: ColdViewModel) {
 private fun ScannerCard(
     progress: Double,
     error: String?,
+    onOpenScanner: () -> Unit,
     onPart: (String) -> Unit
 ) {
     GvCard {
@@ -264,11 +308,78 @@ private fun ScannerCard(
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            QrScannerManual(
-                Modifier.fillMaxWidth().widthIn(max = 320.dp).aspectRatio(1f),
-                onResult = onPart
-            )
+        GvPrimaryButton(
+            text = stringResource(R.string.signsc_open_camera),
+            onClick = onOpenScanner,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/**
+ * 扫码对话框：相机预览放在独立窗口里。
+ *
+ * 主窗口内嵌 SurfaceView 在 MIUI 上会被合成到错误位置（盖住文字），对话框窗口则每次
+ * 打开都重新定位，渲染可靠；对话框保持打开直到 UR 多帧拼接完成，进度实时刷新。
+ */
+@Composable
+private fun SignScanDialog(
+    progress: Double,
+    error: String?,
+    onPart: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground
+        ) {
+            Column(Modifier.fillMaxSize().padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.signsc_waiting_scan),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatusTag("${(progress * 100).toInt()}%")
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = stringResource(org.gapvault.shared.ui.R.string.qr_cancel)
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.signsc_scan_support),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { progress.toFloat() },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let {
+                    Spacer(Modifier.height(8.dp))
+                    GvBanner(it, error = true)
+                }
+                Spacer(Modifier.height(16.dp))
+                Surface(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    QrScannerManual(
+                        Modifier.fillMaxSize(),
+                        onResult = onPart
+                    )
+                }
+            }
         }
     }
 }

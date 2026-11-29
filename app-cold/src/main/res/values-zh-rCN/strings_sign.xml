@@ -45,6 +45,7 @@
 
     <!-- 扫码 -->
     <string name="signsc_waiting_scan">等待扫码</string>
+    <string name="signsc_open_camera">打开相机扫码</string>
     <string name="signsc_scan_support">支持 crypto-psbt、bytes UR 与 GVD1 请求，多帧自动拼接。</string>
     <string name="signsc_ur_parse_failed">无法解析 UR 二维码</string>
     <string name="signsc_qr_unrecognized">二维码内容无法识别</string>

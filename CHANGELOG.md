@@ -28,6 +28,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - CI: third-party actions pinned to full commit SHAs; duplicate permission-check invocation removed.
 - QA: on-device regression pass on a physical device; the fixes below were found and verified on hardware.
+- UX: the Sign tab no longer embeds a persistent camera view — the camera preview opens in a dedicated dialog window (matching the QR input fields) because an always-attached SurfaceView inside the main window is composited at the wrong position on MIUI and covers the request text; the multi-frame UR progress keeps updating inside the dialog and closes when the payload completes.
 - UX: password fields, unlock and setup screens now resize above the soft keyboard (`adjustResize` + `imePadding`), so the confirmation field and primary button are reachable while typing; the same padding is applied to watch screens.
 - UX: unlock screen labels the field "Vault password" and adds an explicit hint that a lost password can only be recovered by destroying the vault and rebuilding from the recovery phrase.
 - UX: wrong-password unlock error no longer claims the vault may be corrupted; import errors are localized instead of leaking raw core messages.
