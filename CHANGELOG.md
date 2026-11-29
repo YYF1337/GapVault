@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Zcash: ZIP-316 unified address decoding (Bech32m + F4Jumble + TLV, validated against the librustzcash vector) with Sapling/Orchard/transparent receiver extraction; payments can be sent to a unified address's transparent receiver with an explicit "funds arrive transparently" notice.
 - Monero: subaddress derivation (`m = Hs("SubAddr\\0" || a || major || minor)`, `D = B + mG`, `C = aD`) verified against six official vectors; account 0/index 0 returns the primary address.
 - Zcash: address classification — transparent t1 only; t3 P2SH, Sapling (z…) and Unified (u…) addresses are rejected with an explicit explanation instead of a generic format error.
 - Monero: strict address validation (network prefix, Keccak checksum, standard/integrated/subaddress) when adding watch-only addresses, replacing the previous length-only check.

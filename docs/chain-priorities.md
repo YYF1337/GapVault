@@ -53,11 +53,13 @@ APT（$0.53B）、FIL（$0.48B）、DOT（$1.2B）。其中 DOT 需要 sr25519�
 
 ZEC 目前「闭环」只对透明地址成立。2026 年 ZEC 的市值上涨几乎全部来自 shielded 叙事，而本项目：
 
-- 不支持 t→z、z→z、z→t；
+- 不支持 t→z、z→z、z→t 的屏蔽池交易；
 - 不支持 Orchard / Sapling 密钥与 note 管理；
 - 冷端无法解析 shielded 交易。
 
-补齐 Orchard 签名（Halo 2）在 Kotlin 中相当于重写一个证明系统，不建议做。**现实定位：ZEC 只作透明地址钱包**，并在 UI 上明确写「不支持隐私地址」，避免误导。
+已实现（2026-11-29）：ZIP-316 统一地址解析（Bech32m + F4Jumble + TLV，官方 librustzcash 向量验证），可识别 UA 中的透明 / Sapling / Orchard 接收者；**付款到「含透明接收者的 UA」已可用**，会明确提示资金以透明方式到账。纯屏蔽地址（zs1、仅屏蔽 UA）在观察端被拒绝并说明原因。
+
+补齐 Orchard 签名（Halo 2）在 Kotlin 中相当于重写一个证明系统，不建议做；若必须，唯一现实路径是引入 librustzcash 的 Rust JNI（需 NDK + 供应链评估），属独立立项。**现实定位：ZEC 作为透明地址钱包，并对统一地址做透明收款。**
 
 ## 4. 门罗专项（XMR）
 

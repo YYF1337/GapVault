@@ -35,6 +35,7 @@ import org.gapvault.core.ton.TonWalletV4R2
 import org.gapvault.core.ton.connect.TonConnectLinks
 import org.gapvault.core.tron.TronWitness
 import org.gapvault.core.tron.TronWitnesses
+import org.gapvault.core.utxo.ZcashAddress
 import org.gapvault.core.watch.ExportBundle
 import org.gapvault.core.watch.ExportedWallet
 import org.gapvault.core.watch.WatchExport
@@ -2347,6 +2348,19 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             onResult(null)
             return
         }
+        // ZEC 允许填统一地址：取其透明接收者付款，并在界面上明确告知资金透明到账。
+        val recipient = if (chain == Chain.ZEC) {
+            ZcashAddress.transparentRecipient(to) ?: run {
+                message = str(R.string.wvm_zec_recipient_unsupported)
+                onResult(null)
+                return
+            }
+        } else {
+            to.trim()
+        }
+        if (recipient != to.trim()) {
+            message = str(R.string.wvm_zec_unified_transparent, recipient)
+        }
         if (busy) return
         busy = true
         message = null
@@ -2384,7 +2398,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     val outputs = JSONArray().put(
                         JSONObject()
-                            .put("address", to.trim())
+                            .put("address", recipient)
                             .put("valueSat", amountSat)
                     )
                     if (change > dust) {

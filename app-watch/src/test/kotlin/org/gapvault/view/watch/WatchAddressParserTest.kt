@@ -51,15 +51,20 @@ class WatchAddressParserTest {
             WatchAddressParser.rejectionOf(Chain.ZEC, t3)
         )
 
-        assertNull(WatchAddressParser.normalize(Chain.ZEC, "zs1qqqqqqqqqqqq"))
+        assertNull(WatchAddressParser.normalize(Chain.ZEC, "zs1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpq6d8g"))
         assertEquals(
             WatchAddressParser.Rejection.ZEC_SHIELDED,
-            WatchAddressParser.rejectionOf(Chain.ZEC, "zs1qqqqqqqqqqqq")
+            WatchAddressParser.rejectionOf(
+                Chain.ZEC,
+                "zs1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpq6d8g"
+            )
         )
-        assertNull(WatchAddressParser.normalize(Chain.ZEC, "u1qqqqqqqqqqqq"))
+        val saplingOnlyUa =
+            "u1qpatys4zruk99pg59gcscrt7y6akvl9vrhcfyhm9yxvxz7h87q6n8cgrzzpe9zru68uq39uhmlpp5uefxu0su5uqyqfe5zp3tycn0ecl"
+        assertNull(WatchAddressParser.normalize(Chain.ZEC, saplingOnlyUa))
         assertEquals(
             WatchAddressParser.Rejection.ZEC_UNIFIED,
-            WatchAddressParser.rejectionOf(Chain.ZEC, "u1qqqqqqqqqqqq")
+            WatchAddressParser.rejectionOf(Chain.ZEC, saplingOnlyUa)
         )
     }
 

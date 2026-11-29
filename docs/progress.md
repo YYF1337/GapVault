@@ -19,7 +19,7 @@
 | Litecoin | 是 | hex / WIF | 是 | 是 | P2PKH/P2WPKH | 是 | 可用 |
 | Dogecoin | 是 | hex / WIF | 是 | 是 | P2PKH | 是 | 可用 |
 | Bitcoin Cash | 是 | hex / WIF | 是 | 是 | P2PKH | 是 | 可用 |
-| Zcash | 是 | hex / WIF | 是 | 是 | 透明 t1 | 是 | 可用（v5/ZIP-244）；t3、z、u 地址明确拒绝 |
+| Zcash | 是 | hex / WIF | 是 | 是 | 透明 t1 | 是 | v5/ZIP-244；UA 解析并可付款到透明接收者；纯屏蔽拒绝 |
 | EVM | 是 | hex / WIF | 是 | 是 | 原生、ERC-20/721/1155 | 是 | 可用 |
 | TRON | 是 | hex / WIF | 是 | TRX、TRC-20 | TRX、TRC-20 | 是 | 可用 |
 | Cosmos | 是 | hex / WIF | 是 | uatom | uatom | 是 | 可用（MsgSend） |
