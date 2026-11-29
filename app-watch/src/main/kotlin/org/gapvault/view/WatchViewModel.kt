@@ -1960,6 +1960,239 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 构造 XRP 通用交易（TrustSet / NFTokenAcceptOffer / Escrow 系列）；
+     * 金额以 XRP 计价，托管解锁时间以账本秒表示。
+     */
+    fun buildXrpTx(
+        type: String,
+        onResult: (String?) -> Unit,
+        limitCurrency: String = "",
+        limitIssuer: String = "",
+        limitValue: String = "",
+        offerIndex: String = "",
+        sellOffer: Boolean = false,
+        escrowOwner: String = "",
+        escrowSequence: String = "",
+        finishAfterText: String = "",
+        destination: String = "",
+        amountText: String = ""
+    ) {
+        val account = xrpAccount() ?: run {
+            message = str(R.string.wvm_no_xrp_account)
+            onResult(null)
+            return
+        }
+        if (busy) return
+        busy = true
+        message = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val state = XrpRpc.account(xrpRpc, account.address)
+                    if (state.currentLedger <= 0) error(str(R.string.wvm_xrp_no_ledger))
+                    val param = JSONObject()
+                        .put("type", type)
+                        .put("account", account.address)
+                        .put("feeDrops", XrpRpc.feeDrops(xrpRpc).toString())
+                        .put("sequence", state.sequence.toString())
+                        .put("lastLedgerSequence", (state.currentLedger + 20).toString())
+                    when (type) {
+                        "TrustSet" -> {
+                            param.put("limitCurrency", limitCurrency.trim().uppercase())
+                                .put("limitIssuer", limitIssuer.trim())
+                                .put("limitValue", limitValue.trim())
+                        }
+                        "NFTokenAcceptOffer" -> {
+                            param.put("offerIndex", offerIndex.trim())
+                                .put("sellOffer", sellOffer)
+                        }
+                        "EscrowCreate" -> {
+                            val drops = XrpRpc.parseUnits(amountText, 6)
+                                ?: error(str(R.string.wvm_invalid_amount))
+                            if (drops.signum() <= 0) error(str(R.string.wvm_amount_must_be_positive))
+                            val finishAfter = finishAfterText.trim().toLongOrNull()
+                                ?: error(str(R.string.wvm_invalid_amount))
+                            param.put("destination", destination.trim())
+                                .put("amountDrops", drops.toString())
+                                .put("finishAfter", finishAfter.toString())
+                        }
+                        "EscrowFinish", "EscrowCancel" -> {
+                            param.put("escrowOwner", escrowOwner.trim())
+                                .put("escrowSequence", escrowSequence.trim())
+                        }
+                        else -> error("未知的 XRP 交易类型")
+                    }
+                    buildDappRequest(
+                        "xrp_signTransaction",
+                        JSONArray().put(param),
+                        "xrpl:mainnet"
+                    )
+                }
+            }
+            busy = false
+            result.onSuccess { raw ->
+                resetAwaitingBroadcast()
+                awaitingXrp = true
+                waitingBroadcastValue = type
+                forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
+                message = str(R.string.wvm_scan_to_sign)
+                onResult(forwarding)
+            }.onFailure {
+                message = it.message ?: str(R.string.wvm_build_xrp_failed)
+                onResult(null)
+            }
+        }
+    }
+
+    /** 构造 Solana SPL 代币转账；金额为最小单位，checked 模式携带精度校验。 */
+    fun buildSolanaSplTransfer(
+        mint: String,
+        source: String,
+        destination: String,
+        amountText: String,
+        decimalsText: String,
+        checked: Boolean,
+        onResult: (String?) -> Unit
+    ) {
+        val account = solanaAccount() ?: run {
+            message = str(R.string.wvm_no_solana_account)
+            onResult(null)
+            return
+        }
+        if (busy) return
+        busy = true
+        message = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val amount = amountText.trim().toLongOrNull()
+                        ?: error(str(R.string.wvm_invalid_amount))
+                    if (amount <= 0) error(str(R.string.wvm_amount_must_be_positive))
+                    val blockhash = SolanaRpc.latestBlockhash(solanaRpc)
+                    val message = if (checked) {
+                        val decimals = decimalsText.trim().toIntOrNull()
+                            ?: error(str(R.string.wvm_invalid_amount))
+                        SolanaTransaction.buildSplTransferCheckedMessage(
+                            owner = account.address,
+                            sourceTokenAccount = source.trim(),
+                            mint = mint.trim(),
+                            destinationTokenAccount = destination.trim(),
+                            amount = amount,
+                            decimals = decimals,
+                            recentBlockhash = blockhash
+                        )
+                    } else {
+                        SolanaTransaction.buildSplTransferMessage(
+                            owner = account.address,
+                            sourceTokenAccount = source.trim(),
+                            destinationTokenAccount = destination.trim(),
+                            amount = amount,
+                            recentBlockhash = blockhash
+                        )
+                    }
+                    val param = JSONObject()
+                        .put(
+                            "message",
+                            android.util.Base64.encodeToString(message, android.util.Base64.NO_WRAP)
+                        )
+                        .put("from", account.address)
+                    buildDappRequest(
+                        "solana_signTransaction",
+                        JSONArray().put(param),
+                        "solana:mainnet"
+                    )
+                }
+            }
+            busy = false
+            result.onSuccess { raw ->
+                resetAwaitingBroadcast()
+                awaitingSolana = true
+                waitingBroadcastValue = "SPL token transfer"
+                forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
+                message = str(R.string.wvm_scan_to_sign)
+                onResult(forwarding)
+            }.onFailure {
+                message = it.message ?: str(R.string.wvm_build_solana_failed)
+                onResult(null)
+            }
+        }
+    }
+
+    /** 构造 Solana Stake Program 交易：delegate / deactivate / withdraw。 */
+    fun buildSolanaStake(
+        action: String,
+        stakeAccount: String,
+        validator: String,
+        amountText: String,
+        onResult: (String?) -> Unit
+    ) {
+        val account = solanaAccount() ?: run {
+            message = str(R.string.wvm_no_solana_account)
+            onResult(null)
+            return
+        }
+        if (busy) return
+        busy = true
+        message = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val blockhash = SolanaRpc.latestBlockhash(solanaRpc)
+                    val message = when (action) {
+                        "delegate" -> SolanaTransaction.buildStakeDelegateMessage(
+                            authority = account.address,
+                            stakeAccount = stakeAccount.trim(),
+                            validatorVoteAccount = validator.trim(),
+                            recentBlockhash = blockhash
+                        )
+                        "deactivate" -> SolanaTransaction.buildStakeDeactivateMessage(
+                            authority = account.address,
+                            stakeAccount = stakeAccount.trim(),
+                            recentBlockhash = blockhash
+                        )
+                        "withdraw" -> {
+                            val lamports = SolanaRpc.parseUnits(amountText, 9)
+                                ?: error(str(R.string.wvm_invalid_amount))
+                            if (lamports.signum() <= 0) error(str(R.string.wvm_amount_must_be_positive))
+                            SolanaTransaction.buildStakeWithdrawMessage(
+                                authority = account.address,
+                                stakeAccount = stakeAccount.trim(),
+                                withdrawTo = account.address,
+                                lamports = lamports.toLong(),
+                                recentBlockhash = blockhash
+                            )
+                        }
+                        else -> error("未知的 Stake 操作")
+                    }
+                    val param = JSONObject()
+                        .put(
+                            "message",
+                            android.util.Base64.encodeToString(message, android.util.Base64.NO_WRAP)
+                        )
+                        .put("from", account.address)
+                    buildDappRequest(
+                        "solana_signTransaction",
+                        JSONArray().put(param),
+                        "solana:mainnet"
+                    )
+                }
+            }
+            busy = false
+            result.onSuccess { raw ->
+                resetAwaitingBroadcast()
+                awaitingSolana = true
+                waitingBroadcastValue = "Stake $action"
+                forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
+                message = str(R.string.wvm_scan_to_sign)
+                onResult(forwarding)
+            }.onFailure {
+                message = it.message ?: str(R.string.wvm_build_solana_failed)
+                onResult(null)
+            }
+        }
+    }
+
     /** 构造 LTC/DOGE/BCH/ZEC 的 UTXO 转账请求；冷端负责签名。 */
     fun buildUtxoTransfer(to: String, amountText: String, onResult: (String?) -> Unit) {
         val chain = selectedChain
