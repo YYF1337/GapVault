@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English is the default locale. Keep keys in sync with values-zh-rCN/strings_core.xml. -->
+<resources>
+    <!-- ColdViewModel user-visible messages -->
+    <string name="core_vault_create_failed">Failed to create vault</string>
+    <string name="core_unlock_failed">Unlock failed</string>
+    <string name="core_unlock_password_wrong">Wrong password or vault corrupted</string>
+    <string name="core_unlock_keystore_failed">Keystore unlock failed; use the custom password</string>
+    <string name="core_auth_policy_update_failed">Failed to update signing authentication</string>
+    <string name="core_auth_policy_updated">Signing authentication updated</string>
+    <string name="core_vault_wiped">Vault destroyed</string>
+    <string name="core_seed_generate_failed">Failed to generate recovery phrase</string>
+    <string name="core_seed_import_failed">Failed to import recovery phrase</string>
+    <string name="core_seed_shamir_import_failed">Failed to recover from Shamir shares</string>
+    <string name="core_seed_delete_failed">Failed to delete recovery phrase</string>
+    <string name="core_wallet_delete_failed">Failed to delete wallet</string>
+    <string name="core_wallet_create_failed">Failed to create wallet</string>
+    <string name="core_wallet_created">Wallet created</string>
+    <string name="core_seed_account_derived">Derived %1$s address #%2$d</string>
+    <string name="core_address_derive_failed">Failed to derive address</string>
+    <string name="core_label_save_failed">Failed to save label</string>
+    <string name="core_wallet_info_save_failed">Failed to save wallet info</string>
+    <string name="core_address_add_failed">Failed to add address</string>
+    <string name="core_btc_address_added">BTC address #%1$d added</string>
+    <string name="core_private_key_export_failed">Failed to export private key</string>
+    <string name="core_seed_export_failed">Failed to export recovery phrase</string>
+    <string name="core_message_title">Notice</string>
+    <string name="core_message_ok">OK</string>
+    <string name="core_address_delete_failed">Failed to delete address</string>
+    <string name="core_rename_failed">Rename failed</string>
+    <string name="core_private_key_imported">%1$s private key imported</string>
+    <string name="core_private_key_import_failed">Failed to import private key</string>
+    <string name="core_private_key_delete_failed">Failed to delete private key</string>
+    <string name="core_select_wallet_required">Select at least one wallet</string>
+    <string name="core_wallets_exported">Exported %1$d wallets and %2$d imported accounts</string>
+    <string name="core_address_label_save_failed">Failed to save address label</string>
+    <string name="core_psbt_parse_failed">PSBT parsing failed: %1$s</string>
+    <string name="core_no_wallet_matched">No local wallet matched; verify the QR code source</string>
+    <string name="core_multiple_wallets_matched">Matched %1$d wallets; cannot determine the signing account, signing stopped</string>
+    <string name="core_tx_parse_failed">Failed to parse transaction</string>
+    <string name="core_sign_failed">Signing failed</string>
+    <string name="core_dapp_parse_failed">Cannot parse the dApp request</string>
+    <string name="core_dapp_no_match">No local wallet matched; signing forbidden</string>
+    <string name="core_dapp_account_unknown">Signing account not confirmed yet; signing forbidden</string>
+    <string name="core_dapp_request_changed">The signing request has changed; scan and verify again</string>
+    <string name="core_dapp_sign_failed">dApp signing failed</string>
+
+    <!-- Setup / unlock screens (MainActivity) -->
+    <string name="core_app_subtitle">Air-gapped multisig signer · always offline</string>
+    <string name="core_hero_badge">Offline vault</string>
+    <string name="core_hero_title">Private keys never leave this device</string>
+    <string name="core_hero_body">Every transaction is fully parsed and verified field by field locally before signing; data is exchanged only through the camera and the screen.</string>
+    <string name="core_checklist_title">Before you start</string>
+    <string name="core_checklist_no_sim">SIM removed; Wi-Fi, Bluetooth and NFC are off</string>
+    <string name="core_checklist_no_usb">No USB data cable, no account login</string>
+    <string name="core_checklist_offline_backup">Write the recovery phrase offline only; no screenshots and no cloud storage</string>
+    <string name="core_setup_password_title">Set access password</string>
+    <string name="core_setup_password_hint">The password wraps a random data key and needs at least 8 characters; if lost, the vault must be destroyed and recovered from the recovery phrase.</string>
+    <string name="core_setup_password_label">Custom password (at least 8 characters)</string>
+    <string name="core_setup_password_confirm">Enter the password again</string>
+    <string name="core_password_mismatch">The two entries do not match</string>
+    <string name="core_creating">Creating…</string>
+    <string name="core_create_vault">Create vault</string>
+    <string name="core_vault_locked">Vault locked</string>
+    <string name="core_unlock_vault">Unlock vault</string>
+    <string name="core_unlock_password_label">Custom password</string>
+    <string name="core_unlocking">Unlocking…</string>
+    <string name="core_unlock">Unlock</string>
+    <string name="core_biometric_button">Biometrics or device password</string>
+    <string name="core_biometric_prompt_subtitle">Use biometrics or device password</string>
+    <string name="core_subtitle_wallets">Wallets and address management</string>
+    <string name="core_subtitle_sign">Scan, verify and sign offline</string>
+    <string name="core_subtitle_settings">Vault and device settings</string>
+    <string name="core_lock_now">Lock now</string>
+    <string name="core_tab_wallet">Wallet</string>
+    <string name="core_tab_sign">Sign</string>
+    <string name="core_tab_settings">Settings</string>
+</resources>

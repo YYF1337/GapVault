@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 简体中文资源；键值与 values/strings_settings.xml 保持同步。 -->
+<resources>
+    <!-- SettingsScreen -->
+    <string name="setsc_keep_one_method">至少保留一种签名验证方式</string>
+    <string name="setsc_network_visibility">网络显示</string>
+    <string name="setsc_network_visibility_title">该助记词显示的网络</string>
+    <string name="setsc_network_visibility_hint">取消勾选的网络将在钱包中心隐藏，不影响派生、导出与签名。</string>
+    <string name="setsc_section_appearance">外观</string>
+    <string name="setsc_appearance_subtitle">日间、夜间或跟随系统</string>
+    <string name="setsc_theme_mode">主题模式</string>
+    <string name="setsc_language_restart_hint">切换语言后重新进入应用生效。</string>
+    <string name="setsc_section_autolock">自动锁定</string>
+    <string name="setsc_autolock_subtitle">无操作超时锁定；进入后台立即锁定</string>
+    <string name="setsc_autolock_hint">输入秒数，0 表示关闭；建议 60–300 秒。</string>
+    <string name="setsc_seconds">秒</string>
+    <string name="setsc_save">保存</string>
+    <string name="setsc_autolock_min">自动锁定至少 15 秒；输入 0 关闭</string>
+    <string name="setsc_autolock_current_off">当前：关闭</string>
+    <string name="setsc_autolock_current">当前：无操作 %1$d 秒后锁定</string>
+    <string name="setsc_section_signing_auth">签名验证</string>
+    <string name="setsc_signing_subtitle">全部勾选方式通过后才解密私钥</string>
+    <string name="setsc_auth_methods">验证方式</string>
+    <string name="setsc_auth_change_hint">修改需验证自定义密码。</string>
+    <string name="setsc_custom_password">自定义密码</string>
+    <string name="setsc_argon2_subtitle">Argon2id 包装密钥</string>
+    <string name="setsc_biometric_title">生物识别 / 设备密码</string>
+    <string name="setsc_device_available">当前设备可用</string>
+    <string name="setsc_device_unavailable">当前设备不可用</string>
+    <string name="setsc_section_security">安全</string>
+    <string name="setsc_vault">保险库</string>
+    <string name="setsc_unlock_method">解锁方式</string>
+    <string name="setsc_biometric_status">生物识别 %1$s</string>
+    <string name="setsc_available">可用</string>
+    <string name="setsc_unavailable">不可用</string>
+    <string name="setsc_enabled">已启用</string>
+    <string name="setsc_static_encryption">静态加密</string>
+    <string name="setsc_key_wrapping">密钥包装</string>
+    <string name="setsc_lock_policy">锁定策略</string>
+    <string name="setsc_policy_manual">后台、手动或进程结束</string>
+    <string name="setsc_policy_auto">后台立即；无操作 %1$d 秒</string>
+    <string name="setsc_section_boundary">安全边界</string>
+    <string name="setsc_airgap_title">气隙约束</string>
+    <string name="setsc_airgap_internet">冷端不声明 INTERNET 权限，唯一数据通道为摄像头扫码与屏幕二维码。</string>
+    <string name="setsc_airgap_no_query">不执行链上查询、价格查询与收益计算。</string>
+    <string name="setsc_airgap_wipe_warning">销毁保险库将删除全部种子与钱包配置，只能通过离线备份恢复。</string>
+    <string name="setsc_gate_change_auth">修改签名验证方式</string>
+    <string name="setsc_gate_change_auth_hint">修改验证方式需要先验证自定义密码。</string>
+    <string name="setsc_gate_change_autolock">修改自动锁定</string>
+    <string name="setsc_gate_change_autolock_hint">修改锁定策略需要先验证自定义密码。</string>
+    <string name="setsc_autolock_disabled">自动锁定已关闭</string>
+    <string name="setsc_autolock_set">已设置 %1$d 秒自动锁定</string>
+    <string name="setsc_wipe_confirm_title">确认销毁</string>
+    <string name="setsc_wipe_confirm_body">将永久删除本机全部种子、钱包配置与加密文件，且无法恢复。请确认已离线备份助记词。</string>
+    <string name="setsc_wipe_permanent_delete">永久删除</string>
+    <string name="setsc_back">返回</string>
+
+    <!-- SeedDetailScreen -->
+    <string name="setsc_seed_meta_slip39">"SLIP-39 %1$d-of-%2$d · "</string>
+    <string name="setsc_seed_meta_suffix">%1$d 词 · 离线派生</string>
+    <string name="setsc_chain_subtitle">地址索引按各链默认路径递增</string>
+    <string name="setsc_qr_preview_address">预览地址 · %1$s</string>
+    <string name="setsc_no_addresses_yet">尚未保存地址。点击下方按钮派生并保存地址 #0。</string>
+    <string name="setsc_qr_address">地址 #%1$d · %2$s</string>
+    <string name="setsc_derive_new_address">派生新地址（#%1$d）</string>
+    <string name="setsc_seed_footnote">私钥仅在本机派生，地址与标签加密保存在冷端；观察端可通过导出获取地址。</string>
+    <string name="setsc_address_index">地址 #%1$d</string>
+    <string name="setsc_path">路径 %1$s</string>
+    <string name="setsc_key_source_imported">来源：导入私钥（不参与助记词派生）</string>
+    <string name="setsc_key_monero_export_note">该私钥可导出为 Monero 官方 25 词助记词，供官方钱包恢复使用。</string>
+    <string name="setsc_gate_monero_backup">查看 Monero 备份词</string>
+    <string name="setsc_monero_backup_title">Monero 官方 25 词备份</string>
+    <string name="setsc_monero_backup_warning">这是 Monero 钱包的完整恢复凭据，任何持有者可转走全部 Monero 资产。仅可离线抄写，禁止截图、拍照或云端存储。</string>
+    <string name="setsc_rename_key">重命名私钥</string>
+    <string name="setsc_key_name_reset_hint">名称（留空恢复默认）</string>
+    <string name="setsc_delete_key_title">删除导入私钥</string>
+    <string name="setsc_delete_key_body">将删除冷端持有的该私钥，链上资产不受影响。</string>
+    <string name="setsc_confirm_delete">确认删除</string>
+    <string name="setsc_qr_imported_address">导入地址 · %1$s</string>
+</resources>

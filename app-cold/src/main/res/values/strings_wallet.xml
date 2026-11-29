@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- WalletScreen sections -->
+    <string name="walletsc_seed_section_title">Seeds</string>
+    <string name="walletsc_seed_section_subtitle">BIP-39 standard backups and SLIP-39 shards coexist</string>
+    <string name="walletsc_seed_empty_hint">No seeds yet. After generating or importing, private keys are kept only on the cold device.</string>
+    <string name="walletsc_create_seed">Generate seed</string>
+    <string name="walletsc_import_or_restore">Import / Restore</string>
+    <string name="walletsc_wallet_section_title">Wallets</string>
+    <string name="walletsc_wallet_section_subtitle">BTC native multisig · offline descriptor derivation</string>
+    <string name="walletsc_wallet_empty_hint">No multisig wallets yet. Prepare at least one seed and co-signer public keys first.</string>
+    <string name="walletsc_create_multisig_wallet">New multisig wallet</string>
+    <string name="walletsc_export_to_watcher">Export wallets to watcher</string>
+    <string name="walletsc_import_key_section_title">Imported private keys</string>
+    <string name="walletsc_import_key_section_subtitle">Imported per chain, stored encrypted on the cold device, only addresses exported</string>
+    <string name="walletsc_import_key_empty_hint">No private keys imported yet. Supports hex, WIF, Base58 and Solana 64-byte formats.</string>
+    <string name="walletsc_details">Details</string>
+    <string name="walletsc_delete">Delete</string>
+    <string name="walletsc_import_key_by_chain">Import private key by chain</string>
+
+    <!-- WalletScreen dialogs -->
+    <string name="walletsc_reveal_seed_title">View recovery phrase</string>
+    <string name="walletsc_seed_imported_msg">Recovery phrase wallet imported: %1$s</string>
+    <string name="walletsc_delete_seed_title">Delete recovery phrase wallet</string>
+    <string name="walletsc_delete_seed_message">Will delete \"%1$s\" and all saved addresses and metadata; deletion is blocked while it is still used by a BTC multisig wallet. On-chain assets are not affected.</string>
+    <string name="walletsc_confirm_delete">Confirm delete</string>
+    <string name="walletsc_cancel">Cancel</string>
+    <string name="walletsc_delete_key_title">Delete imported private key</string>
+    <string name="walletsc_delete_key_message">Will delete the cold-device private key of \"%1$s\". On-chain assets are not affected.</string>
+    <string name="walletsc_export_title">Wallet export</string>
+    <string name="walletsc_export_hint">Scan with the watcher app to import; only the wallet name needs to be filled in.</string>
+    <string name="walletsc_done">Done</string>
+
+    <!-- Hero -->
+    <string name="walletsc_hero_badge">GAPVAULT · Cold device</string>
+    <string name="walletsc_hero_summary">%1$d wallets · %2$d seeds</string>
+    <string name="walletsc_hero_subtitle">Private keys stored on this device only · BTC multisig enabled</string>
+    <string name="walletsc_stat_sign_records">Signing records</string>
+    <string name="walletsc_stat_imported_keys">Imported keys</string>
+    <string name="walletsc_stat_words">%1$d words</string>
+
+    <!-- Seed card / backup -->
+    <string name="walletsc_address_details">Address details</string>
+    <string name="walletsc_view_backup">View backup</string>
+    <string name="walletsc_reveal_backup_title">Show backup of %1$s</string>
+    <string name="walletsc_reveal_shamir_message">About to show %1$d SLIP-39 shards; any %2$d of them can recover the full seed.</string>
+    <string name="walletsc_reveal_bip39_message">About to show a %1$d-word recovery phrase that can recover the full seed.</string>
+    <string name="walletsc_seed_words_title">%1$s · Recovery phrase</string>
+    <string name="walletsc_words_offline_warning">Copy them down by number offline. Screenshots, photos, copying to the clipboard, and uploading to the network are forbidden.</string>
+    <string name="walletsc_backed_up_offline">Backed up offline</string>
+    <string name="walletsc_shamir_title">%1$s · SLIP-39 shards</string>
+    <string name="walletsc_shamir_warning">%1$d shards in total; any %2$d can recover. Keep them separately and offline. Screenshots, photos, and uploading to the network are forbidden.</string>
+    <string name="walletsc_shard_index">Shard %1$d / %2$d</string>
+
+    <!-- Seed creation dialog -->
+    <string name="walletsc_label_optional">Name (optional)</string>
+    <string name="walletsc_backup_type">Backup type</string>
+    <string name="walletsc_backup_bip39">Standard recovery phrase</string>
+    <string name="walletsc_backup_shamir">SLIP-39 shards</string>
+    <string name="walletsc_shamir_desc">Splits a 24-word seed into SLIP-39 shards; shard count and threshold are customizable.</string>
+    <string name="walletsc_shard_total">Total shards</string>
+    <string name="walletsc_range_2_total">2–total</string>
+    <string name="walletsc_recover_threshold">Recovery threshold</string>
+    <string name="walletsc_threshold_equals_total_warning">Threshold equals total shards; losing any single shard makes recovery impossible. Redundancy is recommended.</string>
+    <string name="walletsc_shard_invalid_range">Total shards must be 2–16, and the recovery threshold between 2 and the total.</string>
+    <string name="walletsc_phrase_backup">Recovery phrase backup</string>
+    <string name="walletsc_12_words">12 words</string>
+    <string name="walletsc_24_words">24 words</string>
+    <string name="walletsc_generate_failed">Generation failed</string>
+    <string name="walletsc_generate">Generate</string>
+
+    <!-- Seed import dialog -->
+    <string name="walletsc_import_seed_title">Import / Restore seed</string>
+    <string name="walletsc_shamir_input_hint">One SLIP-39 shard per line</string>
+    <string name="walletsc_words_input_hint">12 / 15 / 18 / 21 / 24 words</string>
+    <string name="walletsc_import_failed">Import failed</string>
+    <string name="walletsc_restore">Restore</string>
+    <string name="walletsc_import">Import</string>
+
+    <!-- Wallet wizard dialog -->
+    <string name="walletsc_wallet_name">Wallet name</string>
+    <string name="walletsc_script_and_path">Address type and derivation path</string>
+    <string name="walletsc_path_fixed_note">The derivation path is fixed at creation and cannot be changed afterwards.</string>
+    <string name="walletsc_threshold_m">Threshold m</string>
+    <string name="walletsc_local_seeds">Local seeds</string>
+    <string name="walletsc_seed_chip_label">%1$s (%2$d words)</string>
+    <string name="walletsc_local_pubkey">Local public key (give to the coordinator)</string>
+    <string name="walletsc_pubkey_secondary">Derivation path %1$s · fingerprint %2$s</string>
+    <string name="walletsc_other_cosigners_hint">Other co-signer public keys, one per line</string>
+    <string name="walletsc_cosigner_format_hint">Format: starts with [master fingerprint/path], e.g. [73c5da0a/48\'/0\'/0\'/2\']xpub…; exportable from watcher apps such as Sparrow or Nunchuk.</string>
+    <string name="walletsc_create_failed">Creation failed</string>
+    <string name="walletsc_create">Create</string>
+
+    <!-- Export dialog -->
+    <string name="walletsc_export_to_watcher_title">Export to watcher</string>
+    <string name="walletsc_export_pubkeys_only">Only public keys are exported; no private keys or seeds.</string>
+    <string name="walletsc_export_keys_only_note">When no wallets are selected, only the addresses of %1$d imported private-key accounts are exported.</string>
+    <string name="walletsc_export_failed">Export failed</string>
+    <string name="walletsc_generate_qr">Generate QR code</string>
+
+    <!-- Import key dialog -->
+    <string name="walletsc_import_key_title">Import private key</string>
+    <string name="walletsc_select_chain">Select chain</string>
+    <string name="walletsc_private_key">Private key</string>
+    <string name="walletsc_key_hint_secp256k1">Supports 32-byte hex (with optional 0x prefix) or WIF.</string>
+    <string name="walletsc_key_hint_ed25519">Supports 32/64-byte hex or Base58; Solana also supports 64-byte Base58 and JSON arrays.</string>
+    <string name="walletsc_ton_note">TON addresses are derived per V4R2 StateInit; the first transfer includes deployment data.</string>
+
+    <!-- Wallet detail dialog -->
+    <string name="walletsc_local_fingerprint">Local fingerprint %1$s</string>
+    <string name="walletsc_derivation_path">Derivation path %1$s</string>
+    <string name="walletsc_receive_address">Receive address 0</string>
+    <string name="walletsc_derive_failed">Cannot derive</string>
+    <string name="walletsc_receive_descriptor">Receive descriptor</string>
+    <string name="walletsc_change_descriptor">Change descriptor</string>
+    <string name="walletsc_cosigner_index">Co-signer %1$d</string>
+    <string name="walletsc_delete_wallet">Delete wallet</string>
+    <string name="walletsc_close">Close</string>
+    <string name="walletsc_delete_wallet_message">Only the cold-device configuration is deleted; on-chain funds are not affected and local seeds are kept.</string>
+</resources>
