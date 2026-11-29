@@ -2070,6 +2070,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         ?: error(str(R.string.wvm_invalid_amount))
                     if (amount <= 0) error(str(R.string.wvm_amount_must_be_positive))
                     val blockhash = SolanaRpc.latestBlockhash(solanaRpc)
+                    // checked 模式下若目标 ATA 不存在，自动前置 ATA 幂等创建指令。
+                    val needsAta = checked && runCatching {
+                        !SolanaRpc.accountExists(solanaRpc, destination.trim())
+                    }.getOrDefault(false)
                     val message = if (checked) {
                         val decimals = decimalsText.trim().toIntOrNull()
                             ?: error(str(R.string.wvm_invalid_amount))
@@ -2080,7 +2084,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                             destinationTokenAccount = destination.trim(),
                             amount = amount,
                             decimals = decimals,
-                            recentBlockhash = blockhash
+                            recentBlockhash = blockhash,
+                            createDestinationAta = needsAta
                         )
                     } else {
                         SolanaTransaction.buildSplTransferMessage(

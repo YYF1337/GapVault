@@ -33,6 +33,13 @@ object SolanaRpc {
         return response.optString("result").ifBlank { error(rpcString(R.string.wvm_solana_no_signature)) }
     }
 
+    /** 账户是否存在；用于判断目标 ATA 是否需先创建。 */
+    fun accountExists(endpoint: String, address: String): Boolean {
+        val params = JSONArray().put(address).put(JSONObject().put("encoding", "base64"))
+        val result = rpc(endpoint, "getAccountInfo", params).optJSONObject("result") ?: return false
+        return result.optJSONObject("value") != null
+    }
+
     fun formatUnits(value: BigInteger, decimals: Int): String =
         BigDecimal(value, decimals).stripTrailingZeros().toPlainString()
 

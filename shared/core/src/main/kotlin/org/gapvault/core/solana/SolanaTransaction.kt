@@ -108,7 +108,7 @@ object SolanaTransaction {
 
         val header = reader.readBytes(3)
         require(header[0].toInt() == 1) { "Solana 交易签名数必须为 1" }
-        require(header[1].toInt() == 0 && (header[2].toInt() and 0xff) <= 1) {
+        require(header[1].toInt() == 0 && (header[2].toInt() and 0xff) <= 6) {
             "Solana 只读账户布局非法"
         }
         val keyCount = reader.readShortVec()
@@ -235,7 +235,7 @@ object SolanaTransaction {
         )
     }
 
-    /** 构造 SPL Token transferChecked legacy 消息。 */
+    /** 构造 SPL Token transferChecked legacy 消息；[createDestinationAta] 为真时前置 ATA 幂等创建。 */
     fun buildSplTransferCheckedMessage(
         owner: String,
         sourceTokenAccount: String,
@@ -243,7 +243,8 @@ object SolanaTransaction {
         destinationTokenAccount: String,
         amount: Long,
         decimals: Int,
-        recentBlockhash: String
+        recentBlockhash: String,
+        createDestinationAta: Boolean = false
     ): ByteArray {
         require(amount > 0) { "Solana SPL 金额必须大于零" }
         require(decimals in 0..18) { "Solana 精度非法" }
@@ -253,10 +254,26 @@ object SolanaTransaction {
         val destKey = decodeKey(destinationTokenAccount, "目标代币账户")
         val blockhash = decodeKey(recentBlockhash, "区块哈希")
         val data = byteArrayOf(12) + writeU64LeBytes(amount) + byteArrayOf(decimals.toByte())
+        if (!createDestinationAta) {
+            return assembleMessage(
+                keys = listOf(ownerKey, sourceKey, mintKey, destKey, TOKEN_PROGRAM),
+                blockhash = blockhash,
+                instructions = listOf(InstructionBytes(4, listOf(1, 2, 3, 0), data))
+            )
+        }
+        // 双指令：ATA 创建(payer, ata, wallet, mint, system, token) + transferChecked。
+        val keys = listOf(
+            ownerKey, sourceKey, destKey, mintKey,
+            SYSTEM_PROGRAM, TOKEN_PROGRAM, ATA_PROGRAM
+        )
         return assembleMessage(
-            keys = listOf(ownerKey, sourceKey, mintKey, destKey, TOKEN_PROGRAM),
+            keys = keys,
             blockhash = blockhash,
-            instructions = listOf(InstructionBytes(4, listOf(1, 2, 3, 0), data))
+            instructions = listOf(
+                InstructionBytes(6, listOf(0, 2, 0, 3, 4, 5), byteArrayOf(1)),
+                InstructionBytes(5, listOf(1, 3, 2, 0), data)
+            ),
+            readonlyUnsigned = 4
         )
     }
 
@@ -326,10 +343,12 @@ object SolanaTransaction {
     private fun assembleMessage(
         keys: List<ByteArray>,
         blockhash: ByteArray,
-        instructions: List<InstructionBytes>
+        instructions: List<InstructionBytes>,
+        readonlyUnsigned: Int = 1
     ): ByteArray {
+        require(readonlyUnsigned in 0..6) { "Solana 只读账户数量非法" }
         val out = ByteArrayOutputStream()
-        out.write(byteArrayOf(1, 0, 1))
+        out.write(byteArrayOf(1, 0, readonlyUnsigned.toByte()))
         writeShortVec(out, keys.size)
         keys.forEach { out.write(it) }
         out.write(blockhash)
@@ -445,12 +464,13 @@ object SolanaTransaction {
         }
     }
 
-    /** ATA Program：仅幂等创建（data 首字节 1）。 */
+    /** ATA Program：仅幂等创建（data 首字节 1）；payer 必须为签名者。 */
     private fun decodeAta(data: ByteArray, accounts: List<Int>): DecodedInstruction {
         require(data.size == 1 && (data[0].toInt() and 0xff) == 1) {
             "Solana ATA 指令仅支持幂等创建"
         }
-        require(accounts.size == 7) { "Solana ATA 创建账户布局非法" }
+        require(accounts.size in 6..7) { "Solana ATA 创建账户布局非法" }
+        require(accounts[0] == 0) { "Solana ATA 创建付款方必须是签名者" }
         return DecodedInstruction("ata_create", accounts)
     }
 

@@ -56,6 +56,40 @@ object TonRpc {
             ?: rpcString(R.string.wvm_ton_submitted)
     }
 
+    /** 账户持有的 Jetton 列表（tonapi v2）。 */
+    data class JettonHolding(
+        val master: String,
+        val symbol: String,
+        val name: String,
+        val balance: String,
+        val decimals: Int
+    )
+
+    fun jettonHoldings(endpoint: String, account: String): List<JettonHolding> {
+        val encoded = URLEncoder.encode(account, "UTF-8")
+        val response = RpcHttp.get("$endpoint/v2/accounts/$encoded/jettons")
+        val array = response.optJSONArray("balances") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val jetton = item.optJSONObject("jetton") ?: continue
+                val address = jetton.optString("address")
+                if (address.isBlank()) continue
+                val balance = item.optString("balance").ifBlank { "0" }
+                if (balance.toBigIntegerOrNull()?.signum() != 1) continue
+                add(
+                    JettonHolding(
+                        master = address,
+                        symbol = jetton.optString("symbol").ifBlank { "Jetton" },
+                        name = jetton.optString("name").ifBlank { address.take(12) },
+                        balance = balance,
+                        decimals = jetton.optInt("decimals", 9)
+                    )
+                )
+            }
+        }
+    }
+
     fun formatUnits(value: BigInteger, decimals: Int = 9): String =
         BigDecimal(value, decimals).stripTrailingZeros().toPlainString()
 
