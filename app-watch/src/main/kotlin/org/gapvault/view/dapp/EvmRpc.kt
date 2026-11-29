@@ -139,6 +139,86 @@ object EvmRpc {
         return json
     }
 
+    fun blockNumber(endpoint: String): Long =
+        quantity(endpoint, "eth_blockNumber", JSONArray()).toLong()
+
+    /** 通过 Transfer 事件发现的代币合约。 */
+    data class DiscoveredToken(val contract: String, val symbol: String, val decimals: Int)
+
+    /**
+     * 扫描最近 [blocks] 块的 Transfer 事件，发现与地址相关的 ERC-20 合约。
+     *
+     * 公共节点对 eth_getLogs 范围有限制，默认只扫 2000 块；
+     * 结果按出现顺序去重，并补查 symbol / decimals。
+     */
+    fun discoverTokens(
+        endpoint: String,
+        address: String,
+        blocks: Long = 2_000L,
+        limit: Int = 10
+    ): List<DiscoveredToken> {
+        val latest = blockNumber(endpoint)
+        val from = (latest - blocks).coerceAtLeast(0)
+        val transferTopic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+        val padded = "0x" + address.removePrefix("0x").lowercase().padStart(64, '0')
+        val contracts = linkedSetOf<String>()
+        val topicFilters = listOf(
+            JSONArray().put(transferTopic).put(padded).put(JSONObject.NULL),
+            JSONArray().put(transferTopic).put(JSONObject.NULL).put(padded)
+        )
+        for (topics in topicFilters) {
+            val filter = JSONObject()
+                .put("fromBlock", "0x" + from.toString(16))
+                .put("toBlock", "latest")
+                .put("topics", topics)
+            val response = runCatching {
+                call(endpoint, "eth_getLogs", JSONArray().put(filter))
+            }.getOrNull() ?: continue
+            val logs = response.optJSONArray("result") ?: continue
+            for (index in 0 until logs.length()) {
+                val contract = logs.optJSONObject(index)?.optString("address").orEmpty()
+                if (contract.isNotBlank()) contracts += contract.lowercase()
+                if (contracts.size >= limit) break
+            }
+            if (contracts.size >= limit) break
+        }
+        return contracts.take(limit).map { contract ->
+            DiscoveredToken(
+                contract = contract,
+                symbol = runCatching { erc20Symbol(endpoint, contract) }.getOrDefault("TOKEN"),
+                decimals = runCatching { erc20Decimals(endpoint, contract) }.getOrDefault(18)
+            )
+        }
+    }
+
+    private fun erc20Symbol(endpoint: String, contract: String): String {
+        val hex = call(endpoint, contract, "0x95d89b41")
+            .optString("result").removePrefix("0x")
+        if (hex.length >= 128) {
+            val offset = hex.substring(0, 64).toLongOrNull(16) ?: 32L
+            val lengthPos = (offset * 2).toInt()
+            if (lengthPos + 64 <= hex.length) {
+                val length = hex.substring(lengthPos, lengthPos + 64).toLongOrNull(16)?.toInt() ?: 0
+                val end = lengthPos + 64 + length * 2
+                if (length in 1..32 && end <= hex.length) {
+                    val bytes = (0 until length).map { i ->
+                        hex.substring(lengthPos + 64 + i * 2, lengthPos + 66 + i * 2)
+                            .toInt(16).toByte()
+                    }.toByteArray()
+                    return String(bytes, Charsets.UTF_8).trim().ifBlank { "TOKEN" }
+                }
+            }
+        }
+        val raw = hex.chunked(2).mapNotNull { it.toIntOrNull(16)?.toChar() }
+            .joinToString("").trim('\u0000', ' ').trim()
+        return raw.ifBlank { "TOKEN" }
+    }
+
+    private fun erc20Decimals(endpoint: String, contract: String): Int {
+        val hex = call(endpoint, contract, "0x313ce567").optString("result").removePrefix("0x")
+        return hex.toIntOrNull(16)?.takeIf { it in 0..36 } ?: 18
+    }
+
     fun parseQuantity(value: String?): BigInteger? {
         val text = value?.trim().orEmpty()
         if (text.isEmpty()) return null

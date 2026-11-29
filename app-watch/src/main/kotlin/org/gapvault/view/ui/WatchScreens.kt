@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
@@ -1695,23 +1696,28 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
                 .forEach { token ->
                 GvCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val tokenRaw = if (chain == Chain.EVM) {
+                            vm.evmTokenBalances[token.contract] ?: java.math.BigInteger.ZERO
+                        } else {
+                            vm.tronTokenBalances[token.contract] ?: java.math.BigInteger.ZERO
+                        }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(token.symbol, style = MaterialTheme.typography.titleSmall)
                             Text(
                                 stringResource(
                                     R.string.watch_balance_value,
-                                    EvmRpc.formatUnits(
-                                        if (chain == Chain.EVM) {
-                                            vm.evmTokenBalances[token.contract] ?: java.math.BigInteger.ZERO
-                                        } else {
-                                            vm.tronTokenBalances[token.contract] ?: java.math.BigInteger.ZERO
-                                        },
-                                        token.decimals
-                                    )
+                                    EvmRpc.formatUnits(tokenRaw, token.decimals)
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            vm.tokenUsdtValue(token, tokenRaw)?.let { usdt ->
+                                Text(
+                                    stringResource(R.string.watch_usdt_estimate, usdt),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         IconButton(onClick = { vm.removeToken(token) }) {
                             Icon(
@@ -1862,6 +1868,20 @@ private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {
                 modifier = Modifier.weight(1f)
             )
             StatusTag(chain.symbol)
+            IconButton(
+                onClick = {
+                    vm.loadChain(chain)
+                    vm.refreshPrices()
+                },
+                modifier = Modifier.size(30.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.Refresh,
+                    contentDescription = stringResource(R.string.watch_refresh),
+                    modifier = Modifier.size(17.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -2593,12 +2613,54 @@ private fun AddTokenDialog(vm: WatchViewModel, chain: Chain, onDismiss: () -> Un
     var contract by remember { mutableStateOf("") }
     var symbol by remember { mutableStateOf("") }
     var decimals by remember { mutableStateOf(if (chain == Chain.TRON) "6" else "18") }
+    val scope = rememberCoroutineScope()
+    var discovered by remember { mutableStateOf<List<EvmRpc.DiscoveredToken>>(emptyList()) }
+    var discovering by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.watch_add_chain_token, chain.displayName)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (chain == Chain.EVM) {
+                    TextButton(
+                        enabled = !discovering,
+                        onClick = {
+                            val account = vm.allChainAccounts
+                                .firstOrNull { it.second.chain == Chain.EVM }?.second
+                            if (account == null) return@TextButton
+                            discovering = true
+                            scope.launch {
+                                discovered = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        EvmRpc.discoverTokens(vm.evmRpc, account.address)
+                                    }.getOrDefault(emptyList())
+                                }
+                                discovering = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (discovering) {
+                                stringResource(R.string.watch_querying)
+                            } else {
+                                stringResource(R.string.watch_token_discover)
+                            }
+                        )
+                    }
+                    discovered.forEach { token ->
+                        GvChip(
+                            text = "${token.symbol} · ${token.contract.take(10)}…",
+                            selected = contract.equals(token.contract, ignoreCase = true),
+                            onClick = {
+                                contract = token.contract
+                                symbol = token.symbol.uppercase().take(10)
+                                decimals = token.decimals.toString()
+                            }
+                        )
+                    }
+                }
                 QrInputField(
                     value = contract,
                     onValueChange = { contract = it },

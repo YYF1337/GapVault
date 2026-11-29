@@ -342,4 +342,5 @@
     <string name="watch_cosmos_load">加载</string>
     <string name="watch_cosmos_pick">选择</string>
     <string name="watch_ton_load_jettons">加载 Jetton</string>
+    <string name="watch_token_discover">自动发现</string>
 </resources>
