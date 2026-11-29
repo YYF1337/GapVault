@@ -22,38 +22,40 @@ internal fun rpcString(id: Int, vararg args: Any): String =
 /** 观察端 JSON HTTP 传输；冷端不包含此类实现。 */
 internal object RpcHttp {
 
-    fun post(url: String, body: JSONObject): JSONObject {
+    fun post(url: String, body: JSONObject): JSONObject = network {
         val connection = open(url).apply {
             requestMethod = "POST"
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
         }
         connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-        return JSONObject(read(connection))
+        JSONObject(read(connection))
     }
 
-    fun get(url: String): JSONObject {
+    fun get(url: String): JSONObject = network {
         val connection = open(url).apply { requestMethod = "GET" }
-        return JSONObject(read(connection))
+        JSONObject(read(connection))
     }
 
-    fun getText(url: String, headers: Map<String, String> = emptyMap()): String = withRetry {
-        val connection = open(url, headers).apply { requestMethod = "GET" }
-        read(connection)
+    fun getText(url: String, headers: Map<String, String> = emptyMap()): String = network {
+        withRetry {
+            val connection = open(url, headers).apply { requestMethod = "GET" }
+            read(connection)
+        }
     }
 
     fun postText(
         url: String,
         body: String,
         contentType: String = "text/plain"
-    ): String {
+    ): String = network {
         val connection = open(url).apply {
             requestMethod = "POST"
             doOutput = true
             setRequestProperty("Content-Type", contentType)
         }
         connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-        return read(connection)
+        read(connection)
     }
 
     fun postForm(url: String, body: String): String =
@@ -74,6 +76,17 @@ internal object RpcHttp {
             setRequestProperty("Accept-Encoding", "gzip")
             headers.forEach { (name, value) -> setRequestProperty(name, value) }
         }
+
+    /** 把底层网络异常转换为带排查建议的本地化提示。 */
+    private inline fun <T> network(block: () -> T): T = try {
+        block()
+    } catch (timeout: java.net.SocketTimeoutException) {
+        error(rpcString(R.string.wvm_node_timeout))
+    } catch (unresolved: java.net.UnknownHostException) {
+        error(rpcString(R.string.wvm_node_unreachable, unresolved.message.orEmpty()))
+    } catch (io: java.io.IOException) {
+        error(rpcString(R.string.wvm_node_unreachable, io.message.orEmpty()))
+    }
 
     /** 公共节点常按 IP 限流，遇到 429 短暂退避后重试。 */
     private inline fun withRetry(block: () -> String): String {

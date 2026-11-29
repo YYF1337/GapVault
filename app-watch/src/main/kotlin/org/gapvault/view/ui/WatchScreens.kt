@@ -920,6 +920,19 @@ internal fun WatchSettings(vm: WatchViewModel) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GvChip(
+                    text = "publicnode",
+                    selected = cosmosUrl.contains("cosmos-rest.publicnode.com"),
+                    onClick = { cosmosUrl = "https://cosmos-rest.publicnode.com" }
+                )
+                GvChip(
+                    text = "Lava",
+                    selected = cosmosUrl.contains("lava.build"),
+                    onClick = { cosmosUrl = "https://cosmos.lava.build" }
+                )
+            }
             Spacer(Modifier.height(12.dp))
             GvPrimaryButton(
                 text = stringResource(R.string.watch_save_cosmos_node),
@@ -938,6 +951,19 @@ internal fun WatchSettings(vm: WatchViewModel) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GvChip(
+                    text = "xrplcluster",
+                    selected = xrpUrl.contains("xrplcluster.com"),
+                    onClick = { xrpUrl = "https://xrplcluster.com" }
+                )
+                GvChip(
+                    text = "Ripple s1",
+                    selected = xrpUrl.contains("s1.ripple.com"),
+                    onClick = { xrpUrl = "https://s1.ripple.com:51234" }
+                )
+            }
             Spacer(Modifier.height(12.dp))
             GvPrimaryButton(
                 text = stringResource(R.string.watch_save_xrp_node),
@@ -956,6 +982,19 @@ internal fun WatchSettings(vm: WatchViewModel) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GvChip(
+                    text = "toncenter",
+                    selected = tonUrl.contains("toncenter.com"),
+                    onClick = { tonUrl = "https://toncenter.com/api/v2" }
+                )
+                GvChip(
+                    text = "tonapi.io",
+                    selected = tonUrl.contains("tonapi.io"),
+                    onClick = { tonUrl = "https://tonapi.io" }
+                )
+            }
             Spacer(Modifier.height(12.dp))
             GvPrimaryButton(
                 text = stringResource(R.string.watch_save_ton_node),
@@ -1633,20 +1672,36 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
             } else {
                 NativeTransferCard(vm, chain)
             }
-            if (chain == Chain.TRON) {
-                TronActionsCard(vm)
+            // 高级操作默认收起，避免链账户页信息过载。
+            if (chain == Chain.TRON || chain == Chain.COSMOS || chain == Chain.SOLANA ||
+                chain == Chain.TON || chain == Chain.XRP
+            ) {
+                GvSecondaryButton(
+                    text = if (vm.showAdvancedActions) {
+                        stringResource(R.string.watch_hide_advanced)
+                    } else {
+                        stringResource(R.string.watch_advanced_actions)
+                    },
+                    onClick = { vm.showAdvancedActions = !vm.showAdvancedActions },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-            if (chain == Chain.COSMOS) {
-                CosmosActionsCard(vm)
-            }
-            if (chain == Chain.SOLANA) {
-                SolanaActionsCard(vm)
-            }
-            if (chain == Chain.TON) {
-                TonActionsCard(vm)
-            }
-            if (chain == Chain.XRP) {
-                XrpActionsCard(vm)
+            if (vm.showAdvancedActions) {
+                if (chain == Chain.TRON) {
+                    TronActionsCard(vm)
+                }
+                if (chain == Chain.COSMOS) {
+                    CosmosActionsCard(vm)
+                }
+                if (chain == Chain.SOLANA) {
+                    SolanaActionsCard(vm)
+                }
+                if (chain == Chain.TON) {
+                    TonActionsCard(vm)
+                }
+                if (chain == Chain.XRP) {
+                    XrpActionsCard(vm)
+                }
             }
 
             if (vm.forwarding != null) {
