@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Tests: `PrivateKeyFormatsTest` covers per-chain private key parsing, Monero mnemonic-only policy and stable error keys.
 - UX: watch home shows an estimated total portfolio value (USDT) across the chains whose prices and balances are known, skipping unknown prices instead of guessing.
 - UX: cold wallet detail gains a direct "view addresses & QR" entry for seed and multisig wallets, so receiving no longer requires backing out to the wallet list.
 - UX: Monero card now shows fiat value, watch-only badge, scan progress, "updated at" timestamp and a stale-data warning when the LWS query fails; an info sheet explains view-key trust boundaries and the key-image limitation.
@@ -26,6 +27,17 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - CI: third-party actions pinned to full commit SHAs; duplicate permission-check invocation removed.
+- QA: on-device regression pass on a physical device; the fixes below were found and verified on hardware.
+- UX: password fields, unlock and setup screens now resize above the soft keyboard (`adjustResize` + `imePadding`), so the confirmation field and primary button are reachable while typing; the same padding is applied to watch screens.
+- UX: unlock screen labels the field "Vault password" and adds an explicit hint that a lost password can only be recovered by destroying the vault and rebuilding from the recovery phrase.
+- UX: wrong-password unlock error no longer claims the vault may be corrupted; import errors are localized instead of leaking raw core messages.
+- UX: seed words are displayed in two columns so long words (account/version/acoustic) no longer wrap and misalign; wallet/seed counts use proper plurals ("1 seed"); backup-type chips fit without truncation; management stat tiles use compact labels.
+- UX: the network list counts all wallets per chain (BTC showed "0 multisig wallets" even when a seed existed) and Monero's empty state offers a direct "wallet & backup management" action.
+- UX: the security gate no longer appears on every launch — it only appears when actionable risks exist (root/debugger/hook/APK mismatch), the acknowledgement is persisted, and it reappears automatically when the risk state changes.
+- UX: with no biometric/device credential configured, sensitive actions degrade to password + explicit risk confirmation instead of being permanently disabled; the gate's step heading matches the fallback.
+- UX: the Sign tab no longer fires the camera permission dialog on tab entry; the embedded scanner shows an "Enable camera" button and requests on tap.
+- UX: status bar and navigation bar now follow the theme (light theme no longer keeps a black status bar with white icons).
+- Monero import: the private-key hint explains that only the official 25-word mnemonic is accepted; README no longer advertises spend-key import (deliberately removed earlier).
 
 ## [0.1.0] - 2026-11-29
 

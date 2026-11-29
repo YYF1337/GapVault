@@ -129,7 +129,7 @@
     <string name="security_baseline_reset">基准已重置，重启应用生效</string>
     <string name="security_view_detail">查看详情</string>
     <string name="security_hide_detail">收起详情</string>
-    <string name="security_continue">了解风险后继续</string>
+    <string name="security_continue">仍要继续</string>
     <string name="security_exit">退出应用</string>
     <string name="security_signature_mismatch">签名基准不一致</string>
 </resources>

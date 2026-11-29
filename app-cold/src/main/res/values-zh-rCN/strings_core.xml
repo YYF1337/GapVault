@@ -4,7 +4,7 @@
     <!-- ColdViewModel 用户可见消息 -->
     <string name="core_vault_create_failed">创建保险库失败</string>
     <string name="core_unlock_failed">解锁失败</string>
-    <string name="core_unlock_password_wrong">口令错误或保险库损坏</string>
+    <string name="core_unlock_password_wrong">密码不正确</string>
     <string name="core_unlock_keystore_failed">Keystore 解锁失败，请使用自定义密码</string>
     <string name="core_auth_policy_update_failed">更新验证方式失败</string>
     <string name="core_auth_policy_updated">验证方式已更新</string>
@@ -68,7 +68,8 @@
     <string name="core_create_vault">创建保险库</string>
     <string name="core_vault_locked">保险库已锁定</string>
     <string name="core_unlock_vault">解锁保险库</string>
-    <string name="core_unlock_password_label">自定义密码</string>
+    <string name="core_unlock_hint">密码遗失后无法找回，只能销毁保险库并用助记词重建。</string>
+    <string name="core_unlock_password_label">保险库密码</string>
     <string name="core_unlocking">正在解锁…</string>
     <string name="core_unlock">解锁</string>
     <string name="core_biometric_button">生物识别或设备密码</string>

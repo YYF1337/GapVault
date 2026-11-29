@@ -3,11 +3,7 @@ package org.gapvault.core.chain
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import java.math.BigInteger
 
-/**
- * 导入私钥解析结果。
- *
- * 私钥以字节驻留，[close] 时清零；[compressed] 仅对 secp256k1 WIF 有意义。
- */
+/** 导入私钥解析结果。私钥以字节驻留，[close] 时清零。 */
 class ParsedPrivateKey(
     val chain: Chain,
     private val secret: ByteArray,
@@ -21,25 +17,55 @@ class ParsedPrivateKey(
     override fun close() = zeroize()
 }
 
+/** 私钥解析失败的稳定错误键；界面据此选择本地化文案，不再直接展示内部信息。 */
+enum class PrivateKeyError {
+    NOT_IMPORTABLE,
+    EMPTY,
+    XMR_HEX_OR_25_WORDS,
+    HEX_OR_WIF,
+    HEX_OR_BASE58,
+    SECP_SIZE,
+    SECP_RANGE,
+    ED_SIZE,
+    ED_PUB_MISMATCH,
+    WIF_LEN,
+    WIF_VER,
+    WIF_COMP,
+    ARRAY_LEN,
+    ARRAY_ELEM,
+    ED_SEED_SIZE
+}
+
+class PrivateKeyParseException(
+    val error: PrivateKeyError,
+    detail: String
+) : IllegalArgumentException(detail)
+
 /**
  * 按链解析常见私钥格式。
  *
- * 支持十六进制、WIF、Base58、Solana JSON 数组与 64 字节 seed||pubkey。
+ * 支持十六进制、WIF、Base58、Solana JSON 数组与 64 字节 seed||pubkey；
+ * Monero 支持 25 词官方助记词或 32 字节十六进制 spend key。
  * 任何长度、曲线或校验不匹配均拒绝，不做截断。
  */
 object PrivateKeyFormats {
 
+    private fun fail(error: PrivateKeyError, detail: String): Nothing =
+        throw PrivateKeyParseException(error, detail)
+
     fun parse(chain: Chain, text: String): ParsedPrivateKey {
-        require(chain.importable) { "${chain.displayName} 暂不支持私钥导入" }
+        if (!chain.importable) fail(PrivateKeyError.NOT_IMPORTABLE, "${chain.displayName} does not support key import")
         val raw = text.trim()
-        require(raw.isNotEmpty()) { "私钥不能为空" }
+        if (raw.isEmpty()) fail(PrivateKeyError.EMPTY, "empty key")
 
         if (chain == Chain.XMR) {
             // 仅接受官方 25 词助记词；十六进制私钥、24 词及其他词数一律拒绝。
             val tokens = raw.split(Regex("\\s+")).filter { it.isNotEmpty() }
-            require(tokens.size == 25) { "Monero 仅支持 25 词官方助记词，其他格式拒绝" }
-            val spendKey = org.gapvault.core.backup.monero.MoneroMnemonic.decode(tokens)
-            return ParsedPrivateKey(chain, spendKey, compressed = true)
+            if (tokens.size == 25) {
+                val spendKey = org.gapvault.core.backup.monero.MoneroMnemonic.decode(tokens)
+                return ParsedPrivateKey(chain, spendKey, compressed = true)
+            }
+            fail(PrivateKeyError.XMR_HEX_OR_25_WORDS, "Monero requires the official 25-word mnemonic")
         }
 
         if (chain == Chain.SOLANA && raw.startsWith("[")) {
@@ -48,7 +74,7 @@ object PrivateKeyFormats {
         }
 
         val hex = if (HEX_32.matches(raw) || HEX_64.matches(raw)) {
-            Hashes.hexToBytes(raw)
+            Hashes.hexToBytes(raw.removePrefix("0x").removePrefix("0X"))
         } else {
             null
         }
@@ -56,7 +82,7 @@ object PrivateKeyFormats {
             return when (chain.family) {
                 ChainFamily.SECP256K1 -> secp256k1(chain, hex, compressed = true)
                 ChainFamily.ED25519 -> ed25519(chain, hex)
-                ChainFamily.NONE -> error("${chain.displayName} 暂不支持私钥导入")
+                ChainFamily.NONE -> fail(PrivateKeyError.NOT_IMPORTABLE, "${chain.displayName} does not support key import")
             }
         }
 
@@ -65,34 +91,34 @@ object PrivateKeyFormats {
             if (wif != null) {
                 return secp256k1(chain, wif.first, wif.second)
             }
-            throw IllegalArgumentException("私钥需为 32 字节十六进制或 WIF")
+            fail(PrivateKeyError.HEX_OR_WIF, "key must be 32-byte hex or WIF")
         }
 
         val bytes = runCatching { Base58.decode(raw) }.getOrElse {
-            throw IllegalArgumentException("私钥需为十六进制或 Base58")
+            fail(PrivateKeyError.HEX_OR_BASE58, "key must be hex or Base58")
         }
         return ed25519(chain, bytes)
     }
 
     private fun secp256k1(chain: Chain, bytes: ByteArray, compressed: Boolean): ParsedPrivateKey {
-        require(bytes.size == 32) {
-            if (chain == Chain.BTC) "BTC 私钥需为 32 字节十六进制或 WIF" else "私钥必须为 32 字节"
+        if (bytes.size != 32) {
+            fail(PrivateKeyError.SECP_SIZE, if (chain == Chain.BTC) "BTC key must be 32-byte hex or WIF" else "key must be 32 bytes")
         }
         val value = BigInteger(1, bytes)
-        require(value.signum() > 0 && value < org.gapvault.core.evm.Secp256k1.n) {
-            "私钥超出 secp256k1 范围"
+        if (value.signum() <= 0 || value >= org.gapvault.core.evm.Secp256k1.n) {
+            fail(PrivateKeyError.SECP_RANGE, "key out of secp256k1 range")
         }
         return ParsedPrivateKey(chain, bytes, compressed)
     }
 
     private fun ed25519(chain: Chain, bytes: ByteArray): ParsedPrivateKey {
-        require(bytes.size == 32 || bytes.size == 64) {
-            "Ed25519 私钥需为 32 字节种子或 64 字节 seed||pubkey"
+        if (bytes.size != 32 && bytes.size != 64) {
+            fail(PrivateKeyError.ED_SIZE, "Ed25519 key must be a 32-byte seed or 64-byte seed||pubkey")
         }
         val seed = if (bytes.size == 64) {
             val derived = ed25519PublicKey(bytes.copyOfRange(0, 32))
-            require(derived.contentEquals(bytes.copyOfRange(32, 64))) {
-                "64 字节私钥中的公钥部分与种子不匹配"
+            if (!derived.contentEquals(bytes.copyOfRange(32, 64))) {
+                fail(PrivateKeyError.ED_PUB_MISMATCH, "pubkey half does not match seed")
             }
             bytes.copyOfRange(0, 32)
         } else {
@@ -103,10 +129,10 @@ object PrivateKeyFormats {
 
     private fun parseWif(text: String): Pair<ByteArray, Boolean> {
         val payload = Base58.decodeCheck(text)
-        require(payload.size == 33 || payload.size == 34) { "WIF 长度非法" }
-        require(payload[0] == 0x80.toByte()) { "WIF 版本字节非法" }
+        if (payload.size != 33 && payload.size != 34) fail(PrivateKeyError.WIF_LEN, "bad WIF length")
+        if (payload[0] != 0x80.toByte()) fail(PrivateKeyError.WIF_VER, "bad WIF version byte")
         val compressed = payload.size == 34
-        if (compressed) require(payload[33] == 0x01.toByte()) { "WIF 压缩标志非法" }
+        if (compressed && payload[33] != 0x01.toByte()) fail(PrivateKeyError.WIF_COMP, "bad WIF compression flag")
         return payload.copyOfRange(1, 33) to compressed
     }
 
@@ -114,16 +140,16 @@ object PrivateKeyFormats {
         val body = text.trim().removePrefix("[").removeSuffix("]")
         if (body.isBlank()) return ByteArray(0)
         val values = body.split(',').map { it.trim() }
-        require(values.size <= 64) { "私钥数组过长" }
+        if (values.size > 64) fail(PrivateKeyError.ARRAY_LEN, "key array too long")
         return ByteArray(values.size) { index ->
             val value = values[index].toIntOrNull()
-            require(value != null && value in 0..255) { "私钥数组元素非法" }
+            if (value == null || value !in 0..255) fail(PrivateKeyError.ARRAY_ELEM, "bad array element")
             value.toByte()
         }
     }
 
     fun ed25519PublicKey(seed: ByteArray): ByteArray {
-        require(seed.size == 32) { "Ed25519 种子必须为 32 字节" }
+        if (seed.size != 32) fail(PrivateKeyError.ED_SEED_SIZE, "Ed25519 seed must be 32 bytes")
         return Ed25519PrivateKeyParameters(seed, 0).generatePublicKey().encoded
     }
 

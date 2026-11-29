@@ -600,6 +600,30 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
     fun keyCreatedAt(id: String): Long =
         runCatching { session.keyCreatedAt(id) }.getOrDefault(0L)
 
+    private fun privateKeyErrorMessage(error: Throwable): String {
+        val app = getApplication<Application>()
+        val keyError = (error as? org.gapvault.core.chain.PrivateKeyParseException)?.error
+            ?: return error.message ?: app.getString(R.string.core_private_key_import_failed)
+        val res = when (keyError) {
+            org.gapvault.core.chain.PrivateKeyError.NOT_IMPORTABLE -> R.string.pkey_err_not_importable
+            org.gapvault.core.chain.PrivateKeyError.EMPTY -> R.string.pkey_err_empty
+            org.gapvault.core.chain.PrivateKeyError.XMR_HEX_OR_25_WORDS -> R.string.pkey_err_xmr_format
+            org.gapvault.core.chain.PrivateKeyError.HEX_OR_WIF -> R.string.pkey_err_hex_or_wif
+            org.gapvault.core.chain.PrivateKeyError.HEX_OR_BASE58 -> R.string.pkey_err_hex_or_base58
+            org.gapvault.core.chain.PrivateKeyError.SECP_SIZE -> R.string.pkey_err_secp_size
+            org.gapvault.core.chain.PrivateKeyError.SECP_RANGE -> R.string.pkey_err_secp_range
+            org.gapvault.core.chain.PrivateKeyError.ED_SIZE -> R.string.pkey_err_ed_size
+            org.gapvault.core.chain.PrivateKeyError.ED_PUB_MISMATCH -> R.string.pkey_err_ed_pub_mismatch
+            org.gapvault.core.chain.PrivateKeyError.WIF_LEN -> R.string.pkey_err_wif_len
+            org.gapvault.core.chain.PrivateKeyError.WIF_VER -> R.string.pkey_err_wif_ver
+            org.gapvault.core.chain.PrivateKeyError.WIF_COMP -> R.string.pkey_err_wif_comp
+            org.gapvault.core.chain.PrivateKeyError.ARRAY_LEN -> R.string.pkey_err_array_len
+            org.gapvault.core.chain.PrivateKeyError.ARRAY_ELEM -> R.string.pkey_err_array_elem
+            org.gapvault.core.chain.PrivateKeyError.ED_SEED_SIZE -> R.string.pkey_err_ed_seed_size
+        }
+        return app.getString(res)
+    }
+
     /** 导入指定链私钥，仅保存地址供展示与导出。 */
     fun importPrivateKey(label: String, chain: Chain, text: String, onResult: (Boolean) -> Unit) {
         if (busy) return
@@ -614,7 +638,7 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
                     .getString(R.string.core_private_key_imported, it.account.chain.displayName)
                 refresh()
             }.onFailure {
-                message = it.message ?: getApplication<Application>().getString(R.string.core_private_key_import_failed)
+                message = privateKeyErrorMessage(it)
             }
             onResult(result.isSuccess)
         }

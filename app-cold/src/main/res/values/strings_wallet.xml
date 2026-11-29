@@ -34,8 +34,16 @@
     <!-- Hero -->
     <string name="walletsc_hero_badge">GAPVAULT · Cold device</string>
     <string name="walletsc_hero_summary">%1$d wallets · %2$d seeds</string>
+    <plurals name="walletsc_wallet_count">
+        <item quantity="one">%1$d wallet</item>
+        <item quantity="other">%1$d wallets</item>
+    </plurals>
+    <plurals name="walletsc_seed_count">
+        <item quantity="one">%1$d seed</item>
+        <item quantity="other">%1$d seeds</item>
+    </plurals>
     <string name="walletsc_hero_subtitle">Private keys stored on this device only · BTC multisig enabled</string>
-    <string name="walletsc_stat_sign_records">Signing records</string>
+    <string name="walletsc_stat_sign_records">Records</string>
     <string name="walletsc_stat_imported_keys">Imported keys</string>
     <string name="walletsc_stat_words">%1$d words</string>
 
@@ -55,8 +63,8 @@
     <!-- Seed creation dialog -->
     <string name="walletsc_label_optional">Name (optional)</string>
     <string name="walletsc_backup_type">Backup type</string>
-    <string name="walletsc_backup_bip39">Standard recovery phrase</string>
-    <string name="walletsc_backup_shamir">SLIP-39 shards</string>
+    <string name="walletsc_backup_bip39">Standard</string>
+    <string name="walletsc_backup_shamir">SLIP-39</string>
     <string name="walletsc_shamir_desc">Splits a 24-word seed into SLIP-39 shards; shard count and threshold are customizable.</string>
     <string name="walletsc_shard_total">Total shards</string>
     <string name="walletsc_range_2_total">2–total</string>
@@ -117,4 +125,20 @@
     <string name="walletsc_delete_wallet">Delete wallet</string>
     <string name="walletsc_close">Close</string>
     <string name="walletsc_delete_wallet_message">Only the cold-device configuration is deleted; on-chain funds are not affected and local seeds are kept.</string>
+    <string name="walletsc_key_hint_xmr">Supports the official 25-word mnemonic.</string>
+    <string name="pkey_err_not_importable">%1$s does not support private key import.</string>
+    <string name="pkey_err_empty">Private key cannot be empty.</string>
+    <string name="pkey_err_xmr_format">Monero requires the official 25-word mnemonic or a 32-byte hex spend key.</string>
+    <string name="pkey_err_hex_or_wif">Private key must be 32-byte hex or WIF.</string>
+    <string name="pkey_err_hex_or_base58">Private key must be hex or Base58.</string>
+    <string name="pkey_err_secp_size">Private key must be 32 bytes.</string>
+    <string name="pkey_err_secp_range">Private key is out of range.</string>
+    <string name="pkey_err_ed_size">Ed25519 private key must be a 32-byte seed or 64-byte seed||pubkey.</string>
+    <string name="pkey_err_ed_pub_mismatch">The public key half does not match the seed.</string>
+    <string name="pkey_err_wif_len">WIF length is invalid.</string>
+    <string name="pkey_err_wif_ver">WIF version byte is invalid.</string>
+    <string name="pkey_err_wif_comp">WIF compression flag is invalid.</string>
+    <string name="pkey_err_array_len">Key array is too long.</string>
+    <string name="pkey_err_array_elem">Key array contains an invalid element.</string>
+    <string name="pkey_err_ed_seed_size">Ed25519 seed must be 32 bytes.</string>
 </resources>

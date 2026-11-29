@@ -12,6 +12,7 @@
     <string name="qr_show_title">Show %1$s</string>
     <string name="qr_qr_code_title">%1$s QR code</string>
     <string name="qr_close">Close</string>
+    <string name="qr_enable_camera">Enable camera</string>
     <string name="qr_copy">Copy address</string>
     <string name="qr_copied">Copied</string>
     <string name="qr_confirm_show">I confirm, show it</string>

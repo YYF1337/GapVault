@@ -35,7 +35,10 @@
     <string name="auth_gate_biometric_button">生物识别或设备密码</string>
     <string name="auth_gate_biometric_subtitle">验证后继续</string>
     <string name="auth_gate_second_verified">第二因素已验证</string>
-    <string name="auth_gate_second_unavailable">设备未设置生物识别或锁屏，该操作已禁用。</string>
+    <string name="auth_gate_second_unavailable">设备未设置生物识别或锁屏。</string>
+        <string name="auth_gate_step_fallback">第 2 步 · 风险确认</string>
+    <string name="auth_gate_second_fallback">设备未设置生物识别或锁屏凭据。确认风险后，可仅凭保险库密码继续。</string>
+    <string name="auth_gate_risk_ack">我了解并接受保护强度降低。</string>
     <string name="auth_gate_wrong_password">口令错误</string>
     <string name="auth_gate_verifying">验证中…</string>
     <string name="auth_gate_continue">继续</string>

@@ -265,7 +265,7 @@ private fun ScannerCard(
         )
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            QrScanner(
+            QrScannerManual(
                 Modifier.fillMaxWidth().widthIn(max = 320.dp).aspectRatio(1f),
                 onResult = onPart
             )

@@ -362,7 +362,11 @@ private fun VaultHero(vm: ColdViewModel) {
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    stringResource(R.string.walletsc_hero_summary, vm.wallets.size, vm.seeds.size),
+                    androidx.compose.ui.res.pluralStringResource(
+                        R.plurals.walletsc_wallet_count, vm.wallets.size, vm.wallets.size
+                    ) + " · " + androidx.compose.ui.res.pluralStringResource(
+                        R.plurals.walletsc_seed_count, vm.seeds.size, vm.seeds.size
+                    ),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -602,20 +606,21 @@ private fun SeedWordsDialog(seed: SeedRecord, words: List<String>, onDismiss: ()
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.padding(4.dp))
-                words.chunked(3).forEachIndexed { row, group ->
+                // 两列布局：3 列时长单词（account/version/acoustic）会换行错位，影响抄写。
+                words.chunked(2).forEachIndexed { row, group ->
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         group.forEachIndexed { column, word ->
                             Text(
-                                "${row * 3 + column + 1}. $word",
+                                "${row * 2 + column + 1}. $word",
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontFamily = FontFamily.Monospace
                             )
                         }
-                        repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(2 - group.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -1202,10 +1207,12 @@ private fun ImportKeyDialog(vm: ColdViewModel, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    when (chain.family) {
-                        org.gapvault.core.chain.ChainFamily.SECP256K1 ->
+                    when {
+                        chain == org.gapvault.core.chain.Chain.XMR ->
+                            stringResource(R.string.walletsc_key_hint_xmr)
+                        chain.family == org.gapvault.core.chain.ChainFamily.SECP256K1 ->
                             stringResource(R.string.walletsc_key_hint_secp256k1)
-                        org.gapvault.core.chain.ChainFamily.ED25519 ->
+                        chain.family == org.gapvault.core.chain.ChainFamily.ED25519 ->
                             stringResource(R.string.walletsc_key_hint_ed25519)
                         else -> ""
                     },

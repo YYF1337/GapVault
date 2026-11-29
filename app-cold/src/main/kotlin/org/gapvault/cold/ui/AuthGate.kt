@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -56,9 +58,16 @@ internal fun SensitiveActionGate(
     var passwordOk by remember { mutableStateOf(false) }
     var verifying by remember { mutableStateOf(false) }
     var biometricOk by remember { mutableStateOf(false) }
+    var riskAck by remember { mutableStateOf(false) }
     val dual = action != null
     val secondFactorAvailable = !dual || (allowBiometric && auth?.isAvailable() == true)
-    val canContinue = if (dual) passwordOk && biometricOk else passwordState.length > 0
+    // 设备没有锁屏/生物识别时不能把功能彻底锁死：退化为密码 + 显式风险确认。
+    val passwordOnlyFallback = dual && !secondFactorAvailable
+    val canContinue = if (dual) {
+        passwordOk && (biometricOk || (passwordOnlyFallback && riskAck))
+    } else {
+        passwordState.length > 0
+    }
 
     fun dismiss() {
         passwordState.wipe()
@@ -80,7 +89,7 @@ internal fun SensitiveActionGate(
                 Text(hintText, style = MaterialTheme.typography.bodySmall)
                 if (dual && !secondFactorAvailable) {
                     Text(
-                        stringResource(R.string.auth_gate_second_unavailable),
+                        stringResource(R.string.auth_gate_second_fallback),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -121,11 +130,22 @@ internal fun SensitiveActionGate(
                 }
                 if (dual) {
                     Text(
-                        stringResource(R.string.auth_gate_step_second),
+                        stringResource(
+                            if (passwordOnlyFallback) R.string.auth_gate_step_fallback
+                            else R.string.auth_gate_step_second
+                        ),
                         style = MaterialTheme.typography.labelMedium
                     )
                     when {
-                        !secondFactorAvailable -> Unit
+                        !secondFactorAvailable -> Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(checked = riskAck, onCheckedChange = { riskAck = it })
+                            Text(
+                                stringResource(R.string.auth_gate_risk_ack),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                         !biometricOk -> GvSecondaryButton(
                             text = stringResource(R.string.auth_gate_biometric_button),
                             onClick = {

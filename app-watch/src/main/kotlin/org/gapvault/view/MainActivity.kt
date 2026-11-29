@@ -47,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.gapvault.shared.ui.GapVaultTheme
 import org.gapvault.shared.ui.GvBottomBar
 import org.gapvault.shared.ui.GvCard
+import org.gapvault.shared.ui.ThemeSystemBars
 import org.gapvault.shared.ui.GvNavItem
 import org.gapvault.shared.ui.GvScreen
 import org.gapvault.shared.ui.GvTopBar
@@ -65,11 +66,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 观察端展示地址与余额，同样禁止截屏与最近任务预览。
+        // 观察端展示地址与余额，同样禁止截屏与最近任务预览。
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         dispatchIntent(intent)
         setContent {
             val dark = isSystemInDarkTheme()
             GapVaultTheme(darkTheme = dark) {
+                ThemeSystemBars(dark)
                 GvScreen {
                     WatchApp(
                         deepLink = deepLink.value,

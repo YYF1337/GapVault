@@ -5,7 +5,9 @@ import org.gapvault.shared.ui.*
 import org.gapvault.cold.R
 import org.gapvault.cold.security.DeviceSecurity
 import org.gapvault.cold.security.DeviceSecurityReport
+import org.gapvault.cold.security.CheckResult
 import org.gapvault.cold.security.RiskLevel
+import org.gapvault.cold.security.SecurityCheckId
 import org.gapvault.cold.security.SecurityGateScreen
 
 import android.os.Bundle
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -98,6 +101,7 @@ class MainActivity : FragmentActivity() {
                 ThemeMode.DARK -> true
             }
             GapVaultTheme(darkTheme = darkTheme) {
+                ThemeSystemBars(darkTheme)
                 GvScreen(darkTheme = darkTheme) {
                     Surface(
                         Modifier.fillMaxSize(),
@@ -174,23 +178,33 @@ private fun ColdApp(vm: ColdViewModel = viewModel()) {
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 val report = securityReport
-                when {
-                    report == null -> {}
-                    report.level == RiskLevel.CRITICAL && !securityGatePassed ->
-                        SecurityGateScreen(
-                            report = report,
-                            onContinue = { /* CRITICAL 不提供继续进入 */ },
-                            onExit = { activity?.finish() }
-                        )
-                    report.level != RiskLevel.LOW && !securityGatePassed ->
-                        SecurityGateScreen(
-                            report = report,
-                            onContinue = { securityGatePassed = true },
-                            onExit = { activity?.finish() }
-                        )
-                    !vm.hasVault -> SetupVaultScreen(vm)
-                    !vm.unlocked -> UnlockScreen(vm)
-                    else -> MainScaffold(vm)
+                if (report != null) {
+                    val token = report.level.name + "|" + report.checks.joinToString(",") {
+                        "${it.id}:${it.result}"
+                    }
+                    // 仅对可行动的风险弹门禁；系统分区无法由普通应用校验，单独不拦。
+                    val actionable = report.checks.any { check ->
+                        check.id != SecurityCheckId.SYSTEM_INTEGRITY &&
+                            check.result != CheckResult.PASS
+                    }
+                    val gateRequired = report.level == RiskLevel.CRITICAL ||
+                        (actionable && AppSettings.securityAckToken != token)
+                    when {
+                        gateRequired && !securityGatePassed ->
+                            SecurityGateScreen(
+                                report = report,
+                                onContinue = {
+                                    if (report.level != RiskLevel.CRITICAL) {
+                                        AppSettings.acknowledgeSecurity(token)
+                                        securityGatePassed = true
+                                    }
+                                },
+                                onExit = { activity?.finish() }
+                            )
+                        !vm.hasVault -> SetupVaultScreen(vm)
+                        !vm.unlocked -> UnlockScreen(vm)
+                        else -> MainScaffold(vm)
+                    }
                 }
             }
         }
@@ -205,7 +219,7 @@ private fun SetupVaultScreen(vm: ColdViewModel) {
     val valid = passwordState.length >= 8 && confirmState.matches(passwordState)
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -320,7 +334,7 @@ private fun UnlockScreen(vm: ColdViewModel) {
     val passwordState = rememberPasswordCharsState()
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -377,6 +391,12 @@ private fun UnlockScreen(vm: ColdViewModel) {
                 )
             }
         }
+        Text(
+            stringResource(R.string.core_unlock_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
 }
 

@@ -135,7 +135,7 @@
     <string name="security_baseline_reset">Baseline reset; takes effect after app restart</string>
     <string name="security_view_detail">View detail</string>
     <string name="security_hide_detail">Hide detail</string>
-    <string name="security_continue">I understand the risk, continue</string>
+    <string name="security_continue">Continue anyway</string>
     <string name="security_exit">Exit app</string>
     <string name="security_signature_mismatch">Signature mismatch</string>
 </resources>
