@@ -14,6 +14,9 @@
 | androidx.camera | 1.4.0 | Apache-2.0 | 二维码扫描 |
 | com.google.mlkit:barcode-scanning | 17.3.0 | Google ML Kit 条款 | 条码识别 |
 | com.google.zxing:core | 3.5.3 | Apache-2.0 | 二维码生成 |
+| com.lambdapioneer.argon2kt:argon2kt | 1.6.0 | MIT | Argon2id 口令派生 |
+| androidx.biometric:biometric | 1.1.0 | Apache-2.0 | 生物识别与设备密码认证 |
+| androidx.fragment:fragment-ktx | 1.8.5 | Apache-2.0 | FragmentActivity 与认证宿主 |
 | net.java.dev.jna:jna | 5.14.0 | Apache-2.0 OR LGPL-2.1 | BDK JVM 本地库绑定 |
 
 ## 规范与设计参考
@@ -21,6 +24,11 @@
 | 来源 | 许可证 | 参考内容 |
 |---|---|---|
 | Bitcoin BIP-32 / 39 / 67 / 84 / 174 / 370 / 380 | BIP 规范 | 密钥派生、助记词、多签排序、PSBT、描述符校验和 |
+| trezor/python-mnemonic | MIT | BIP-0039 英文词表与助记词编码（core/backup/bip39 移植参考，Copyright (c) 2013-2016 Pavol Rusnak） |
+| trezor/python-shamir-mnemonic | MIT | SLIP-0039 分片算法（core/backup/slip39 移植参考，Copyright (c) 2018 Andrew R. Kozlik） |
+| monero-project/monero | BSD-3-Clause | Monero 英文词表（1626 词）与 25 词助记词算法（core/backup/monero） |
+| SLIP-0039 规范 | 规范 | Shamir 分片助记词、RS1024 校验和、group/member 阈值 |
+| trustwallet/assets | MIT | 链图标 PNG（app-cold/res/drawable-nodpi/ic_chain_*.png）；链商标归各自项目所有 |
 | Bitcoin Core | MIT | BIP-380 校验和算法 |
 | KeystoneHQ/ur-registry | Apache-2.0 | `crypto-psbt` UR 类型与 CBOR 结构 |
 | OneKey Air-Gap 文档 | 文档 | UR 类型路由与二维码流程 |
@@ -28,6 +36,8 @@
 | BlueWallet | MIT | Vault 多签交互 |
 | AirVault / Lensly | Apache-2.0 | 无 INTERNET 权限约束 |
 | MetroVault | GPL-3.0 | 冷端安全策略（未复制代码） |
+| [argon2kt](https://github.com/lambdapioneer/argon2kt) | MIT | Argon2 参考实现的 Android JNI 封装（Argon2 参考实现为 CC0 / Apache-2.0） |
+| [AndroidX Biometric](https://developer.android.com/jetpack/androidx/releases/biometric) | Apache-2.0 | 认证流程设计 |
 
 ## 许可证隔离
 

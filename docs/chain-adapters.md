@@ -39,7 +39,8 @@ data class TxIntent(
 
 - 不查询链上状态，不计算收益，不判断业务合理性。
 - 所有参数由观察端提供，冷端做一致性与上限校验。
-- 无法完整解码的调用默认拒绝，禁止盲签。
+- 格式无效、完整性校验失败或无法确认签名账户时拒绝签名。
+- 结构有效但操作未知的调用进入独立风险页，完整展示原始数据并要求勾选确认；不得猜测交易类型。
 - 权限变更、无限授权、陌生合约、陌生 spender 列为高危。
 
 ## 3. 能力总表
@@ -61,9 +62,36 @@ data class TxIntent(
 | Filecoin | 多签 Actor | 存储抵押、质押 | 无 | FIL、FVM 合约 | A |
 | NEAR | 合约多签 | 原生质押 | 链上治理 | NEP-141/171 | B |
 
+### 3.1 当前实现状态
+
+| 链 | 地址派生 | 私钥导入 | 余额 | 转账 | 冷端签名 | 说明 |
+|---|---|---|---|---|---|---|
+| BTC 多签 | 是 | 单钥 P2WPKH/P2PKH | 是 | 是 | 是 | 单钥导入不进入多签流程 |
+| Litecoin | 是 | hex/WIF | 是 | P2PKH/P2WPKH | 是 | Esplora 查询与广播 |
+| Dogecoin | 是 | hex/WIF | 是 | P2PKH | 是 | BlockCypher 查询与广播 |
+| Bitcoin Cash | 是 | hex/WIF | 是 | P2PKH + forkid | 是 | Blockchair 查询与广播 |
+| Zcash | 是 | hex/WIF | 是 | 透明 t1 | 是 | v5 + ZIP-244，仅透明交易 |
+| EVM | 是 | hex/WIF | 是 | 原生、ERC-20/721/1155 | 是 | EIP-155/1559 |
+| TRON | 是 | hex/WIF | 是 | TRX、TRC-20 | 是 | 必须校验 `txID` |
+| Cosmos | 是 | hex/WIF | 是 | `MsgSend`（uatom） | 是 | SIGN_MODE_DIRECT，签名前严格解码 |
+| XRP | 是 | hex/WIF | 是 | Payment（XRP） | 是 | 冷端按字段重建，DER 签名 |
+| Solana | 是 | 32/64 字节、Base58、JSON 数组 | 是 | System 转账 | 是 | 仅单签名单指令 |
+| TON | 是 | 32/64 字节 | 是 | V4R2 外部消息 | 是 | 首次转账附带 StateInit |
+| NEAR | 是 | 32/64 字节 | 否 | 否 | 否 | 仅地址 |
+| Sui | 是 | 32/64 字节 | 否 | 否 | 否 | 仅地址 |
+| Aptos | 是 | 32/64 字节 | 否 | 否 | 否 | 仅地址 |
+| Filecoin | 是 | hex/WIF | 否 | 否 | 否 | f1 地址 |
+| CKB | 是 | hex/WIF | 否 | 否 | 否 | bech32m |
+| Cardano | 否 | 32/64 字节 | 否 | 否 | 否 | 企业地址 |
+| Substrate | 否 | 32/64 字节 | 否 | 否 | 否 | Ed25519 SS58 |
+
+未实现签名与广播的链只能作为只读地址使用，冷端不构造、不签名。
+
 ## 4. BTC 系
 
 覆盖 BTC、LTC、DOGE、BCH、DASH、ZEC（透明地址）、GRS、DGB、VTC 等。
+
+当前冷端已支持 LTC、DOGE、BCH、ZEC 透明地址的原生转账。ZEC 使用 v5 交易格式与 ZIP-244 签名摘要，主网分支 ID 为 NU7 的 `0x77190AD9`；v4 交易已停用，shielded 地址不在支持范围。
 
 原生能力：
 
@@ -178,6 +206,12 @@ data class TxIntent(
 - authz 的 granter、grantee、授权类型、额度、过期时间。
 - 治理提案 ID 与投票选项。
 
+当前实现：
+
+- 观察端读取 chain-id、account_number、sequence，构造 `MsgSend`、AuthInfo 与 Fee。
+- 冷端严格解码 protobuf，拒绝未知字段、重复字段、代付手续费与非 `uatom` denom。
+- 签名摘要为 SHA-256(SignDoc)，输出 64 字节 r||s，观察端广播 TxRaw。
+
 参考项目：
 
 - cosmos-sdk、cosmjs、Keplr、Leap、Cosmostation。
@@ -203,6 +237,12 @@ data class TxIntent(
 - 质押账户、验证者 vote account、授权方。
 - 多签提案索引、阈值、时间锁。
 - 无法解码的指令拒绝。
+
+当前实现：
+
+- 观察端构造 legacy Message：单付款方、单 System Program 转账、固定 5000 lamports 手续费。
+- 冷端仅接受单签名、单指令、无多余数据的消息，核对付款方与本地地址后 Ed25519 签名。
+- 观察端以 Base64 提交 `sendTransaction` 并广播。
 
 参考项目：
 
@@ -332,6 +372,12 @@ data class TxIntent(
 - Escrow 条件、到期时间、目标地址。
 - 支付通道金额与过期时间。
 
+当前实现：
+
+- 观察端读取 Sequence、当前账本与 open ledger 手续费，构造 Payment 参数。
+- 冷端校验地址、金额、LastLedgerSequence 与可选 DestinationTag，按规范序列化后 DER 签名。
+- 观察端通过 `submit` 广播 tx_blob。
+
 参考项目：
 
 - XRPLF/rippled、xrpl.js、Xaman、XRPL Ledger。
@@ -355,6 +401,12 @@ data class TxIntent(
 - 目标地址、金额、bounce 标志、payload。
 - Jetton 转账的目标、数量、forward payload。
 - 质押池地址、周期、提取请求。
+
+当前实现：
+
+- 冷端实现 Cell/BOC 编解码与期望哈希，按官方 V4R2 code 计算 StateInit 与 `UQ` 地址。
+- 转账体包含 subwallet、validUntil、seqno、op=0、mode=1 与内部消息；seqno 0 时 validUntil 固定为 `0xFFFFFFFF`。
+- 观察端读取 `getAddressInformation`/`getWalletInformation` 判断部署状态与 seqno，广播 `sendBocReturnHash`。
 
 参考项目：
 
@@ -448,7 +500,7 @@ data class TxIntent(
 ## 20. 安全边界
 
 - 冷端不实现业务逻辑，不计算收益，不查询链上状态。
-- 复杂合约调用必须完整解码；无法解码则拒绝。
+- 复杂合约调用优先完整解码；无法识别但结构有效时进入未知交易风险页，展示原始数据并需显式确认。
 - 多签与权限变更需展示完整权限结构。
 - 质押类交易需展示锁定期、提取条件、罚没风险。
 - 无限授权、陌生 spender、陌生合约地址列为高危。
