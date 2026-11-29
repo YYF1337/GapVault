@@ -2148,6 +2148,67 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 创建并初始化质押账户（create_account_with_seed）；
+     * 创建成功后可复制返回的地址继续委托。
+     */
+    fun buildSolanaStakeCreate(
+        lamportsText: String,
+        onResult: (String?) -> Unit
+    ) {
+        val account = solanaAccount() ?: run {
+            message = str(R.string.wvm_no_solana_account)
+            onResult(null)
+            return
+        }
+        if (busy) return
+        busy = true
+        message = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val lamports = SolanaRpc.parseUnits(lamportsText, 9)
+                        ?: error(str(R.string.wvm_invalid_amount))
+                    if (lamports.signum() <= 0) error(str(R.string.wvm_amount_must_be_positive))
+                    val seedText = (1..8)
+                        .map { "abcdefghijkmnpqrstuvwxyz23456789".random() }
+                        .joinToString("")
+                    val derived = SolanaTransaction.stakeAccountWithSeed(account.address, seedText)
+                    val blockhash = SolanaRpc.latestBlockhash(solanaRpc)
+                    val message = SolanaTransaction.buildStakeCreateMessage(
+                        authority = account.address,
+                        seed = seedText,
+                        lamports = lamports.toLong(),
+                        recentBlockhash = blockhash
+                    )
+                    val param = JSONObject()
+                        .put(
+                            "message",
+                            android.util.Base64.encodeToString(message, android.util.Base64.NO_WRAP)
+                        )
+                        .put("from", account.address)
+                    buildDappRequest(
+                        "solana_signTransaction",
+                        JSONArray().put(param),
+                        "solana:mainnet"
+                    ) to derived
+                }
+            }
+            busy = false
+            result.onSuccess { (raw, derived) ->
+                resetAwaitingBroadcast()
+                awaitingSolana = true
+                waitingBroadcastValue = "Stake account create"
+                forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
+                message = "Stake account: $derived"
+                onResult(forwarding)
+            }.onFailure {
+                message = it.message ?: str(R.string.wvm_build_solana_failed)
+                onResult(null)
+            }
+        }
+    }
+
     /** 构造 Solana Stake Program 交易：delegate / deactivate / withdraw。 */
     fun buildSolanaStake(
         action: String,

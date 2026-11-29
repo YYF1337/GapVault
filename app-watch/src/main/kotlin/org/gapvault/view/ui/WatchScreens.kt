@@ -3185,6 +3185,19 @@ private fun SolanaActionsCard(vm: WatchViewModel) {
             showQr = false,
             modifier = Modifier.fillMaxWidth()
         )
+        Spacer(Modifier.height(8.dp))
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_solana_create_stake),
+            enabled = !vm.busy && solAmount.isNotBlank(),
+            onClick = { vm.buildSolanaStakeCreate(solAmount) {} },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.watch_solana_create_stake_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

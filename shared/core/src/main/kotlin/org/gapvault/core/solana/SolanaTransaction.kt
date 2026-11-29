@@ -46,6 +46,8 @@ object SolanaTransaction {
     private val TOKEN_PROGRAM = decodeProgram("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")
     private val ATA_PROGRAM = decodeProgram("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL")
     private val STAKE_PROGRAM = decodeProgram("Stake11111111111111111111111111111111111111")
+    private val RENT_SYSVAR = decodeProgram("SysvarRent111111111111111111111111111111111")
+    private const val STAKE_ACCOUNT_SPACE = 200L
 
     private fun decodeProgram(base58: String): ByteArray =
         runCatching { Base58.decode(base58) }.getOrElse {
@@ -128,7 +130,7 @@ object SolanaTransaction {
         require(reader.remaining == 0) { "Solana 交易存在多余数据" }
 
         val main = instructions.filter { it.kind != "ata_create" }
-        require(main.size <= 1) { "Solana 资金指令数量非法" }
+        require(main.size <= 2) { "Solana 资金指令数量非法" }
         val ataCreated = instructions.count { it.kind == "ata_create" }
         require(ataCreated <= 1) { "Solana ATA 创建指令数量非法" }
         require(main.isNotEmpty() || ataCreated == 1) { "Solana 交易缺少指令" }
@@ -140,6 +142,23 @@ object SolanaTransaction {
                 recentBlockhash = Base58.encode(blockhash),
                 feeLamports = FEE_PER_SIGNATURE,
                 kind = "ata_create"
+            )
+        }
+
+        // 质押账户创建：create_account_with_seed + initialize 两条指令组合。
+        if (main.size == 2) {
+            val create = main.firstOrNull { it.kind == "system_create_account" }
+            val initialize = main.firstOrNull { it.kind == "stake_initialize" }
+            require(create != null && initialize != null) {
+                "Solana 多指令组合未支持，禁止签名"
+            }
+            return SolanaReview(
+                feePayer = Base58.encode(keys[0]),
+                recentBlockhash = Base58.encode(blockhash),
+                feeLamports = FEE_PER_SIGNATURE,
+                kind = "stake_create",
+                stakeAccount = Base58.encode(keys[initialize.accountIndices[0]]),
+                lamports = create.lamports
             )
         }
 
@@ -334,6 +353,67 @@ object SolanaTransaction {
         )
     }
 
+    /** 由 base 与 seed 派生的质押账户地址（create_account_with_seed）。 */
+    fun stakeAccountWithSeed(authority: String, seed: String): String {
+        val authorityKey = decodeKey(authority, "授权方")
+        val seedBytes = seed.toByteArray(Charsets.UTF_8)
+        require(seedBytes.size in 1..32) { "Solana seed 长度非法" }
+        val derived = org.gapvault.core.chain.Hashes.sha256(
+            authorityKey + seedBytes + STAKE_PROGRAM
+        )
+        return Base58.encode(derived)
+    }
+
+    /**
+     * 构造质押账户创建 + 初始化消息。
+     *
+     * 使用 create_account_with_seed（无需新账户私钥）：
+     * 派生地址 = sha256(base || seed || stake_program)，随后 initialize 激活。
+     */
+    fun buildStakeCreateMessage(
+        authority: String,
+        seed: String,
+        lamports: Long,
+        recentBlockhash: String
+    ): ByteArray {
+        require(lamports in 1..MAX_SAFE_LAMPORTS) { "Solana 金额非法" }
+        val seedBytes = seed.toByteArray(Charsets.UTF_8)
+        require(seedBytes.size in 1..32) { "Solana seed 长度非法" }
+        val authorityKey = decodeKey(authority, "授权方")
+        val blockhash = decodeKey(recentBlockhash, "区块哈希")
+        require(blockhash.any { it != 0.toByte() }) { "Solana 区块哈希不能为零" }
+        val newAccount = org.gapvault.core.chain.Hashes.sha256(
+            authorityKey + seedBytes + STAKE_PROGRAM
+        )
+        val data = ByteArray(4 + 32 + 8 + seedBytes.size + 8 + 8 + 32)
+        var position = 0
+        data[0] = 3
+        position = 4
+        authorityKey.copyInto(data, position)
+        position += 32
+        writeU64Le(data, position, seedBytes.size.toLong())
+        position += 8
+        seedBytes.copyInto(data, position)
+        position += seedBytes.size
+        writeU64Le(data, position, lamports)
+        position += 8
+        writeU64Le(data, position, STAKE_ACCOUNT_SPACE)
+        position += 8
+        STAKE_PROGRAM.copyInto(data, position)
+        val keys = listOf(
+            authorityKey, newAccount, STAKE_PROGRAM, SYSTEM_PROGRAM, RENT_SYSVAR
+        )
+        return assembleMessage(
+            keys = keys,
+            blockhash = blockhash,
+            instructions = listOf(
+                InstructionBytes(3, listOf(0, 1, 0), data),
+                InstructionBytes(2, listOf(1, 4), byteArrayOf(0))
+            ),
+            readonlyUnsigned = 3
+        )
+    }
+
     private data class InstructionBytes(
         val programIndex: Int,
         val accountIndices: List<Int>,
@@ -427,13 +507,40 @@ object SolanaTransaction {
         }
     }
 
-    /** System Program：仅 transfer(2)。 */
+    /** System Program：transfer(2) 与 create_account_with_seed(3)（仅限质押账户）。 */
     private fun decodeSystem(data: ByteArray, accounts: List<Int>): DecodedInstruction {
-        require(readU32Le(data, 0) == 2L && data.size == 12) { "Solana System 指令非原生转账" }
-        require(accounts.size == 2 && accounts[0] == 0) { "Solana 转账发送方必须是签名者" }
-        val lamports = readU64Le(data, 4)
-        require(lamports > 0 && lamports <= MAX_SAFE_LAMPORTS) { "Solana 金额非法" }
-        return DecodedInstruction("system_transfer", accounts, lamports = lamports)
+        when (readU32Le(data, 0)) {
+            2L -> {
+                require(data.size == 12) { "Solana System 指令非原生转账" }
+                require(accounts.size == 2 && accounts[0] == 0) { "Solana 转账发送方必须是签名者" }
+                val lamports = readU64Le(data, 4)
+                require(lamports > 0 && lamports <= MAX_SAFE_LAMPORTS) { "Solana 金额非法" }
+                return DecodedInstruction("system_transfer", accounts, lamports = lamports)
+            }
+            3L -> {
+                require(data.size >= 4 + 32 + 8 + 8 + 8 + 32) { "Solana 创建账户数据非法" }
+                var position = 4 + 32 // 跳过 base
+                val seedLength = readU64Le(data, position).toInt()
+                position += 8
+                require(seedLength in 0..32 && position + seedLength <= data.size) {
+                    "Solana seed 长度非法"
+                }
+                position += seedLength
+                val lamports = readU64Le(data, position)
+                position += 8
+                val space = readU64Le(data, position)
+                position += 8
+                val owner = data.copyOfRange(position, position + 32)
+                require(owner.contentEquals(STAKE_PROGRAM)) { "Solana 仅支持创建质押账户" }
+                require(space in 0..512) { "Solana 账户空间非法" }
+                require(lamports > 0 && lamports <= MAX_SAFE_LAMPORTS) { "Solana 金额非法" }
+                require(accounts.size == 3 && accounts[0] == 0) {
+                    "Solana 创建账户的付款方必须是签名者"
+                }
+                return DecodedInstruction("system_create_account", accounts, lamports = lamports)
+            }
+            else -> throw IllegalArgumentException("Solana System 指令未支持，禁止签名")
+        }
     }
 
     /** Token Program：仅单签 transfer(3) 与 transferChecked(12)。 */
@@ -477,6 +584,11 @@ object SolanaTransaction {
     /** Stake Program：仅 Delegate(2)、Deactivate(3)、Withdraw(4)。 */
     private fun decodeStake(data: ByteArray, accounts: List<Int>): DecodedInstruction {
         when (data[0].toInt() and 0xff) {
+            0 -> {
+                require(data.size == 1) { "Solana 初始化指令数据长度非法" }
+                require(accounts.size == 2) { "Solana 初始化账户布局非法" }
+                return DecodedInstruction("stake_initialize", accounts)
+            }
             2 -> {
                 require(data.size == 1) { "Solana 委托指令数据长度非法" }
                 require(accounts.size == 4 && accounts[3] == 0) { "Solana 委托授权方必须是签名者" }
