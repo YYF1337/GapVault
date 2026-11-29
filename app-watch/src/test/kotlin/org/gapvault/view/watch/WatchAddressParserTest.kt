@@ -1,0 +1,53 @@
+package org.gapvault.view.watch
+
+import org.gapvault.core.chain.Base58
+import org.gapvault.core.chain.Bech32
+import org.gapvault.core.chain.Chain
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class WatchAddressParserTest {
+
+    @Test
+    fun `EVM 地址校验与规范化`() {
+        val address = "0x9858EFFD232B4033E47D90003D41EC34ECAEDA94"
+        assertEquals(address.lowercase(), WatchAddressParser.normalize(Chain.EVM, address))
+        assertNull(WatchAddressParser.normalize(Chain.EVM, "0x1234"))
+    }
+
+    @Test
+    fun `TRON 与 Solana 地址校验`() {
+        val tron = Base58.encodeCheck(byteArrayOf(0x41) + ByteArray(20) { (it + 1).toByte() })
+        assertEquals(tron, WatchAddressParser.normalize(Chain.TRON, tron))
+        assertNull(WatchAddressParser.normalize(Chain.TRON, "T123"))
+
+        val solana = Base58.encode(ByteArray(32) { 7 })
+        assertEquals(solana, WatchAddressParser.normalize(Chain.SOLANA, solana))
+    }
+
+    @Test
+    fun `UTXO 地址校验`() {
+        val ltc = Base58.encodeCheck(byteArrayOf(0x30) + ByteArray(20) { 3 })
+        assertEquals(ltc, WatchAddressParser.normalize(Chain.LTC, ltc))
+        val doge = Base58.encodeCheck(byteArrayOf(0x1e) + ByteArray(20) { 4 })
+        assertEquals(doge, WatchAddressParser.normalize(Chain.DOGE, doge))
+        assertNull(WatchAddressParser.normalize(Chain.ZEC, ltc))
+    }
+
+    @Test
+    fun `Bech32 链地址校验`() {
+        val cosmos = Bech32.encode("cosmos", ByteArray(20) { 5 })
+        assertEquals(cosmos, WatchAddressParser.normalize(Chain.COSMOS, cosmos))
+        val ckb = Bech32.encode("ckb", ByteArray(32) { 6 })
+        assertEquals(ckb, WatchAddressParser.normalize(Chain.CKB, ckb))
+        assertNull(WatchAddressParser.normalize(Chain.COSMOS, ckb))
+    }
+
+    @Test
+    fun `格式错误返回空`() {
+        assertNull(WatchAddressParser.normalize(Chain.EVM, "not-an-address"))
+        assertNull(WatchAddressParser.normalize(Chain.DOGE, "D"))
+        assertNull(WatchAddressParser.normalize(Chain.NEAR, "bad address"))
+    }
+}

@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tabs -->
+    <string name="watch_single_sig_tag">Single-sig</string>
+    <string name="watch_tab_overview">Overview</string>
+    <string name="watch_tab_receive">Receive</string>
+    <string name="watch_tab_send">Send</string>
+    <string name="watch_tab_activity">Activity</string>
+
+    <!-- Home / onboarding -->
+    <string name="watch_empty_btc_wallet">No Bitcoin wallet imported yet. Tap the button below to paste an address or scan.</string>
+    <string name="watch_onboarding_connect">Connect your cold device</string>
+    <string name="watch_onboarding_desc">The watch side stores only public keys and addresses. Signing is always done on the offline device.</string>
+    <string name="watch_point_scan_title">Import cold wallet</string>
+    <string name="watch_point_scan_desc">Scan GVW1 QR codes from the cold device to import wallets and chain accounts at once; or add an address per network under manual add</string>
+    <string name="watch_point_watch_title">Read-only watch</string>
+    <string name="watch_point_watch_desc">Balance, transactions and dApp requests are handled by the online device</string>
+    <string name="watch_point_sign_title">Offline signing</string>
+    <string name="watch_point_sign_desc">Every request is verified field by field and signed on the cold device</string>
+    <string name="watch_import_cold_wallet">Scan to import cold wallet</string>
+    <string name="watch_create_watch_wallet">Create multisig watch wallet manually</string>
+    <string name="watch_manual_add">Add watch address manually</string>
+
+    <!-- Wallet hero -->
+    <string name="watch_watch_wallet">Watch wallet</string>
+    <string name="watch_available_balance">Available balance</string>
+    <string name="watch_syncing">Syncing</string>
+    <string name="watch_sync">Sync</string>
+    <string name="watch_not_synced">Not synced yet</string>
+    <string name="watch_last_sync_time">Last sync time</string>
+
+    <!-- Overview tab -->
+    <string name="watch_overview_subtitle">Read-only balance and receive entry</string>
+    <string name="watch_current_receive_address">Current receive address</string>
+    <string name="watch_deriving_address">Deriving address…</string>
+    <string name="watch_address_index_local">Address #%1$d · stored on this device only</string>
+    <string name="watch_show_receive_qr">Show receive QR code</string>
+    <string name="watch_onchain_balance">On-chain balance</string>
+    <string name="watch_tx_records">Transactions</string>
+    <string name="watch_tx_count">%1$d transactions</string>
+    <string name="watch_suggested_fee_rate">Suggested fee rate</string>
+    <string name="watch_not_fetched">Not fetched</string>
+    <string name="watch_quick_actions">Quick actions</string>
+    <string name="watch_refresh">Refresh</string>
+    <string name="watch_fetch_fee_rate">Fetch fee rate</string>
+
+    <!-- Receive tab -->
+    <string name="watch_receive_qr_title">Receive address #%1$d</string>
+    <string name="watch_receive_subtitle">Current address #%1$d</string>
+    <string name="watch_address_n">Address #%1$d</string>
+    <string name="watch_qr_code">QR code</string>
+    <string name="watch_new_address">New address</string>
+    <string name="watch_receive_banner">Receive addresses are derived in order and old addresses can still receive funds. After changing, verify the address label on the cold device.</string>
+
+    <!-- Send tab -->
+    <string name="watch_send_subtitle">Build a PSBT for offline signing on the cold device</string>
+    <string name="watch_tx_params">Transaction parameters</string>
+    <string name="watch_recipient_address">Recipient address</string>
+    <string name="watch_amount_btc">Amount (BTC)</string>
+    <string name="watch_fee_rate">Fee rate (sat/vB)</string>
+    <string name="watch_build_psbt">Build unsigned PSBT</string>
+    <string name="watch_change_note">Change returns automatically to this wallet\'s change chain; the fee is determined by the fee rate and transaction size.</string>
+    <string name="watch_unsigned_psbt">Unsigned PSBT</string>
+    <string name="watch_pending_sign">Pending signature</string>
+    <string name="watch_show_qr">Show QR code</string>
+    <string name="watch_scan_signature">Scan signature</string>
+    <string name="watch_clear_psbt">Clear current PSBT</string>
+    <string name="watch_sign_complete">Signing complete</string>
+    <string name="watch_signed">Signed</string>
+    <string name="watch_tx_id">Transaction ID</string>
+    <string name="watch_broadcast">Broadcast transaction</string>
+    <string name="watch_psbt_dialog_hint">Choose scan-to-sign on the cold device, then come back here to scan the signature result.</string>
+    <string name="watch_close">Close</string>
+    <string name="watch_broadcast_warning">Once broadcast, the transaction enters the mempool and cannot be undone. Please verify the recipient address, amount and fee rate.</string>
+    <string name="watch_confirm_broadcast">Confirm broadcast</string>
+    <string name="watch_cancel">Cancel</string>
+    <string name="watch_tx_generated_title">Transaction created</string>
+    <string name="watch_tx_generated_message">Unsigned transaction built: %1$s BTC to %2$s.</string>
+    <string name="watch_tx_generated_hint">Tap below to show the QR code and sign it with the cold device.</string>
+    <string name="watch_wc_project_id">WalletConnect Project ID</string>
+    <string name="watch_wc_project_hint">Enter the Project ID from WalletConnect Cloud; restart the app after saving.</string>
+    <string name="watch_save_wc_project">Save Project ID</string>
+    <string name="watch_tron_resources">TRON resources &amp; governance</string>
+    <string name="watch_tron_bandwidth">Bandwidth available</string>
+    <string name="watch_tron_energy">Energy available</string>
+    <string name="watch_tron_frozen_bw">Staked bandwidth</string>
+    <string name="watch_tron_frozen_energy">Staked energy</string>
+    <string name="watch_tron_rewards">Voting rewards</string>
+    <string name="watch_tron_votes">Total votes</string>
+    <string name="watch_tron_stake_title">Stake / unstake</string>
+    <string name="watch_tron_stake">Stake</string>
+    <string name="watch_tron_unstake">Unstake</string>
+    <string name="watch_tron_delegate_title">Delegate resources</string>
+    <string name="watch_tron_receiver">Receiver address</string>
+    <string name="watch_tron_lock">Lock delegation</string>
+    <string name="watch_tron_lock_days">Lock days (min 3)</string>
+    <string name="watch_tron_lock_hint">Locked resource cannot be reclaimed until the period expires.</string>
+    <string name="watch_tron_delegate">Delegate</string>
+    <string name="watch_tron_undelegate">Undelegate</string>
+    <string name="watch_tron_vote_title">Voting</string>
+    <string name="watch_tron_witness">Super representative</string>
+    <string name="watch_tron_vote_count">Votes</string>
+    <string name="watch_tron_vote">Vote</string>
+    <string name="watch_tron_claim">Claim voting rewards</string>
+    <string name="watch_tron_withdraw_expire">Withdraw expired unstake</string>
+    <string name="watch_tron_cancel_unfreeze">Cancel all unstake</string>
+    <string name="watch_tron_permission_owner">Owner permission %1$s</string>
+    <string name="watch_tron_permission_active">Active permission %1$s</string>
+    <string name="watch_tron_multisig">Multisig</string>
+    <string name="watch_tron_fetch_title">On-chain transaction</string>
+    <string name="watch_tron_txid">Transaction ID</string>
+    <string name="watch_tron_fetch">Fetch</string>
+    <string name="watch_tron_import_title">Multisig signature</string>
+    <string name="watch_tron_import_hint">You can also scan a GVT1 QR from the dApp tab.</string>
+    <string name="watch_tron_signed_json">Signed transaction JSON</string>
+    <string name="watch_tron_import">Import signed transaction</string>
+    <string name="watch_tron_multisig_title">Multisig transaction</string>
+    <string name="watch_tron_weight">Signature weight %1$d / %2$d</string>
+    <string name="watch_tron_approved">Approved addresses: %1$d</string>
+    <string name="watch_tron_ready">Enough signatures; ready to broadcast</string>
+    <string name="watch_tron_waiting">Not enough signatures; export the QR for the next signer</string>
+    <string name="watch_tron_broadcast">Broadcast</string>
+    <string name="watch_tron_signed_qr_hint">Another signer scans this QR in the dApp tab to continue.</string>
+    <string name="watch_tron_delegation_list">Delegated to</string>
+    <string name="watch_tron_no_delegations">No resources delegated from this account.</string>
+    <string name="watch_tron_reclaim_bandwidth">Bandwidth</string>
+    <string name="watch_tron_reclaim_energy">Energy</string>
+    <string name="watch_tron_reclaim">Reclaim</string>
+    <string name="watch_tron_locked_until">Locked until %1$s</string>
+    <string name="watch_tron_unlockable">Unlocked; can reclaim now</string>
+    <string name="watch_tron_vote_hint">Top 10 super representatives by estimated APY. Tap to select.</string>
+    <string name="watch_tron_witness_loading">Loading super representatives…</string>
+    <string name="watch_tron_witness_empty">No super representatives yet. Tap refresh to retry.</string>
+    <string name="watch_tron_witness_selected">Selected</string>
+    <string name="watch_tron_witness_meta">APY %1$s%% · %2$d votes</string>
+    <string name="watch_tron_pending_fetch">Load pending transactions</string>
+    <string name="watch_tron_pending_count">%1$d pending transactions for this account</string>
+    <string name="watch_tron_api_key">TronGrid API Key (optional)</string>
+    <string name="watch_scan_paste">Or paste QR content</string>
+    <string name="watch_scan_apply">Use</string>
+
+    <!-- Activity tab -->
+    <string name="watch_activity_subtitle">Transaction records synced from the node</string>
+    <string name="watch_empty_tx">No transactions yet. Shown after a sync completes.</string>
+    <string name="watch_tx_in">In</string>
+    <string name="watch_tx_out">Out</string>
+    <string name="watch_block_height"> · block %1$d</string>
+    <string name="watch_confirmed">Confirmed</string>
+    <string name="watch_unconfirmed">Unconfirmed</string>
+
+    <!-- Settings -->
+    <string name="watch_network_nodes">Network nodes</string>
+    <string name="watch_nodes_subtitle">The watch side reads on-chain data and broadcasts through nodes</string>
+    <string name="watch_save_node">Save node URL</string>
+    <string name="watch_save_evm_node">Save EVM node</string>
+    <string name="watch_save_tron_node">Save TRON node</string>
+    <string name="watch_save_solana_node">Save Solana node</string>
+    <string name="watch_save_cosmos_node">Save Cosmos node</string>
+    <string name="watch_save_xrp_node">Save XRP node</string>
+    <string name="watch_save_ton_node">Save TON node</string>
+    <string name="watch_chain_accounts">Chain accounts</string>
+    <string name="watch_chain_accounts_subtitle">Exported from the cold device or imported independently</string>
+    <string name="watch_no_chain_accounts">The wallet exported from the cold device contains no chain accounts.</string>
+    <string name="watch_delete_chain_account">Delete chain account</string>
+    <string name="watch_wallets_subtitle">Read-only descriptors and local blockchain data</string>
+    <string name="watch_no_wallets">No watch wallet created yet.</string>
+    <string name="watch_delete_watch_wallet">Delete watch wallet</string>
+    <string name="watch_delete_wallet_msg">This deletes the local sync data and descriptor configuration of \"%1$s\". On-chain assets are not affected.</string>
+    <string name="watch_delete">Delete</string>
+
+    <!-- Import / export dialogs -->
+    <string name="watch_scan_import">Scan to import</string>
+    <string name="watch_import_wallet_title">Import cold wallet</string>
+    <string name="watch_import_paste_label">GVW1 import text</string>
+    <string name="watch_import_paste_hint">Paste GVW1 text exported from the cold device, or use the scanner</string>
+    <string name="watch_paste_required">Paste the import text first</string>
+    <string name="watch_manual_add_title">Add watch address manually</string>
+    <string name="watch_select_network">Select network</string>
+    <string name="watch_address_label">Address</string>
+    <string name="watch_manual_address_hint">Watching the %1$s address; transactions can be built here and signed by the cold device.</string>
+    <string name="watch_address_only_banner">This wallet was imported from a pasted address. Transactions can be built here and signed by the cold device.</string>
+    <string name="watch_address_only_tag">Address only</string>
+    <string name="watch_address_manual">Manually imported address</string>
+    <string name="watch_import_accounts_title">Import %1$d chain accounts</string>
+    <string name="watch_import_wallets_title">Import %1$d wallets</string>
+    <string name="watch_wallet_name">Wallet name</string>
+    <string name="watch_standalone_accounts">%1$d standalone accounts to import: %2$s</string>
+    <string name="watch_list_separator">, </string>
+    <string name="watch_import">Import</string>
+
+    <!-- Create wallet dialog -->
+    <string name="watch_new_wallet">New watch wallet</string>
+    <string name="watch_addr_derivation">Address type &amp; derivation path</string>
+    <string name="watch_threshold">Threshold m</string>
+    <string name="watch_cosigner_keys">Cosigner public keys</string>
+    <string name="watch_keys_hint">One public key per line, format [master fingerprint/derivation path]xpub…; scan them one by one from the cold wallet details.</string>
+    <string name="watch_create">Create</string>
+
+    <!-- Chain account panel -->
+    <string name="watch_import_account">Import account</string>
+    <string name="watch_chain_not_exported">The cold device has not exported a %1$s account yet. Import the private key on the cold device or export again.</string>
+    <string name="watch_awaiting_cold_sign">Awaiting cold signature</string>
+    <string name="watch_forward_hint">Show the QR code for the cold device to scan; after it verifies and signs, scan the returned GVS1 result.</string>
+    <string name="watch_request_qr">Request QR code</string>
+    <string name="watch_fetch_signature">Fetch signature</string>
+    <string name="watch_tokens">Tokens</string>
+    <string name="watch_add">Add</string>
+    <string name="watch_balance_value">Balance %1$s</string>
+    <string name="watch_delete_token">Delete token</string>
+    <string name="watch_no_tokens">No tokens added yet. After adding, you can choose ERC-20 / TRC-20 on the send tab.</string>
+    <string name="watch_readonly_banner">%1$s is currently display-only for addresses; offline signing is not supported yet.</string>
+    <string name="watch_records_subtitle">Locally saved signing and broadcast results</string>
+    <string name="watch_cold_sign_request">Cold signing request</string>
+    <string name="watch_scan_cold_signature">Scan cold signature result</string>
+
+    <!-- Chain account card -->
+    <string name="watch_cardano_note">Cardano enterprise address, staking part not included</string>
+    <string name="watch_substrate_note">Substrate Ed25519 account, SS58 prefix 42</string>
+    <string name="watch_address_qr">Address QR code</string>
+    <string name="watch_chain_address">%1$s address</string>
+
+    <!-- Chain balance / send / transfer -->
+    <string name="watch_querying">Querying…</string>
+    <string name="watch_usdt_estimate">≈ %1$s USDT</string>
+    <string name="watch_native">Native</string>
+    <string name="watch_contract_address">Contract address</string>
+    <string name="watch_trc20_contract">TRC-20 contract address</string>
+    <string name="watch_decimals">Decimals</string>
+    <string name="watch_erc1155_amount">id:amount</string>
+    <string name="watch_amount">Amount</string>
+    <string name="watch_build_sign_request">Build signing request</string>
+    <string name="watch_add_token">Add token</string>
+    <string name="watch_evm_fee_note">The fee is estimated from the baseFee and priority fee returned by the node; the cold device shows the gas and fee fields.</string>
+    <string name="watch_tron_fee_note">The TRC-20 fee is capped at 30 TRX; the cold device shows raw_data and fee_limit.</string>
+    <string name="watch_send_symbol">Send %1$s</string>
+    <string name="watch_amount_symbol">Amount (%1$s)</string>
+    <string name="watch_memo_optional">Memo (optional)</string>
+    <string name="watch_dest_tag_optional">Destination tag (optional)</string>
+    <string name="watch_solana_fee_note">The fee is fixed at 5000 lamports; the node provides the latest block hash.</string>
+    <string name="watch_cosmos_fee_note">Fee 0.005 ATOM, gas 200000; chainId is returned by the node.</string>
+    <string name="watch_xrp_fee_note">LastLedgerSequence is set to current ledger + 20; the destination tag is optional.</string>
+    <string name="watch_ton_fee_note">The first transfer (seqno 0) attaches StateInit to deploy a V4R2 wallet, valid for 90 seconds.</string>
+    <string name="watch_add_chain_token">Add %1$s token</string>
+    <string name="watch_symbol">Symbol</string>
+
+    <!-- dApp -->
+    <string name="watch_dapp">dApp requests</string>
+    <string name="watch_dapp_subtitle">Scan, verify and sign on the cold device</string>
+    <string name="watch_scan_protocol">Scan protocols</string>
+    <string name="watch_scan_request">Scan request</string>
+    <string name="watch_pending">Pending</string>
+    <string name="watch_pending_subtitle">Up to 20 most recent kept locally</string>
+    <string name="watch_dapp_empty">Scan a dApp or WalletConnect request to verify it here.</string>
+    <string name="watch_forward_cold">Forward to cold</string>
+    <string name="watch_forward_cold_desc">The cold device scans, verifies and signs; the signature result is fetched back by the watch side.</string>
+    <string name="watch_wc_desc">Connect desktop browser and mobile dApps</string>
+    <string name="watch_wc_connected">Connected</string>
+    <string name="watch_wc_connecting">Connecting</string>
+    <string name="watch_wc_error">Error</string>
+    <string name="watch_wc_disconnected">Disconnected</string>
+    <string name="watch_no_wc_session">No dApp connected</string>
+    <string name="watch_disconnect">Disconnect</string>
+    <string name="watch_connect_wc">Connect WalletConnect dApp</string>
+    <string name="watch_connect_name">Connect %1$s</string>
+    <string name="watch_chains_label">Chains: %1$s</string>
+    <string name="watch_account_label">Account: %1$s</string>
+    <string name="watch_no_evm_address">No EVM address</string>
+    <string name="watch_approve">Approve</string>
+    <string name="watch_reject">Reject</string>
+    <string name="watch_unknown_source">Unknown source</string>
+    <string name="watch_forbidden_sign">Signing forbidden</string>
+    <string name="watch_risk_count">%1$d risks</string>
+    <string name="watch_raw_request">Raw request</string>
+    <string name="watch_has_risks">Risks present</string>
+    <string name="watch_signature_result">Signature result</string>
+    <string name="watch_clear">Clear</string>
+    <string name="watch_scan_dapp_request">Scan dApp request</string>
+    <string name="watch_tc_desc">Scan TON Connect tc:// links or open them from a browser</string>
+    <string name="watch_no_tc_session">No TON Connect dApp</string>
+    <string name="watch_tc_proof_warning">This dApp requests ton_proof. GapVault reports this item as unsupported; the connection still succeeds.</string>
+    <string name="watch_tc_manifest_label">dApp: %1$s</string>
+
+    <!-- PSBT scan dialog -->
+    <string name="watch_scan_signed_psbt">Scan signed PSBT</string>
+    <string name="watch_received">Received %1$d%%</string>
+    <string name="watch_qr_align_hint">Aim at the cold device screen; multi-frame QR codes are stitched automatically.</string>
+    <string name="watch_not_confirmed">Pending confirmation</string>
+</resources>

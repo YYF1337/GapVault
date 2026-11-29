@@ -1,0 +1,113 @@
+package org.gapvault.view.watch
+
+import org.bitcoindevkit.Address
+import org.gapvault.core.btc.BtcNetwork
+import org.gapvault.core.chain.Base58
+import org.gapvault.core.chain.Bech32
+import org.gapvault.core.chain.Chain
+import org.gapvault.core.ton.TonAddress
+
+/** 手动添加观察地址时的链地址格式校验。 */
+internal object WatchAddressParser {
+
+    private val BASE58 = Regex("^[1-9A-HJ-NP-Za-km-z]+$")
+
+    /** 返回规范化地址；格式不符返回 null。 */
+    fun normalize(chain: Chain, raw: String): String? {
+        val text = raw.trim()
+        if (text.isEmpty() || text.any { it.isWhitespace() }) return null
+        return runCatching {
+            when (chain) {
+                Chain.BTC -> Address(text, BtcNetwork.MAINNET.bdk).toString()
+                Chain.EVM -> require(text.matches(Regex("0x[0-9a-fA-F]{40}"))).let { text.lowercase() }
+                Chain.TRON -> {
+                    val payload = Base58.decodeCheck(text)
+                    require(payload.size == 21 && payload[0] == 0x41.toByte())
+                    text
+                }
+                Chain.SOLANA -> {
+                    require(text.length in 32..44 && BASE58.matches(text))
+                    require(Base58.decode(text).size == 32)
+                    text
+                }
+                Chain.COSMOS -> require(bech32Hrp(text) == "cosmos").let { text }
+                Chain.XRP -> if (text.startsWith("X")) {
+                    require(text.length in 47..49 && BASE58.matches(text))
+                    text
+                } else {
+                    val payload = Base58.decodeRippleCheck(text)
+                    require(payload.size == 21 && payload[0] == 0x00.toByte())
+                    text
+                }
+                Chain.TON -> TonAddress.parse(text).format(bounceable = false)
+                Chain.LTC -> {
+                    val bech32 = runCatching { bech32Hrp(text) }.getOrNull()
+                    if (bech32 == "ltc") {
+                        text.lowercase()
+                    } else {
+                        val payload = Base58.decodeCheck(text)
+                        require(payload.size == 21 && payload[0] in listOf(
+                            0x30.toByte(), 0x32.toByte(), 0x05.toByte()
+                        ))
+                        text
+                    }
+                }
+                Chain.DOGE -> {
+                    val payload = Base58.decodeCheck(text)
+                    require(payload.size == 21 && payload[0] == 0x1e.toByte())
+                    text
+                }
+                Chain.BCH -> if (text.lowercase().startsWith("bitcoincash:")) {
+                    text.lowercase()
+                } else {
+                    val payload = Base58.decodeCheck(text)
+                    require(payload.size == 21 && payload[0] == 0x00.toByte())
+                    text
+                }
+                Chain.ZEC -> {
+                    val payload = Base58.decodeCheck(text)
+                    require(
+                        payload.size == 22 &&
+                            payload[0] == 0x1C.toByte() &&
+                            (payload[1] == 0xB8.toByte() || payload[1] == 0xBD.toByte())
+                    )
+                    text
+                }
+                Chain.FILECOIN -> {
+                    require(text.matches(Regex("^[ft][0-3][a-z0-9]{20,}$")))
+                    text
+                }
+                Chain.CKB -> require(bech32Hrp(text) == "ckb").let { text }
+                Chain.XLM -> {
+                    require(text.matches(Regex("^G[A-Z2-7]{55}$")))
+                    text
+                }
+                Chain.NEAR -> {
+                    require(
+                        text.matches(Regex("^[0-9a-fA-F]{64}$")) ||
+                            text.matches(Regex("^[a-z0-9._-]{2,64}\\.near$"))
+                    )
+                    text.lowercase()
+                }
+                Chain.SUI, Chain.APTOS ->
+                    require(text.matches(Regex("^0x[0-9a-fA-F]{1,64}$"))).let { text.lowercase() }
+                Chain.CARDANO ->
+                    require(text.matches(Regex("^(addr|addr_test|stake|stake_test)1[0-9a-z]{20,}$")))
+                        .let { text }
+                Chain.SUBSTRATE -> {
+                    require(text.length in 47..49 && BASE58.matches(text))
+                    require(Base58.decode(text).size in 32..35)
+                    text
+                }
+                Chain.HBAR -> require(text.matches(Regex("^0\\.0\\.\\d{1,10}$"))).let { text }
+                Chain.XMR -> {
+                    require(text.length == 95 || text.length == 106)
+                    require(BASE58.matches(text))
+                    text
+                }
+            }
+        }.getOrNull()
+    }
+
+    private fun bech32Hrp(text: String): String = Bech32.decodeWords(text).first
+}
