@@ -227,6 +227,25 @@ class SolanaTransactionTest {
     }
 
     @Test
+    fun `stake account creation round trip`() {
+        val seedText = "gv"
+        val derived = SolanaTransaction.stakeAccountWithSeed(from, seedText)
+        assertEquals(32, Base58.decode(derived).size)
+        val message = SolanaTransaction.buildStakeCreateMessage(
+            authority = from,
+            seed = seedText,
+            lamports = 10_000_000,
+            recentBlockhash = blockhash
+        )
+        val review = SolanaTransaction.review(message)
+        assertEquals("stake_create", review.kind)
+        assertEquals(derived, review.stakeAccount)
+        assertEquals(10_000_000L, review.lamports)
+        val signed = SolanaTransaction.sign(message, seed.copyOf())
+        SolanaTransaction.transactionSignature(signed)
+    }
+
+    @Test
     fun `foreign program rejected`() {
         // 用未支持程序（ATA 之外的伪程序地址）替换 program id
         val keys = listOf(from, tokenSource, tokenDest, Base58.encode(ByteArray(32) { 0x7f.toByte() }))

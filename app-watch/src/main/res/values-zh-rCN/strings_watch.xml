@@ -345,4 +345,6 @@
     <string name="watch_token_discover">自动发现</string>
     <string name="watch_advanced_actions">Advanced operations</string>
     <string name="watch_hide_advanced">Hide advanced operations</string>
+    <string name="watch_solana_create_stake">Create stake account</string>
+    <string name="watch_solana_create_stake_hint">Creates and initializes a stake account with a random seed; the derived address is shown after signing. Minimum rent is about 0.0023 SOL.</string>
 </resources>

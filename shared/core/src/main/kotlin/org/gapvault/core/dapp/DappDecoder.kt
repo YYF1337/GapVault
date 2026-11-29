@@ -784,6 +784,13 @@ object DappDecoder {
                         fields += DappField("提款目标", review.withdrawTo, mono = true)
                         fields += DappField("金额", amount)
                     }
+                    "stake_create" -> {
+                        amount = "${formatUnits(review.lamports, 9)} SOL"
+                        fields += DappField("操作", "创建并初始化质押账户")
+                        fields += DappField("质押账户", review.stakeAccount, mono = true)
+                        fields += DappField("租金", amount)
+                        fields += DappField("下一步", "创建后需另行发起委托交易")
+                    }
                     else -> amount = null
                 }
             }
