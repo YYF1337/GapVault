@@ -5,6 +5,8 @@ import org.gapvault.core.btc.BtcNetwork
 import org.gapvault.core.chain.Base58
 import org.gapvault.core.chain.Bech32
 import org.gapvault.core.chain.Chain
+import org.gapvault.core.monero.MoneroAddress
+import org.gapvault.core.monero.MoneroNetwork
 import org.gapvault.core.ton.TonAddress
 
 /** 手动添加观察地址时的链地址格式校验。 */
@@ -101,8 +103,8 @@ internal object WatchAddressParser {
                 }
                 Chain.HBAR -> require(text.matches(Regex("^0\\.0\\.\\d{1,10}$"))).let { text }
                 Chain.XMR -> {
-                    require(text.length == 95 || text.length == 106)
-                    require(BASE58.matches(text))
+                    // 前缀 + 校验和 + 类型全部校验，避免把篡改或跨网络地址当观察钱包。
+                    require(MoneroAddress.isValid(text, MoneroNetwork.MAINNET))
                     text
                 }
             }

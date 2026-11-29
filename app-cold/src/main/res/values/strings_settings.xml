@@ -71,6 +71,10 @@
     <string name="setsc_gate_monero_backup">View Monero backup words</string>
     <string name="setsc_monero_backup_title">Monero official 25-word backup</string>
     <string name="setsc_monero_backup_warning">This is the full recovery credential of the Monero wallet; anyone holding it can transfer all Monero funds. Write it down offline only — no screenshots, photos, or cloud storage.</string>
+    <string name="setsc_monero_viewkey">View key</string>
+    <string name="setsc_gate_monero_viewkey">Export Monero view key</string>
+    <string name="setsc_monero_viewkey_title">Monero view key</string>
+    <string name="setsc_monero_viewkey_warning">The view key reveals every incoming and outgoing transaction of this wallet. Use it only to create a watch-only wallet; it cannot move funds, but it destroys financial privacy if leaked.</string>
     <string name="setsc_rename_key">Rename private key</string>
     <string name="setsc_key_name_reset_hint">Name (leave empty for default)</string>
     <string name="setsc_delete_key_title">Delete imported private key</string>
