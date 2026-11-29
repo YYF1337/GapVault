@@ -89,10 +89,17 @@ ZEC 目前「闭环」只对透明地址成立。2026 年 ZEC 的市值上涨几
 |---|---|---|---|
 | P1 密钥与地址层 | 严格地址编解码（前缀/校验和/类型）✅、view key 导出 ✅、子地址派生 ✅（6 组官方向量）、集成地址拒绝 ✅ | 与官方钱包对同一 25 词的地址、子地址、view key 完全一致 | 1–2 周 |
 | P2 余额与历史 | 接入 monero-lws / monero-wallet-rpc（HTTPS，可配置），view key 只读查询 ✅（默认公共实例，可改自建） | 测试钱包余额、交易列表与官方 GUI 一致 | 2–3 周 |
-| P3 冷端签名 | 解析 unsigned_monero_tx、核对页、CLSAG 签名、多帧 QR 回传 | stagenet 上签名交易被 `submit_transfer` 接受并确认 | 3–5 周 |
+| P3 冷端签名 | ①②③④ | 解析 unsigned_monero_tx、核对页、CLSAG 签名、多帧 QR 回传 | stagenet 上签名交易被 `submit_transfer` 接受并确认 | 3–5 周 |
 | P4 加固 | key image 导出、子地址扫描、view tag、手续费优先级 | 与官方钱包逐笔对账无差异 | 1–2 周 |
 
 P1 完成后即可对外宣称「门罗地址与备份兼容官方钱包」；P2 完成才算「能看余额」；P3 完成才算闭环。
+
+P3 拆分与现状：
+
+1. ✅ 共识交易解析（`MoneroTxParser`）：版本/解锁高度、输入环（key image + 环大小）、输出公钥、手续费、RingCT 类型、tx public key、payment id；以真实主网交易 c006f282… 与 monerod `decode_as_json` 逐字段对照验证。仅覆盖完整交易，不含 prunable 尾部校验。
+2. ⬜ `unsigned_monero_tx`（wallet2 序列化）解析：这是冷端签名真正的输入格式，含 tx_construction_data 与 transfer_details，需要按 boost 序列化逐版本实现，且样本稀少。
+3. ⬜ 核对页：收款人、金额、手续费、环成员数量、找零。
+4. ⬜ CLSAG 签名与多帧二维码回传；stagenet 端到端验证。
 
 ### 4.4 风险
 
