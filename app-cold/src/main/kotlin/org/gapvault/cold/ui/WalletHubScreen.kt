@@ -1102,6 +1102,8 @@ private fun WalletDetailScreen(
     var deleteGate by remember { mutableStateOf(false) }
     var seedExport by remember { mutableStateOf(false) }
     var keyExport by remember { mutableStateOf(false) }
+    var viewKeyExport by remember { mutableStateOf(false) }
+    var viewKeySecret by remember { mutableStateOf<String?>(null) }
     var revealedSeed by remember { mutableStateOf<RevealedSeed?>(null) }
     var keySecret by remember { mutableStateOf<String?>(null) }
     var descriptorQr by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -1181,6 +1183,13 @@ private fun WalletDetailScreen(
                     stringResource(R.string.hubsc_export_privkey)
                 },
                 onClick = { keyExport = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (key != null && key.account.chain == Chain.XMR) {
+            GvSecondaryButton(
+                text = stringResource(R.string.setsc_monero_viewkey),
+                onClick = { viewKeyExport = true },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -1338,6 +1347,28 @@ private fun WalletDetailScreen(
             data = secret,
             onDismiss = { keySecret = null },
             warning = stringResource(R.string.hubsc_privkey_warning)
+        )
+    }
+    if (viewKeyExport && key != null) {
+        SensitiveActionGate(
+            title = stringResource(R.string.setsc_gate_monero_viewkey),
+            vm = vm,
+            action = SensitiveAction.EXPORT_PRIVATE_KEY,
+            onDismiss = { viewKeyExport = false },
+            onAuthorized = { grant ->
+                if (grant != null) {
+                    viewKeySecret = vm.moneroViewKey(key.id, grant)
+                }
+                viewKeyExport = false
+            }
+        )
+    }
+    viewKeySecret?.let { secret ->
+        QrDataDialog(
+            title = stringResource(R.string.setsc_monero_viewkey_title),
+            data = secret,
+            onDismiss = { viewKeySecret = null },
+            warning = stringResource(R.string.setsc_monero_viewkey_warning)
         )
     }
     descriptorQr?.let { (title, data) ->

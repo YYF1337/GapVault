@@ -587,6 +587,10 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
     fun moneroBackupWords(id: String, grant: AuthGrant): List<String>? =
         runCatching { session.moneroBackupWords(id, grant) }.getOrNull()
 
+    /** Monero view 私钥（hex）；仅在敏感确认后由界面调用，用于创建 view-only 钱包。 */
+    fun moneroViewKey(id: String, grant: AuthGrant): String? =
+        runCatching { session.moneroViewKeyHex(id, grant) }.getOrNull()
+
     fun keyNote(id: String): String = runCatching { session.keyNote(id) }.getOrDefault("")
 
     fun keyCreatedAt(id: String): Long =

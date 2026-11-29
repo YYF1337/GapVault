@@ -192,12 +192,22 @@ object ChainAddresses {
      */
     fun monero(spendKey: ByteArray): String = moneroAddress(moneroKeys(spendKey))
 
+    /**
+     * Monero view 私钥：sc_reduce32(keccak256(spend key))。
+     *
+     * 仅供 watch-only 钱包导入与展示；持有 view 私钥可读取全部收支，但不具备转账能力。
+     */
+    fun moneroViewKey(spendKey: ByteArray): ByteArray {
+        require(spendKey.size == 32) { "Monero spend key 必须为 32 字节" }
+        return moneroScalar(Keccak.keccak256(spendKey))
+    }
+
     /** Monero 公开密钥对；仅供地址编码与展示，不保留私钥。 */
     internal class MoneroPublicKeys(val spend: ByteArray, val view: ByteArray)
 
     internal fun moneroKeys(spendKey: ByteArray): MoneroPublicKeys {
         require(spendKey.size == 32) { "Monero spend key 必须为 32 字节" }
-        val viewScalar = moneroScalar(Keccak.keccak256(spendKey))
+        val viewScalar = moneroViewKey(spendKey)
         return MoneroPublicKeys(
             spend = ed25519ScalarBase(spendKey),
             view = ed25519ScalarBase(viewScalar)

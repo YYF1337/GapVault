@@ -7,6 +7,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Monero: strict address validation (network prefix, Keccak checksum, standard/integrated/subaddress) when adding watch-only addresses, replacing the previous length-only check.
+- Monero: view key export (second-factor gated, shown as hex + QR) for creating view-only wallets in official clients.
+- Chain priority document: `docs/chain-priorities.md` (hot vs. shelf chains, Monero roadmap).
 - Watch app: on-chain NEAR / Sui / Aptos native balance display (read-only), with USDT conversion; unfunded accounts show zero instead of an error. Sui uses the GraphQL endpoint because public fullnodes deprecated JSON-RPC.
 - Repository: issue and pull request templates, Dependabot for Gradle and GitHub Actions, code of conduct.
 

@@ -396,6 +396,8 @@ internal fun KeyDetailDialog(
     var qr by remember { mutableStateOf(false) }
     var backupAuth by remember { mutableStateOf(false) }
     var backupPhrase by remember { mutableStateOf<String?>(null) }
+    var viewKeyAuth by remember { mutableStateOf(false) }
+    var viewKey by remember { mutableStateOf<String?>(null) }
     val isMonero = entry.account.chain == Chain.XMR
 
     AlertDialog(
@@ -431,6 +433,9 @@ internal fun KeyDetailDialog(
                 if (isMonero) {
                     TextButton(onClick = { backupAuth = true }) { Text(stringResource(R.string.wallet_backup_words)) }
                 }
+                if (isMonero) {
+                    TextButton(onClick = { viewKeyAuth = true }) { Text(stringResource(R.string.setsc_monero_viewkey)) }
+                }
                 TextButton(onClick = { qr = true }) { Text(stringResource(R.string.wallet_qr)) }
                 TextButton(onClick = { deleting = true }) {
                     Text(stringResource(R.string.wallet_delete), color = MaterialTheme.colorScheme.error)
@@ -462,6 +467,28 @@ internal fun KeyDetailDialog(
             data = phrase,
             onDismiss = { backupPhrase = null },
             warning = stringResource(R.string.setsc_monero_backup_warning)
+        )
+    }
+    if (viewKeyAuth) {
+        SensitiveActionGate(
+            title = stringResource(R.string.setsc_gate_monero_viewkey),
+            vm = vm,
+            action = SensitiveAction.EXPORT_PRIVATE_KEY,
+            onDismiss = { viewKeyAuth = false },
+            onAuthorized = { grant ->
+                if (grant != null) {
+                    viewKey = vm.moneroViewKey(entry.id, grant)
+                }
+                viewKeyAuth = false
+            }
+        )
+    }
+    viewKey?.let { key ->
+        QrDataDialog(
+            title = stringResource(R.string.setsc_monero_viewkey_title),
+            data = key,
+            onDismiss = { viewKey = null },
+            warning = stringResource(R.string.setsc_monero_viewkey_warning)
         )
     }
     if (renaming) {

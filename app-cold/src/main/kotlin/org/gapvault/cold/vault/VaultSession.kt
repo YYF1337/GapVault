@@ -20,6 +20,7 @@ import org.gapvault.core.chain.Base58
 import org.gapvault.core.chain.Chain
 import org.gapvault.core.chain.ChainAccount
 import org.gapvault.core.chain.ChainAccountDeriver
+import org.gapvault.core.chain.ChainAddresses
 import org.gapvault.core.chain.Ed25519Key
 import org.gapvault.core.chain.ImportedAccount
 import org.gapvault.core.chain.ParsedPrivateKey
@@ -889,6 +890,26 @@ class VaultSession(private val context: Context) : AutoCloseable {
             return MoneroMnemonic.encode(spendKey)
         } finally {
             spendKey.fill(0)
+        }
+    }
+
+    /** Monero view 私钥（hex）；用于在观察端或官方钱包创建 view-only 钱包。 */
+    @Synchronized
+    fun moneroViewKeyHex(id: String, grant: AuthGrant): String {
+        requireUnlocked()
+        grant.consume(SensitiveAction.EXPORT_PRIVATE_KEY)
+        val record = keyRecords.firstOrNull { it.id == id } ?: error(context.getString(R.string.sess_key_not_found))
+        require(record.chain == Chain.XMR) { context.getString(R.string.sess_monero_only) }
+        val spendKey = record.secretCopy()
+        val viewKey = try {
+            ChainAddresses.moneroViewKey(spendKey)
+        } finally {
+            spendKey.fill(0)
+        }
+        return try {
+            viewKey.joinToString("") { "%02x".format(it) }
+        } finally {
+            viewKey.fill(0)
         }
     }
 
