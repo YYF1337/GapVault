@@ -74,6 +74,8 @@
     <string name="watch_broadcast_warning">Once broadcast, the transaction enters the mempool and cannot be undone. Please verify the recipient address, amount and fee rate.</string>
     <string name="watch_confirm_broadcast">Confirm broadcast</string>
     <string name="watch_cancel">Cancel</string>
+    <string name="watch_rename_address">Rename address</string>
+    <string name="watch_rename_save">Save</string>
     <string name="watch_tx_generated_title">Transaction created</string>
     <string name="watch_tx_generated_message">Unsigned transaction built: %1$s BTC to %2$s.</string>
     <string name="watch_tx_generated_hint">Tap below to show the QR code and sign it with the cold device.</string>
@@ -211,8 +213,18 @@
     <string name="watch_readonly_banner">%1$s is currently display-only for addresses; offline signing is not supported yet.</string>
     <string name="watch_zec_transparent_only">Zcash: t1 addresses are fully supported. Shielded (z) addresses cannot be observed or signed offline; unified (u) addresses can only be paid through their transparent receiver.</string>
     <string name="watch_chain_address_only">address only</string>
+    <string name="watch_section_connect">Connections</string>
     <string name="watch_chain_address_only_hint">%1$s is stored as a watch address only: balance and transactions are not available yet.</string>
     <string name="watch_monero_watch_title">Monero balance (view-only)</string>
+    <string name="watch_monero_watchonly_tag">watch-only</string>
+    <string name="watch_monero_cold_sign_note">Transfers require the cold device to sign; this device can only observe.</string>
+    <string name="watch_monero_syncing">Syncing %1$d%%</string>
+    <string name="watch_monero_updated_at">Updated %1$s</string>
+    <string name="watch_monero_never_updated">Not queried yet</string>
+    <string name="watch_monero_stale">Last query failed — the balance above may be out of date.</string>
+    <string name="watch_monero_info_title">How view-only Monero works</string>
+    <string name="watch_monero_info_body">The cold app exports your view key. It lets this device read every incoming and outgoing transaction, but it cannot move funds — spending always needs the spend key on the cold device.\n\nQueries go to the light wallet server configured in Settings, which sees your full transaction history. Run your own monero-lws for full privacy.\n\nWatch-only wallets cannot compute key images, so already-spent outputs are only estimates; the balance is an upper bound.</string>
+    <string name="watch_monero_info_close">Got it</string>
     <string name="watch_monero_watch_hint">Export the view key from the cold app (wallet detail → View key), then paste it here. The spend key never leaves the cold device; this wallet can only observe.</string>
     <string name="watch_monero_viewkey_label">View key (64 hex characters)</string>
     <string name="watch_monero_privacy_notice">Privacy: the view key is encrypted on this device, but it is sent over HTTPS to the light wallet server %1$s, which can then see every incoming and outgoing transaction. Run your own monero-lws for full privacy.</string>
@@ -220,6 +232,8 @@
     <string name="watch_monero_available">Available (estimated)</string>
     <string name="watch_monero_received">Received</string>
     <string name="watch_monero_sent">Sent (candidate)</string>
+    <string name="watch_monero_locked">Locked</string>
+    <string name="watch_pending_confirmation">Pending confirmation</string>
     <string name="watch_monero_height">Scan height %1$s / %2$s</string>
     <string name="watch_monero_remove">Remove view key</string>
     <string name="watch_monero_history">Monero transactions</string>

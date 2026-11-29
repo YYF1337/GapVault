@@ -62,6 +62,7 @@
     <string name="wvm_monero_lws_busy">The light wallet server is busy (503); try again later.</string>
     <string name="wvm_monero_lws_failed">Monero LWS error: %1$s</string>
     <string name="wvm_monero_lws_ok">Monero light wallet server reachable (%1$s).</string>
+    <string name="wvm_account_renamed">Address renamed.</string>
     <string name="wvm_ton_missing_pubkey">TON account has no public key</string>
     <string name="wvm_no_evm_account">No EVM account found</string>
     <string name="wvm_invalid_evm_address">Invalid recipient address</string>

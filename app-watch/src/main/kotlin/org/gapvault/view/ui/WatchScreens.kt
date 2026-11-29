@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sync
@@ -73,6 +74,7 @@ import org.gapvault.core.btc.BtcNetwork
 import org.gapvault.core.btc.ScriptType
 import org.gapvault.core.chain.Chain
 import org.gapvault.core.chain.ChainAccount
+import org.gapvault.core.chain.ImportedAccount
 import org.gapvault.core.ur.TextUrDecoder
 import org.gapvault.core.vault.BtcDerivation
 import org.gapvault.core.watch.ExportedWallet
@@ -821,6 +823,7 @@ internal fun WatchSettings(vm: WatchViewModel) {
     var addingAddress by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf<ExportBundle?>(null) }
     var accountQr by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var renamingAccount by remember { mutableStateOf<ImportedAccount?>(null) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -1056,6 +1059,7 @@ internal fun WatchSettings(vm: WatchViewModel) {
             }
         }
 
+        SectionHeader(stringResource(R.string.watch_section_connect))
         GvCard {
             Text("WalletConnect v2", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(6.dp))
@@ -1093,6 +1097,12 @@ internal fun WatchSettings(vm: WatchViewModel) {
                             style = MaterialTheme.typography.titleSmall
                         )
                         MonoText(entry.account.address)
+                    }
+                    IconButton(onClick = { renamingAccount = entry }) {
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = stringResource(R.string.watch_rename_address)
+                        )
                     }
                     IconButton(
                         onClick = {
@@ -1185,6 +1195,36 @@ internal fun WatchSettings(vm: WatchViewModel) {
             data = address,
             onDismiss = { accountQr = null },
             allowCopy = true
+        )
+    }
+
+    renamingAccount?.let { entry ->
+        var label by remember(entry.id) { mutableStateOf(entry.label) }
+        AlertDialog(
+            onDismissRequest = { renamingAccount = null },
+            title = { Text(stringResource(R.string.watch_rename_address)) },
+            text = {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it.take(40) },
+                    label = { Text(stringResource(R.string.watch_wallet_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.renameStandaloneAccount(entry.id, label)
+                        renamingAccount = null
+                    }
+                ) { Text(stringResource(R.string.watch_rename_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamingAccount = null }) {
+                    Text(stringResource(R.string.watch_cancel))
+                }
+            }
         )
     }
 
@@ -1995,7 +2035,8 @@ private fun ChainAccountCard(label: String, account: ChainAccount) {
 }
 
 @Composable
-private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {    val main = when (chain) {
+private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {
+    val main = when (chain) {
         Chain.EVM -> EvmRpc.formatUnits(vm.evmBalance, 18) + " ETH"
         Chain.TRON -> TronRpc.formatSun(vm.tronBalance) + " TRX"
         Chain.SOLANA -> SolanaRpc.formatUnits(vm.solanaBalance, 9) + " SOL"
@@ -2081,11 +2122,10 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
+            QrInputField(
                 value = viewKey,
                 onValueChange = { viewKey = it.trim() },
-                label = { Text(stringResource(R.string.watch_monero_viewkey_label)) },
-                singleLine = true,
+                label = stringResource(R.string.watch_monero_viewkey_label),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -2108,6 +2148,7 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
     }
 
     val info = vm.moneroInfo
+    var infoOpen by remember { mutableStateOf(false) }
     GvCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -2116,9 +2157,29 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
+            Text(
+                stringResource(R.string.watch_monero_watchonly_tag),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(6.dp))
             StatusTag("XMR")
             IconButton(
-                onClick = vm::refreshMonero,
+                onClick = { infoOpen = true },
+                modifier = Modifier.size(30.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.watch_monero_info_title),
+                    modifier = Modifier.size(17.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = {
+                    vm.refreshMonero()
+                    vm.refreshPrices()
+                },
                 enabled = !vm.moneroLoading,
                 modifier = Modifier.size(30.dp)
             ) {
@@ -2139,6 +2200,20 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
             },
             style = MaterialTheme.typography.headlineSmall
         )
+        vm.usdtValue(Chain.XMR)?.let { usdt ->
+            Spacer(Modifier.height(2.dp))
+            Text(
+                stringResource(R.string.watch_usdt_estimate, usdt),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.watch_monero_cold_sign_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         info?.let {
             Spacer(Modifier.height(6.dp))
             Text(
@@ -2153,6 +2228,14 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (it.lockedFunds > java.math.BigInteger.ZERO) {
+                Text(
+                    stringResource(R.string.watch_monero_locked) + ": " +
+                        SolanaRpc.formatUnits(it.lockedFunds, 12),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Text(
                 stringResource(
                     R.string.watch_monero_height,
@@ -2162,6 +2245,14 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (it.blockchainHeight > 0 && it.scannedHeight < it.blockchainHeight) {
+                val percent = (it.scannedHeight * 100 / it.blockchainHeight).toInt().coerceIn(0, 100)
+                Text(
+                    stringResource(R.string.watch_monero_syncing, percent),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 stringResource(R.string.watch_monero_estimate_note),
@@ -2170,6 +2261,28 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
             )
         }
         Spacer(Modifier.height(8.dp))
+        Text(
+            if (vm.moneroUpdatedAt > 0) {
+                stringResource(
+                    R.string.watch_monero_updated_at,
+                    java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                        .format(java.util.Date(vm.moneroUpdatedAt))
+                )
+            } else {
+                stringResource(R.string.watch_monero_never_updated)
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        vm.moneroError?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.watch_monero_stale),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Text(
             vm.moneroLwsUrl,
             style = MaterialTheme.typography.labelSmall,
@@ -2181,7 +2294,8 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
         GvSecondaryButton(
             text = stringResource(R.string.watch_monero_remove),
             onClick = vm::removeMoneroViewKey,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            danger = true
         )
     }
 
@@ -2192,11 +2306,18 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            if (tx.mempool) stringResource(R.string.watch_pending_sign)
+                            if (tx.mempool) stringResource(R.string.watch_pending_confirmation)
                             else "#" + tx.height,
                             style = MaterialTheme.typography.titleSmall
                         )
                         MonoText(tx.hash)
+                        if (!tx.mempool && tx.timestamp > 0) {
+                            Text(
+                                formatEpochTime(tx.timestamp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     val incoming = tx.totalReceived > java.math.BigInteger.ZERO
                     Text(
@@ -2213,6 +2334,19 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
         }
     } else if (!vm.moneroLoading && info != null) {
         EmptyHint(stringResource(R.string.watch_monero_no_txs))
+    }
+
+    if (infoOpen) {
+        AlertDialog(
+            onDismissRequest = { infoOpen = false },
+            title = { Text(stringResource(R.string.watch_monero_info_title)) },
+            text = { Text(stringResource(R.string.watch_monero_info_body)) },
+            confirmButton = {
+                TextButton(onClick = { infoOpen = false }) {
+                    Text(stringResource(R.string.watch_monero_info_close))
+                }
+            }
+        )
     }
 }
 
@@ -2760,6 +2894,11 @@ private fun TronDelegationLine(
 }
 
 private fun formatTronTime(epochSeconds: Long): String =
+    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+        .format(java.util.Date(epochSeconds * 1000L))
+
+/** 秒级时间戳 → 本地时间；用于门罗交易列表。 */
+private fun formatEpochTime(epochSeconds: Long): String =
     java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
         .format(java.util.Date(epochSeconds * 1000L))
 

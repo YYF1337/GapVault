@@ -67,6 +67,9 @@
     <string name="hubsc_export_monero_words">Export Monero backup words</string>
     <string name="hubsc_monero_subaddress">Receive subaddress</string>
     <string name="hubsc_receive_address">Receive address</string>
+    <string name="hubsc_search_wallets">Search wallets</string>
+    <string name="hubsc_view_addresses">View addresses &amp; QR</string>
+    <string name="hubsc_search_no_match">No wallet matches this name.</string>
     <string name="hubsc_monero_subaddress_title">Monero subaddress</string>
     <string name="hubsc_monero_subaddress_note">Account 0 / index 0 is the primary address. Each index yields a distinct receive address under the same seed, and the same view key covers them all.</string>
     <string name="hubsc_monero_subaddress_major">Account</string>

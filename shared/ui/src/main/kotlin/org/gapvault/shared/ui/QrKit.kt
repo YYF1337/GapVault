@@ -448,8 +448,13 @@ fun QrDataField(
 
 /** 地址或交易数据的纯二维码弹窗。 */
 @Composable
-fun QrImageDialog(title: String, data: String, onDismiss: () -> Unit) {
-    QrDataDialog(title = title, data = data, onDismiss = onDismiss)
+fun QrImageDialog(
+    title: String,
+    data: String,
+    allowCopy: Boolean = true,
+    onDismiss: () -> Unit
+) {
+    QrDataDialog(title = title, data = data, onDismiss = onDismiss, allowCopy = allowCopy)
 }
 
 /** 二维码数据弹窗；[warning] 不为空时先显示确认警告。 */
@@ -462,6 +467,9 @@ fun QrDataDialog(
     allowCopy: Boolean = false
 ) {
     var confirmed by remember(warning) { mutableStateOf(warning == null) }
+
+    // 敏感内容展示期间禁止截屏，离开弹窗立即恢复。
+    if (warning != null) SecureWindow()
 
     if (!confirmed) {
         SensitiveWarningDialog(
@@ -521,8 +529,7 @@ fun QrDataDialog(
 
 /** 显示敏感数据前的环境确认。 */
 @Composable
-fun SensitiveWarningDialog(
-    title: String,
+fun SensitiveWarningDialog(    title: String,
     message: String,
     confirmLabel: String = stringResource(R.string.qr_confirm_show),
     onConfirm: () -> Unit,
@@ -562,4 +569,24 @@ fun MonoText(text: String, modifier: Modifier = Modifier, maxLines: Int = 1) {
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
     )
+}
+
+/**
+ * 敏感弹窗展示期间设置 FLAG_SECURE，阻止截屏与录屏。
+ * 仅在 warning 非空（助记词 / 私钥 / view key）的弹窗调用，地址二维码不受影响。
+ */
+@Composable
+private fun SecureWindow() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        val window = view.context.findActivity()?.window
+        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
+    }
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

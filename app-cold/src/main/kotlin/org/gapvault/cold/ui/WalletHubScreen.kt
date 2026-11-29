@@ -155,6 +155,10 @@ internal fun WalletHubScreen(vm: ColdViewModel) {
             vm = vm,
             ref = ref,
             onBack = { detailRef = null },
+            onAddresses = {
+                detailRef = null
+                walletRef = ref
+            },
             onDeleted = {
                 detailRef = null
                 walletRef = null
@@ -381,6 +385,7 @@ private fun WalletListScreen(
     var editing by remember { mutableStateOf<WalletRef?>(null) }
     var creatingSingleSig by remember { mutableStateOf(false) }
     var creatingMultisig by remember { mutableStateOf(false) }
+    var query by remember(network) { mutableStateOf("") }
     val walletRefs = remember(vm.seeds, vm.importedKeys, vm.wallets, network) {
         val chain = network.chain
         if (chain == Chain.BTC) {
@@ -424,11 +429,27 @@ private fun WalletListScreen(
         if (walletRefs.isEmpty()) {
             EmptyHint(stringResource(R.string.hubsc_empty_wallets))
         } else {
+            if (walletRefs.size > 4) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it.take(24) },
+                    label = { Text(stringResource(R.string.hubsc_search_wallets)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            val visibleRefs = walletRefs.filter { ref ->
+                query.isBlank() ||
+                    walletMetadata(vm, ref)?.first?.contains(query.trim(), ignoreCase = true) == true
+            }
+            if (visibleRefs.isEmpty()) {
+                EmptyHint(stringResource(R.string.hubsc_search_no_match))
+            }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                walletRefs.forEach { ref ->
+                visibleRefs.forEach { ref ->
                     val name = walletMetadata(vm, ref)?.first ?: return@forEach
                     GvChip(
                         text = name,
@@ -1093,6 +1114,7 @@ private fun WalletDetailScreen(
     vm: ColdViewModel,
     ref: WalletRef,
     onBack: () -> Unit,
+    onAddresses: () -> Unit,
     onDeleted: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -1189,6 +1211,14 @@ private fun WalletDetailScreen(
         }
 
         SectionHeader(stringResource(R.string.hubsc_actions))
+        if (seed != null || profile != null || singleSig != null) {
+            GvSecondaryButton(
+                text = stringResource(R.string.hubsc_view_addresses),
+                onClick = onAddresses,
+                icon = Icons.Outlined.QrCode2,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         if (seed != null) {
             GvPrimaryButton(
                 text = stringResource(R.string.hubsc_export_seed),
@@ -1561,9 +1591,10 @@ private fun MoneroSubaddressDialog(
     onGenerated: (String, String) -> Unit,
     derive: (Int, Int) -> String?
 ) {
-    var major by remember { mutableStateOf("0") }
-    var minor by remember { mutableStateOf("0") }
+    var major by remember { mutableStateOf(AppSettings.moneroSubMajor.toString()) }
+    var minor by remember { mutableStateOf(AppSettings.moneroSubMinor.toString()) }
     var invalid by remember { mutableStateOf(false) }
+    val onSubaddressLabel = stringResource(R.string.hubsc_monero_subaddress_title)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1617,7 +1648,17 @@ private fun MoneroSubaddressDialog(
                         return@TextButton
                     }
                     invalid = false
-                    onGenerated("Monero · $account / $index", address)
+                    AppSettings.updateMoneroSubaddress(account, index)
+                    onGenerated(
+                        java.lang.String.format(
+                            java.util.Locale.getDefault(),
+                            "%s · %d / %d",
+                            onSubaddressLabel,
+                            account,
+                            index
+                        ),
+                        address
+                    )
                 }
             ) { Text(stringResource(R.string.hubsc_monero_subaddress_generate)) }
         },
