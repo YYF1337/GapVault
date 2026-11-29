@@ -23,7 +23,7 @@
     <string name="hubsc_network_reorder_hint">Long-press a network and drag to reorder</string>
     <string name="hubsc_network_reset_order">Reset order</string>
     <string name="hubsc_hot_network">Hot</string>
-    <string name="hubsc_count_multisig_wallets">%1$d multisig wallets</string>
+    <string name="hubsc_count_multisig_wallets">%1$d wallets</string>
     <string name="hubsc_count_available_wallets">%1$d available wallets</string>
     <string name="hubsc_count_privkey_wallets">%1$d private key wallets</string>
     <string name="hubsc_can_sign">Can sign</string>
@@ -68,6 +68,7 @@
     <string name="hubsc_monero_subaddress">Receive subaddress</string>
     <string name="hubsc_receive_address">Receive address</string>
     <string name="hubsc_search_wallets">Search wallets</string>
+    <string name="hubsc_open_management">Wallet &amp; backup management</string>
     <string name="hubsc_view_addresses">View addresses &amp; QR</string>
     <string name="hubsc_search_no_match">No wallet matches this name.</string>
     <string name="hubsc_monero_subaddress_title">Monero subaddress</string>

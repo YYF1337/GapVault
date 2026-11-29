@@ -23,7 +23,7 @@
     <string name="hubsc_network_reorder_hint">长按网络可拖动排序</string>
     <string name="hubsc_network_reset_order">恢复默认顺序</string>
     <string name="hubsc_hot_network">热门</string>
-    <string name="hubsc_count_multisig_wallets">%1$d 个多签钱包</string>
+    <string name="hubsc_count_multisig_wallets">%1$d 个钱包</string>
     <string name="hubsc_count_available_wallets">%1$d 个可用钱包</string>
     <string name="hubsc_count_privkey_wallets">%1$d 个私钥钱包</string>
     <string name="hubsc_can_sign">可签名</string>
@@ -68,6 +68,7 @@
     <string name="hubsc_monero_subaddress">收款子地址</string>
     <string name="hubsc_receive_address">收款地址</string>
     <string name="hubsc_search_wallets">搜索钱包</string>
+    <string name="hubsc_open_management">钱包与备份管理</string>
     <string name="hubsc_view_addresses">查看地址与二维码</string>
     <string name="hubsc_search_no_match">没有匹配该名称的钱包。</string>
     <string name="hubsc_monero_subaddress_title">Monero 子地址</string>

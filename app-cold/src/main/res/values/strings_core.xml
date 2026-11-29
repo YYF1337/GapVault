@@ -4,7 +4,7 @@
     <!-- ColdViewModel user-visible messages -->
     <string name="core_vault_create_failed">Failed to create vault</string>
     <string name="core_unlock_failed">Unlock failed</string>
-    <string name="core_unlock_password_wrong">Wrong password or vault corrupted</string>
+    <string name="core_unlock_password_wrong">Incorrect password</string>
     <string name="core_unlock_keystore_failed">Keystore unlock failed; use the custom password</string>
     <string name="core_auth_policy_update_failed">Failed to update signing authentication</string>
     <string name="core_auth_policy_updated">Signing authentication updated</string>
@@ -68,7 +68,8 @@
     <string name="core_create_vault">Create vault</string>
     <string name="core_vault_locked">Vault locked</string>
     <string name="core_unlock_vault">Unlock vault</string>
-    <string name="core_unlock_password_label">Custom password</string>
+    <string name="core_unlock_hint">If the password is lost, the vault can only be destroyed and rebuilt from the recovery phrase.</string>
+    <string name="core_unlock_password_label">Vault password</string>
     <string name="core_unlocking">Unlocking…</string>
     <string name="core_unlock">Unlock</string>
     <string name="core_biometric_button">Biometrics or device password</string>

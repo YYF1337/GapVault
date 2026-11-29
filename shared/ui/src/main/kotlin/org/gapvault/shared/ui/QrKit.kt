@@ -1,3 +1,5 @@
+@file:OptIn(androidx.camera.core.ExperimentalGetImage::class)
+
 package org.gapvault.shared.ui
 
 import android.content.Context
@@ -179,6 +181,21 @@ fun AnimatedQr(content: String) {
 fun QrScanner(
     modifier: Modifier = Modifier.fillMaxWidth().height(270.dp),
     onResult: (String) -> Unit
+) = QrScannerImpl(modifier, onResult, autoRequest = true)
+
+/** 需要用户主动点击才申请相机权限的取景器；用于常驻页面，避免一进页面就弹权限框。 */
+@Composable
+fun QrScannerManual(
+    modifier: Modifier = Modifier.fillMaxWidth().height(270.dp),
+    onResult: (String) -> Unit
+) = QrScannerImpl(modifier, onResult, autoRequest = false)
+
+@OptIn(androidx.camera.core.ExperimentalGetImage::class)
+@Composable
+private fun QrScannerImpl(
+    modifier: Modifier,
+    onResult: (String) -> Unit,
+    autoRequest: Boolean
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -193,11 +210,20 @@ fun QrScanner(
     ) { granted = it }
 
     LaunchedEffect(Unit) {
-        if (!granted) launcher.launch(Manifest.permission.CAMERA)
+        if (autoRequest && !granted) launcher.launch(Manifest.permission.CAMERA)
     }
 
     if (!granted) {
-        Text(stringResource(R.string.qr_camera_permission_required))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.qr_camera_permission_required))
+            if (!autoRequest) {
+                GvPrimaryButton(
+                    text = stringResource(R.string.qr_enable_camera),
+                    onClick = { launcher.launch(Manifest.permission.CAMERA) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
         return
     }
 

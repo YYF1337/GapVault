@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -573,4 +574,31 @@ fun GvBanner(text: String, modifier: Modifier = Modifier, error: Boolean = false
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
         )
     }
+}
+
+/**
+ * 让系统状态栏/导航栏跟随应用主题。
+ *
+ * 项目未启用 edge-to-edge（targetSdk 34），直接设置系统栏颜色即可；
+ * 同时切换图标明暗，避免浅色主题下出现黑底白字的割裂感。
+ */
+@Composable
+fun ThemeSystemBars(darkTheme: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val background = MaterialTheme.colorScheme.background
+    androidx.compose.runtime.SideEffect {
+        val window = view.context.findActivityWindow() ?: return@SideEffect
+        window.statusBarColor = background.toArgb()
+        window.navigationBarColor = background.toArgb()
+        androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !darkTheme
+            isAppearanceLightNavigationBars = !darkTheme
+        }
+    }
+}
+
+private tailrec fun android.content.Context.findActivityWindow(): android.view.Window? = when (this) {
+    is android.app.Activity -> window
+    is android.content.ContextWrapper -> baseContext.findActivityWindow()
+    else -> null
 }

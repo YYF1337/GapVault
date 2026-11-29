@@ -180,7 +180,8 @@ internal fun WalletHubScreen(vm: ColdViewModel) {
             onNetworkChange = { network = it },
             onBack = { network = null },
             onOpen = { walletRef = it },
-            onDetail = { detailRef = it }
+            onDetail = { detailRef = it },
+            onManage = { management = true }
         )
     } ?: NetworkListScreen(
         vm = vm,
@@ -380,7 +381,8 @@ private fun WalletListScreen(
     onNetworkChange: (NetworkDescriptor) -> Unit,
     onBack: () -> Unit,
     onOpen: (WalletRef) -> Unit,
-    onDetail: (WalletRef) -> Unit
+    onDetail: (WalletRef) -> Unit,
+    onManage: () -> Unit
 ) {
     var editing by remember { mutableStateOf<WalletRef?>(null) }
     var creatingSingleSig by remember { mutableStateOf(false) }
@@ -428,6 +430,11 @@ private fun WalletListScreen(
         // 钱包选择：与观察端 WalletSelector 同布局（横向 chips，选中高亮）。
         if (walletRefs.isEmpty()) {
             EmptyHint(stringResource(R.string.hubsc_empty_wallets))
+            GvSecondaryButton(
+                text = stringResource(R.string.hubsc_open_management),
+                onClick = onManage,
+                modifier = Modifier.fillMaxWidth()
+            )
         } else {
             if (walletRefs.size > 4) {
                 OutlinedTextField(

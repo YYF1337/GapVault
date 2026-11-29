@@ -30,6 +30,7 @@ internal object AppSettings {
     private const val KEY_LANGUAGE = "language_mode"
     private const val KEY_MONERO_SUB_MAJOR = "monero_sub_major"
     private const val KEY_MONERO_SUB_MINOR = "monero_sub_minor"
+    private const val KEY_SECURITY_ACK = "security_ack_token"
 
     private var prefs: SharedPreferences? = null
 
@@ -49,6 +50,10 @@ internal object AppSettings {
     var moneroSubMinor by mutableStateOf(0)
         private set
 
+    /** 已确认的设备风险快照；风险变化后重新提示，避免每次启动重复拦截。 */
+    var securityAckToken by mutableStateOf("")
+        private set
+
     /** 锁定策略变化后的通知，用于立即重排计时。 */
     var onAutoLockChanged: ((Int) -> Unit)? = null
 
@@ -64,6 +69,7 @@ internal object AppSettings {
         }.getOrDefault(LanguageMode.SYSTEM)
         moneroSubMajor = store.getInt(KEY_MONERO_SUB_MAJOR, 0).coerceIn(0, 100_000)
         moneroSubMinor = store.getInt(KEY_MONERO_SUB_MINOR, 0).coerceIn(0, 100_000)
+        securityAckToken = store.getString(KEY_SECURITY_ACK, "").orEmpty()
     }
 
     fun updateTheme(mode: ThemeMode) {
@@ -81,6 +87,11 @@ internal object AppSettings {
     fun updateLanguage(mode: LanguageMode) {
         languageMode = mode
         prefs?.edit()?.putString(KEY_LANGUAGE, mode.name)?.apply()
+    }
+
+    fun acknowledgeSecurity(token: String) {
+        securityAckToken = token
+        prefs?.edit()?.putString(KEY_SECURITY_ACK, token)?.apply()
     }
 
     fun updateMoneroSubaddress(major: Int, minor: Int) {
