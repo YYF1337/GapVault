@@ -29,6 +29,45 @@ object FiatPrice {
 
     private var cache: Map<Chain, Double> = emptyMap()
     private var fetchedAt = 0L
+    private var tokenCache: Map<String, Double> = emptyMap()
+    private var tokenFetchedAt = 0L
+
+    /** CoinGecko 平台标识；观察端 EVM 固定为以太坊主网。 */
+    fun platformOf(chain: Chain): String? = when (chain) {
+        Chain.EVM -> "ethereum"
+        Chain.TRON -> "tron"
+        else -> null
+    }
+
+    /** 代币价格缓存查询；[chain] 与 [contract] 共同定位。 */
+    fun tokenCached(chain: Chain, contract: String): Double? {
+        val platform = platformOf(chain) ?: return null
+        return tokenCache["$platform:${contract.lowercase()}"]
+    }
+
+    /** 刷新代币价格；同一平台批量查询，五分钟缓存。 */
+    fun refreshTokens(chain: Chain, contracts: Set<String>) {
+        val platform = platformOf(chain) ?: return
+        val now = System.currentTimeMillis()
+        if (now - tokenFetchedAt < REFRESH_MILLIS && tokenCache.isNotEmpty()) return
+        val list = contracts.map { it.lowercase() }.filter { it.isNotBlank() }.distinct().take(50)
+        if (list.isEmpty()) return
+        val text = runCatching {
+            RpcHttp.getText(
+                "https://api.coingecko.com/api/v3/simple/token_price/$platform" +
+                    "?contract_addresses=${list.joinToString(",")}&vs_currencies=usd"
+            )
+        }.getOrNull() ?: return
+        val root = runCatching { JSONObject(text) }.getOrNull() ?: return
+        val next = tokenCache.toMutableMap()
+        root.keys().forEach { key ->
+            val usd = root.optJSONObject(key)?.optDouble("usd")?.takeIf { !it.isNaN() }
+                ?: return@forEach
+            next["$platform:${key.lowercase()}"] = usd
+        }
+        tokenCache = next
+        tokenFetchedAt = now
+    }
 
     /** 返回缓存价格；缺失的链为 null。 */
     fun cached(chain: Chain): Double? = cache[chain]

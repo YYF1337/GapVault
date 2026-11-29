@@ -906,9 +906,29 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.IO) {
                 runCatching {
                     FiatPrice.refresh(setOf(Chain.BTC) + allChainAccounts.map { it.second.chain })
+                    tokens.groupBy { it.chainId }.forEach { (chainId, list) ->
+                        val chain = Chain.entries.firstOrNull { it.id == chainId }
+                            ?: return@forEach
+                        FiatPrice.refreshTokens(chain, list.map { it.contract }.toSet())
+                    }
                 }
             }
             pricesVersion++
+        }
+    }
+
+    /** 代币余额的 USDT 换算文本；无价格时为 null。 */
+    fun tokenUsdtValue(token: WatchToken, raw: java.math.BigInteger): String? {
+        val version = pricesVersion
+        val chain = Chain.entries.firstOrNull { it.id == token.chainId } ?: return null
+        val usd = FiatPrice.tokenCached(chain, token.contract) ?: return null
+        val amount = java.math.BigDecimal(raw, token.decimals).toDouble()
+        val value = amount * usd
+        if (value <= 0.0) return null
+        return if (value >= 0.01) {
+            String.format(java.util.Locale.US, "%,.2f", value)
+        } else {
+            String.format(java.util.Locale.US, "%,.6f", value)
         }
     }
 
