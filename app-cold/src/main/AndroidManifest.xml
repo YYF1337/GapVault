@@ -20,6 +20,8 @@
     <application
         android:name=".GapVaultApp"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:icon="@drawable/ic_launcher"
         android:label="GapVault"
         android:roundIcon="@drawable/ic_launcher"

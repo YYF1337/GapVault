@@ -214,4 +214,6 @@
     <string name="wvm_tc_expired">The dApp request has expired</string>
     <string name="wvm_tc_wrong_account">The requested sender does not match the selected TON account</string>
     <string name="wvm_tc_request_received">TON Connect request received from %1$s</string>
+    <string name="wvm_node_timeout">节点响应超时，请稍后重试或更换节点</string>
+    <string name="wvm_node_unreachable">无法连接节点（%1$s），请检查网络或更换节点</string>
 </resources>

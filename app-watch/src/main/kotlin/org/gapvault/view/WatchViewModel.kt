@@ -102,6 +102,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var standaloneAccounts by mutableStateOf(store.accounts)
         private set
+    /** 链账户页高级操作面板展开状态；切换链时重置。 */
+    var showAdvancedActions by mutableStateOf(false)
+
     var selectedChain by mutableStateOf(
         Chain.fromId(store.selectedChain) ?: Chain.BTC
     )
@@ -306,6 +309,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun selectChain(chain: Chain) {
         if (chain == selectedChain) return
         selectedChain = chain
+        showAdvancedActions = false
         store.selectedChain = chain.id
         forwarding = null
         awaitingEvmTx = null

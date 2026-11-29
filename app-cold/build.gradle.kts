@@ -68,6 +68,12 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+
+    lint {
+        // 资源经运行时拼接（R.string 动态索引），未使用资源报告不可靠。
+        disable += setOf("UnusedResources", "PluralsCandidate")
+        abortOnError = true
+    }
 }
 
 kotlin {
