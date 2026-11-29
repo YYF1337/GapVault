@@ -9,3 +9,9 @@ captures/
 .cxx/
 *.apk
 *.aab
+
+# 发布签名材料不得入库
+keystore.properties
+keystore/
+*.jks
+*.keystore

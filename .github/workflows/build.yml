@@ -10,6 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,7 +24,27 @@ jobs:
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Core tests
-        run: ./gradlew :core:test --no-daemon
+        run: ./gradlew :shared:core:test :app-cold:testDebugUnitTest :app-watch:testDebugUnitTest --no-daemon
+
+      - name: Android lint
+        run: ./gradlew :app-cold:lintDebug :app-watch:lintDebug --no-daemon
 
       - name: Build cold app
-        run: ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission --no-daemon
+        run: |
+          ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission --no-daemon
+          ./gradlew :app-cold:verifyNoInternetPermission --no-daemon
+
+      - name: Build watch app
+        run: ./gradlew :app-watch:assembleDebug --no-daemon
+
+      # release 变体使用 debug 签名（CI 无发布密钥库），仅验证 R8 与资源收缩可用。
+      - name: Build release variants (R8 verification)
+        run: ./gradlew :app-cold:assembleRelease :app-watch:assembleRelease --no-daemon
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            app-cold/build/outputs/apk/**/*.apk
+            app-watch/build/outputs/apk/**/*.apk
