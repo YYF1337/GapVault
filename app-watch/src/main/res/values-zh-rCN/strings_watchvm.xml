@@ -54,6 +54,14 @@
     <string name="wvm_zec_p2sh_unsupported">不支持 Zcash 透明 P2SH 地址（t3 开头），请使用 t1 地址。</string>
     <string name="wvm_zec_recipient_unsupported">该 Zcash 地址无法由本钱包付款：请使用 t1 地址，或包含透明接收者的统一地址。</string>
     <string name="wvm_zec_unified_transparent">已按该统一地址的透明接收者 %1$s 付款，资金将以透明方式到账，不进入屏蔽池。</string>
+    <string name="wvm_monero_viewkey_invalid">view key 必须是 64 位十六进制字符。</string>
+    <string name="wvm_monero_viewkey_store_failed">view key 无法保存到本机。</string>
+    <string name="wvm_monero_lws_https">轻钱包服务地址必须以 https:// 开头。</string>
+    <string name="wvm_monero_lws_saved">Monero 轻钱包服务已保存。</string>
+    <string name="wvm_monero_lws_forbidden">轻钱包服务拒绝该 view key（403）。请确认地址与 view key 属于同一钱包，或该服务允许新账户。</string>
+    <string name="wvm_monero_lws_busy">轻钱包服务繁忙（503），请稍后重试。</string>
+    <string name="wvm_monero_lws_failed">Monero LWS 错误：%1$s</string>
+    <string name="wvm_monero_lws_ok">Monero 轻钱包服务可达（%1$s）。</string>
     <string name="wvm_ton_missing_pubkey">TON 账户缺少公钥</string>
     <string name="wvm_no_evm_account">未找到 EVM 账户</string>
     <string name="wvm_invalid_evm_address">收款地址格式不正确</string>
