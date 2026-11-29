@@ -18,7 +18,7 @@ GapVault is an Android air-gapped multisig signer. The cold app keeps private ke
 
 ## Quick start
 
-Prerequisites: JDK 17, Android SDK 34, Windows / macOS / Linux.
+Prerequisites: JDK 17 (Gradle 8.11 fails on JDK 24+ with `IllegalArgumentException` while compiling build scripts), Android SDK 34, Windows / macOS / Linux.
 
 ```bash
 ./gradlew :shared:core:test
@@ -48,6 +48,7 @@ Signing requires the cold device to fully decode a transaction before any signat
 - [docs/chain-adapters.md](docs/chain-adapters.md) — per-chain capability matrix
 - [docs/progress.md](docs/progress.md) — progress and node configuration
 - [docs/security-review.md](docs/security-review.md) — internal security review
+- [CHANGELOG.md](CHANGELOG.md) — release history
 - [SECURITY.md](SECURITY.md) — vulnerability reporting
 
 ## Development

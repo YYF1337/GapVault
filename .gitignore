@@ -18,3 +18,8 @@ keystore/
 
 # IDE 配置目录
 .trae/
+
+# 操作系统杂物
+.DS_Store
+Thumbs.db
+output-metadata.json
