@@ -339,4 +339,7 @@
     <string name="watch_xrp_escrow_finish">Finish escrow</string>
     <string name="watch_xrp_escrow_cancel">Cancel escrow</string>
     <string name="watch_cosmos_port">Port</string>
+    <string name="watch_cosmos_load">Load</string>
+    <string name="watch_cosmos_pick">Select</string>
+    <string name="watch_ton_load_jettons">Load jettons</string>
 </resources>

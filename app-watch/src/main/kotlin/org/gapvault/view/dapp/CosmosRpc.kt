@@ -61,6 +61,78 @@ object CosmosRpc {
         return tx.optString("txhash").ifBlank { error(rpcString(R.string.wvm_cosmos_no_txhash)) }
     }
 
+    /** 活跃验证人；按委托量排序后返回前 [limit] 个。 */
+    data class ValidatorInfo(
+        val operatorAddress: String,
+        val moniker: String,
+        val tokens: String
+    )
+
+    fun validators(endpoint: String, limit: Int = 100): List<ValidatorInfo> {
+        val response = RpcHttp.get(
+            "$endpoint/cosmos/staking/v1beta1/validators" +
+                "?status=BOND_STATUS_BONDED&pagination.limit=$limit"
+        )
+        val array = response.optJSONArray("validators") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val address = item.optString("operator_address")
+                if (address.isBlank()) continue
+                add(
+                    ValidatorInfo(
+                        operatorAddress = address,
+                        moniker = item.optJSONObject("description")
+                            ?.optString("moniker")
+                            ?.ifBlank { null }
+                            ?: address.take(18),
+                        tokens = item.optString("tokens")
+                    )
+                )
+            }
+        }.sortedByDescending { it.tokens.toBigIntegerOrNull() ?: BigInteger.ZERO }
+    }
+
+    /** 我的委托列表；用于一键填入解绑/领奖目标。 */
+    data class DelegationInfo(val validator: String, val amount: String)
+
+    fun delegations(endpoint: String, delegator: String): List<DelegationInfo> {
+        val response = RpcHttp.get(
+            "$endpoint/cosmos/staking/v1beta1/delegations/$delegator"
+        )
+        val array = response.optJSONArray("delegation_responses") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val validator = item.optJSONObject("delegation")
+                    ?.optString("validator_address")
+                    ?.takeIf { it.isNotBlank() } ?: continue
+                val amount = item.optJSONObject("balance")?.optString("amount").orEmpty()
+                add(DelegationInfo(validator, amount))
+            }
+        }
+    }
+
+    /** 投票中的治理提案。 */
+    data class ProposalInfo(val id: Long, val title: String)
+
+    fun votingProposals(endpoint: String, limit: Int = 30): List<ProposalInfo> {
+        val response = RpcHttp.get(
+            "$endpoint/cosmos/gov/v1beta1/proposals?proposal_status=2&pagination.limit=$limit"
+        )
+        val array = response.optJSONArray("proposals") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val id = item.optString("proposal_id").toLongOrNull() ?: continue
+                val title = item.optJSONObject("content")?.optString("title")
+                    ?.ifBlank { null }
+                    ?: item.optString("title").ifBlank { "#$id" }
+                add(ProposalInfo(id, title))
+            }
+        }.sortedByDescending { it.id }
+    }
+
     fun formatUnits(value: BigInteger, decimals: Int = 6): String =
         BigDecimal(value, decimals).stripTrailingZeros().toPlainString()
 

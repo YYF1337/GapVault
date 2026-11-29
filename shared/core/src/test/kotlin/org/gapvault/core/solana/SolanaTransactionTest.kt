@@ -6,6 +6,7 @@ import org.gapvault.core.util.Base64Codec
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /** Solana legacy 转账向量取自 @solana/web3.js 1.98.0。 */
 class SolanaTransactionTest {
@@ -191,6 +192,38 @@ class SolanaTransactionTest {
         assertFailsWith<IllegalArgumentException> {
             SolanaTransaction.review(toVersioned(legacy, 1, lookup))
         }
+    }
+
+    @Test
+    fun `associated token address is stable and 32 bytes`() {
+        val ata = SolanaPda.associatedTokenAddress(from, tokenMint)
+        assertEquals(32, org.gapvault.core.chain.Base58.decode(ata).size)
+        assertEquals(ata, SolanaPda.associatedTokenAddress(from, tokenMint))
+        // 不同 owner 或 mint 必须得到不同地址。
+        assertTrue(ata != SolanaPda.associatedTokenAddress(to, tokenMint))
+        assertTrue(ata != SolanaPda.associatedTokenAddress(from, tokenSource))
+        assertTrue(!SolanaPda.isOnCurve(org.gapvault.core.chain.Base58.decode(ata)))
+    }
+
+    @Test
+    fun `transfer checked with ata creation round trip`() {
+        val message = SolanaTransaction.buildSplTransferCheckedMessage(
+            owner = from,
+            sourceTokenAccount = tokenSource,
+            mint = tokenMint,
+            destinationTokenAccount = tokenDest,
+            amount = 42,
+            decimals = 6,
+            recentBlockhash = blockhash,
+            createDestinationAta = true
+        )
+        val review = SolanaTransaction.review(message)
+        assertEquals("spl_transfer_checked", review.kind)
+        assertEquals(tokenMint, review.mint)
+        assertEquals(42L, review.tokenAmount)
+        assertEquals(6, review.decimals)
+        val signed = SolanaTransaction.sign(message, seed.copyOf())
+        SolanaTransaction.transactionSignature(signed)
     }
 
     @Test

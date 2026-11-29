@@ -46,6 +46,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -2638,6 +2642,11 @@ private fun CosmosActionsCard(vm: WatchViewModel) {
     var port by remember { mutableStateOf("transfer") }
     var channel by remember { mutableStateOf("channel-0") }
     var receiver by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var validators by remember { mutableStateOf<List<CosmosRpc.ValidatorInfo>>(emptyList()) }
+    var proposals by remember { mutableStateOf<List<CosmosRpc.ProposalInfo>>(emptyList()) }
+    var validatorMenu by remember { mutableStateOf(false) }
+    var proposalMenu by remember { mutableStateOf(false) }
     val voteOptions = listOf(
         "YES" to stringResource(R.string.watch_cosmos_vote_yes),
         "NO" to stringResource(R.string.watch_cosmos_vote_no),
@@ -2651,12 +2660,61 @@ private fun CosmosActionsCard(vm: WatchViewModel) {
             style = MaterialTheme.typography.titleSmall
         )
         Spacer(Modifier.height(10.dp))
-        QrInputField(
-            value = validator,
-            onValueChange = { validator = it },
-            label = stringResource(R.string.watch_cosmos_validator),
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                QrInputField(
+                    value = validator,
+                    onValueChange = { validator = it },
+                    label = stringResource(R.string.watch_cosmos_validator),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Box(Modifier.fillMaxWidth().height(56.dp).clickable {
+                    if (validators.isNotEmpty()) validatorMenu = true
+                })
+            }
+            Spacer(Modifier.width(6.dp))
+            TextButton(onClick = {
+                scope.launch {
+                    validators = withContext(Dispatchers.IO) {
+                        runCatching { CosmosRpc.validators(vm.cosmosRest) }.getOrDefault(emptyList())
+                    }
+                    if (validators.isNotEmpty()) validatorMenu = true
+                }
+            }) {
+                Text(
+                    if (validators.isEmpty()) {
+                        stringResource(R.string.watch_cosmos_load)
+                    } else {
+                        stringResource(R.string.watch_cosmos_pick)
+                    }
+                )
+            }
+            DropdownMenu(
+                expanded = validatorMenu,
+                onDismissRequest = { validatorMenu = false },
+                modifier = Modifier.heightIn(max = 360.dp)
+            ) {
+                validators.forEach { item ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(item.moniker, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    item.operatorAddress.take(24) + "…",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        onClick = {
+                            validator = item.operatorAddress
+                            validatorMenu = false
+                        }
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         QrInputField(
             value = amount,
@@ -2731,13 +2789,58 @@ private fun CosmosActionsCard(vm: WatchViewModel) {
         Spacer(Modifier.height(12.dp))
         HorizontalDivider()
         Spacer(Modifier.height(12.dp))
-        QrInputField(
-            value = proposal,
-            onValueChange = { proposal = it.filter(Char::isDigit).take(9) },
-            label = stringResource(R.string.watch_cosmos_proposal),
-            showQr = false,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = proposal,
+                onValueChange = { proposal = it.filter(Char::isDigit).take(9) },
+                label = { Text(stringResource(R.string.watch_cosmos_proposal)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(6.dp))
+            TextButton(onClick = {
+                scope.launch {
+                    proposals = withContext(Dispatchers.IO) {
+                        runCatching { CosmosRpc.votingProposals(vm.cosmosRest) }
+                            .getOrDefault(emptyList())
+                    }
+                    if (proposals.isNotEmpty()) proposalMenu = true
+                }
+            }) {
+                Text(
+                    if (proposals.isEmpty()) {
+                        stringResource(R.string.watch_cosmos_load)
+                    } else {
+                        stringResource(R.string.watch_cosmos_pick)
+                    }
+                )
+            }
+            DropdownMenu(
+                expanded = proposalMenu,
+                onDismissRequest = { proposalMenu = false },
+                modifier = Modifier.heightIn(max = 360.dp)
+            ) {
+                proposals.forEach { item ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text("#${item.id}", style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    item.title,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        },
+                        onClick = {
+                            proposal = item.id.toString()
+                            proposalMenu = false
+                        }
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         GvSegmented(
             options = voteOptions.map { it.second },
@@ -2974,6 +3077,10 @@ private fun TonActionsCard(vm: WatchViewModel) {
     var master by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var holdings by remember { mutableStateOf<List<TonRpc.JettonHolding>>(emptyList()) }
+    var jettonMenu by remember { mutableStateOf(false) }
+    val noTonAccount = stringResource(R.string.wvm_no_ton_account)
 
     GvCard {
         Text(
@@ -2981,12 +3088,68 @@ private fun TonActionsCard(vm: WatchViewModel) {
             style = MaterialTheme.typography.titleSmall
         )
         Spacer(Modifier.height(10.dp))
-        QrInputField(
-            value = master,
-            onValueChange = { master = it },
-            label = stringResource(R.string.watch_ton_jetton_master),
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                QrInputField(
+                    value = master,
+                    onValueChange = { master = it },
+                    label = stringResource(R.string.watch_ton_jetton_master),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Box(Modifier.fillMaxWidth().height(56.dp).clickable {
+                    if (holdings.isNotEmpty()) jettonMenu = true
+                })
+            }
+            Spacer(Modifier.width(6.dp))
+            TextButton(onClick = {
+                val account = vm.allChainAccounts
+                    .firstOrNull { it.second.chain == Chain.TON }?.second
+                if (account == null) {
+                    vm.showMessage(noTonAccount)
+                    return@TextButton
+                }
+                scope.launch {
+                    holdings = withContext(Dispatchers.IO) {
+                        runCatching { TonRpc.jettonHoldings(vm.tonApi, account.address) }
+                            .getOrDefault(emptyList())
+                    }
+                    if (holdings.isNotEmpty()) jettonMenu = true
+                }
+            }) {
+                Text(stringResource(R.string.watch_ton_load_jettons))
+            }
+            DropdownMenu(
+                expanded = jettonMenu,
+                onDismissRequest = { jettonMenu = false },
+                modifier = Modifier.heightIn(max = 360.dp)
+            ) {
+                holdings.forEach { item ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(
+                                    "${item.symbol} · ${TonRpc.formatUnits(
+                                        item.balance.toBigIntegerOrNull() ?: java.math.BigInteger.ZERO,
+                                        item.decimals
+                                    )}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    item.master.take(28) + "…",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        onClick = {
+                            master = item.master
+                            jettonMenu = false
+                        }
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         QrInputField(
             value = to,
