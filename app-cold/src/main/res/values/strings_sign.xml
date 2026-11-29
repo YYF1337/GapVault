@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for SignScreen / RecordsScreen / AuthGate (app-cold). Keys use the signsc_ prefix. -->
+<resources>
+    <!-- SignScreen header -->
+    <string name="signsc_title">Sign</string>
+    <string name="signsc_subtitle">Scan a PSBT or on-chain request; the wallet is matched and verified automatically</string>
+    <string name="signsc_banner_auto_match">The signing account is matched from the QR content; signing is blocked when the match is ambiguous or cannot be confirmed.</string>
+    <string name="signsc_signing">Signing…</string>
+
+    <!-- Auth / gate -->
+    <string name="signsc_auth_title">Confirm signing</string>
+    <string name="signsc_auth_subtitle">Verify to decrypt the private key and sign</string>
+    <string name="signsc_biometric_unavailable">Biometric verification is enabled, but it is unavailable on this device</string>
+    <string name="signsc_gate_hint_biometric_done">Biometric verification complete. Enter your access password.</string>
+    <string name="signsc_gate_hint_password">Your access password is required before signing.</string>
+    <string name="signsc_gate_default_hint">This sensitive action requires re-verification.</string>
+    <string name="signsc_biometric_or_device">Biometrics or device credential</string>
+    <string name="signsc_verify_continue">Verify to continue</string>
+    <string name="signsc_or_password">Or enter your access password</string>
+    <string name="signsc_password_label">Access password</string>
+    <string name="signsc_verifying">Verifying…</string>
+    <string name="signsc_password_wrong">Incorrect password</string>
+    <string name="signsc_confirm">Confirm</string>
+    <string name="signsc_cancel">Cancel</string>
+    <string name="signsc_close">Close</string>
+
+    <!-- Sensitive action gate -->
+    <string name="auth_gate_sensitive_hint">This action requires your access password and biometric/device credential.</string>
+    <string name="auth_gate_password_hint">Your access password is required.</string>
+    <string name="auth_gate_step_password">Step 1 · Access password</string>
+    <string name="auth_gate_step_second">Step 2 · Biometrics or device credential</string>
+    <string name="auth_gate_password_label">Access password</string>
+    <string name="auth_gate_verify_password">Verify password</string>
+    <string name="auth_gate_password_verified">Password verified</string>
+    <string name="auth_gate_biometric_button">Biometrics or device credential</string>
+    <string name="auth_gate_biometric_subtitle">Verify to continue</string>
+    <string name="auth_gate_second_verified">Second factor verified</string>
+    <string name="auth_gate_second_unavailable">No biometric or device credential is configured. This action is disabled.</string>
+    <string name="auth_gate_wrong_password">Incorrect password</string>
+    <string name="auth_gate_verifying">Verifying…</string>
+    <string name="auth_gate_continue">Continue</string>
+
+    <!-- Scanner -->
+    <string name="signsc_waiting_scan">Waiting for scan</string>
+    <string name="signsc_scan_support">Supports crypto-psbt, bytes UR and GVD1 requests; multi-frame payloads are joined automatically.</string>
+    <string name="signsc_ur_parse_failed">Failed to parse the UR QR code</string>
+    <string name="signsc_qr_unrecognized">QR content not recognized</string>
+    <string name="signsc_rescan">Rescan</string>
+    <string name="signsc_reviewing">Reviewing transaction…</string>
+    <string name="signsc_matching">Matching local account…</string>
+    <string name="signsc_matched_account">Matched account</string>
+
+    <!-- Signed result -->
+    <string name="signsc_signed_done">Signing complete</string>
+    <string name="signsc_signed_tag">Signed</string>
+    <string name="signsc_next_scan">Done, scan next</string>
+
+    <!-- Dapp review (known transaction) -->
+    <string name="signsc_unknown_origin">Unknown origin</string>
+    <string name="signsc_blocked_tag">Signing blocked</string>
+    <string name="signsc_risky_tag">Risky request</string>
+    <string name="signsc_pending_tag">Pending signature</string>
+    <string name="signsc_risk_countdown">Risk ack %1$ds</string>
+    <string name="signsc_sign_ack_risk">Acknowledge risk and sign</string>
+    <string name="signsc_sign_verified">Verified, sign</string>
+
+    <!-- Dapp review (unknown transaction) -->
+    <string name="signsc_unknown_tx">⚠ Unknown transaction. Sign with caution.</string>
+    <string name="signsc_unknown_tx_desc">The exact operation of this transaction cannot be reliably identified. Review the transaction data thoroughly before deciding whether to sign.</string>
+    <string name="signsc_network">Network</string>
+    <string name="signsc_target_address">Target address</string>
+    <string name="signsc_unknown">Unknown</string>
+    <string name="signsc_tx_type">Transaction type</string>
+    <string name="signsc_method">Method</string>
+    <string name="signsc_data_evm">Calldata / Input</string>
+    <string name="signsc_data_tron">Raw transaction data (raw_data_hex)</string>
+    <string name="signsc_data_solana">Transaction message (Base64)</string>
+    <string name="signsc_data_cosmos">TxBody (Base64)</string>
+    <string name="signsc_data_raw">Raw transaction data / Payload</string>
+    <string name="signsc_data_length">Data length: %1$d chars</string>
+    <string name="signsc_collapse_data">Collapse data</string>
+    <string name="signsc_expand_data">Show full data</string>
+    <string name="signsc_copy_data">Copy transaction data</string>
+    <string name="signsc_risk_checkbox">I understand the risk and want to continue</string>
+    <string name="signsc_cannot_sign">This request cannot be signed on this cold device; continuing is blocked.</string>
+    <string name="signsc_continue_sign">Continue signing anyway</string>
+
+    <!-- PSBT review -->
+    <string name="signsc_review_title">Transaction review</string>
+    <string name="signsc_review_title_wallet">Transaction review · %1$s</string>
+    <string name="signsc_risky_tx_tag">Risky transaction</string>
+    <string name="signsc_unsigned_txid">Unsigned transaction ID</string>
+    <string name="signsc_inputs_count">Inputs · %1$d</string>
+    <string name="signsc_input_owned">This wallet</string>
+    <string name="signsc_input_external">External</string>
+    <string name="signsc_amount_unknown">Unknown amount</string>
+    <string name="signsc_total_input">Total input</string>
+    <string name="signsc_outputs_count">Outputs · %1$d</string>
+    <string name="signsc_change">Change</string>
+    <string name="signsc_total_output">Total output</string>
+    <string name="signsc_fee">Fee</string>
+    <string name="signsc_fee_unknown">Cannot be determined</string>
+    <string name="signsc_fee_rate">Est. fee rate</string>
+    <string name="signsc_partial_sigs">Partial signatures</string>
+    <string name="signsc_partial_sigs_count">%1$d</string>
+    <string name="signsc_risky_tx_banner">Risky transaction: verify the recipient address and amount. Signing remains available after the countdown ends.</string>
+
+    <!-- RecordsScreen -->
+    <string name="signsc_records_title">Signing records</string>
+    <string name="signsc_records_subtitle">Only local signing summaries are stored; no private keys or full transactions</string>
+    <string name="signsc_records_all_networks">All networks</string>
+    <string name="signsc_record_type">Type</string>
+    <string name="signsc_record_targets">Recipients</string>
+    <string name="signsc_record_status">Status</string>
+    <string name="signsc_record_status_signed">Signed</string>
+    <string name="signsc_records_empty">No signing records yet.</string>
+    <string name="signsc_record_cold_sign">%1$s · Signed on cold device</string>
+    <string name="signsc_tx_hash">Transaction hash</string>
+    <string name="signsc_signing_address">Signing address</string>
+    <string name="signsc_tx_id">Transaction ID</string>
+    <string name="signsc_input">Input</string>
+    <string name="signsc_output">Output</string>
+</resources>

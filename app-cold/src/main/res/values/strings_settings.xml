@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings & seed-detail strings (app-cold). Keep keys in sync with values-zh-rCN/strings_settings.xml. -->
+<resources>
+    <!-- SettingsScreen -->
+    <string name="setsc_keep_one_method">Keep at least one signing authentication method</string>
+    <string name="setsc_network_visibility">Network visibility</string>
+    <string name="setsc_network_visibility_title">Networks shown for this recovery phrase</string>
+    <string name="setsc_network_visibility_hint">Unchecked networks are hidden in the wallet center. This does not affect derivation, export or signing.</string>
+    <string name="setsc_section_appearance">Appearance</string>
+    <string name="setsc_appearance_subtitle">Light, dark, or follow system</string>
+    <string name="setsc_theme_mode">Theme mode</string>
+    <string name="setsc_language_restart_hint">Language changes apply after restarting the app.</string>
+    <string name="setsc_section_autolock">Auto-lock</string>
+    <string name="setsc_autolock_subtitle">Locks after inactivity timeout; locks immediately when backgrounded</string>
+    <string name="setsc_autolock_hint">Enter seconds; 0 disables. Recommended 60–300 seconds.</string>
+    <string name="setsc_seconds">sec</string>
+    <string name="setsc_save">Save</string>
+    <string name="setsc_autolock_min">Auto-lock requires at least 15 seconds; enter 0 to disable</string>
+    <string name="setsc_autolock_current_off">Current: off</string>
+    <string name="setsc_autolock_current">Current: locks after %1$d seconds of inactivity</string>
+    <string name="setsc_section_signing_auth">Signing authentication</string>
+    <string name="setsc_signing_subtitle">Private keys decrypt only after all enabled methods pass</string>
+    <string name="setsc_auth_methods">Methods</string>
+    <string name="setsc_auth_change_hint">Changing requires verifying the custom password.</string>
+    <string name="setsc_custom_password">Custom password</string>
+    <string name="setsc_argon2_subtitle">Argon2id wrapped key</string>
+    <string name="setsc_biometric_title">Biometrics / device password</string>
+    <string name="setsc_device_available">Available on this device</string>
+    <string name="setsc_device_unavailable">Unavailable on this device</string>
+    <string name="setsc_section_security">Security</string>
+    <string name="setsc_vault">Vault</string>
+    <string name="setsc_unlock_method">Unlock method</string>
+    <string name="setsc_biometric_status">Biometric %1$s</string>
+    <string name="setsc_available">available</string>
+    <string name="setsc_unavailable">unavailable</string>
+    <string name="setsc_enabled">Enabled</string>
+    <string name="setsc_static_encryption">Static encryption</string>
+    <string name="setsc_key_wrapping">Key wrapping</string>
+    <string name="setsc_lock_policy">Lock policy</string>
+    <string name="setsc_policy_manual">Background, manual, or process death</string>
+    <string name="setsc_policy_auto">Background immediately; %1$d seconds of inactivity</string>
+    <string name="setsc_section_boundary">Security boundary</string>
+    <string name="setsc_airgap_title">Air-gap constraints</string>
+    <string name="setsc_airgap_internet">The cold device declares no INTERNET permission; the only data channel is camera scanning and on-screen QR codes.</string>
+    <string name="setsc_airgap_no_query">No on-chain queries, price lookups, or yield calculations.</string>
+    <string name="setsc_airgap_wipe_warning">Destroying the vault deletes all seeds and wallet configuration; recovery is only possible from offline backups.</string>
+    <string name="setsc_gate_change_auth">Change signing authentication</string>
+    <string name="setsc_gate_change_auth_hint">Changing authentication methods requires verifying the custom password first.</string>
+    <string name="setsc_gate_change_autolock">Change auto-lock</string>
+    <string name="setsc_gate_change_autolock_hint">Changing the lock policy requires verifying the custom password first.</string>
+    <string name="setsc_autolock_disabled">Auto-lock disabled</string>
+    <string name="setsc_autolock_set">Auto-lock set to %1$d seconds</string>
+    <string name="setsc_wipe_confirm_title">Confirm destruction</string>
+    <string name="setsc_wipe_confirm_body">This permanently deletes all seeds, wallet configuration, and encrypted files on this device and cannot be undone. Confirm your recovery phrase has been backed up offline.</string>
+    <string name="setsc_wipe_permanent_delete">Delete permanently</string>
+    <string name="setsc_back">Back</string>
+
+    <!-- SeedDetailScreen -->
+    <string name="setsc_seed_meta_slip39">"SLIP-39 %1$d-of-%2$d · "</string>
+    <string name="setsc_seed_meta_suffix">%1$d words · offline derivation</string>
+    <string name="setsc_chain_subtitle">Address indices increment along each chain\'s default path</string>
+    <string name="setsc_qr_preview_address">Preview address · %1$s</string>
+    <string name="setsc_no_addresses_yet">No saved address yet. Tap the button below to derive and save address #0.</string>
+    <string name="setsc_qr_address">Address #%1$d · %2$s</string>
+    <string name="setsc_derive_new_address">Derive new address (#%1$d)</string>
+    <string name="setsc_seed_footnote">Private keys are derived on-device only; addresses and labels are encrypted on the cold device. The watch-only app can obtain addresses via export.</string>
+    <string name="setsc_address_index">Address #%1$d</string>
+    <string name="setsc_path">Path %1$s</string>
+    <string name="setsc_key_source_imported">Source: imported private key (not derived from a recovery phrase)</string>
+    <string name="setsc_key_monero_export_note">This key can be exported as the official Monero 25-word mnemonic for recovery in official wallets.</string>
+    <string name="setsc_gate_monero_backup">View Monero backup words</string>
+    <string name="setsc_monero_backup_title">Monero official 25-word backup</string>
+    <string name="setsc_monero_backup_warning">This is the full recovery credential of the Monero wallet; anyone holding it can transfer all Monero funds. Write it down offline only — no screenshots, photos, or cloud storage.</string>
+    <string name="setsc_rename_key">Rename private key</string>
+    <string name="setsc_key_name_reset_hint">Name (leave empty for default)</string>
+    <string name="setsc_delete_key_title">Delete imported private key</string>
+    <string name="setsc_delete_key_body">This deletes the private key held on the cold device; on-chain funds are not affected.</string>
+    <string name="setsc_confirm_delete">Confirm delete</string>
+    <string name="setsc_qr_imported_address">Imported address · %1$s</string>
+</resources>

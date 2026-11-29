@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 简体中文资源；键值与 values/strings_core.xml 保持同步。 -->
+<resources>
+    <!-- ColdViewModel 用户可见消息 -->
+    <string name="core_vault_create_failed">创建保险库失败</string>
+    <string name="core_unlock_failed">解锁失败</string>
+    <string name="core_unlock_password_wrong">口令错误或保险库损坏</string>
+    <string name="core_unlock_keystore_failed">Keystore 解锁失败，请使用自定义密码</string>
+    <string name="core_auth_policy_update_failed">更新验证方式失败</string>
+    <string name="core_auth_policy_updated">验证方式已更新</string>
+    <string name="core_vault_wiped">保险库已销毁</string>
+    <string name="core_seed_generate_failed">生成种子失败</string>
+    <string name="core_seed_import_failed">导入种子失败</string>
+    <string name="core_seed_shamir_import_failed">分片恢复失败</string>
+    <string name="core_seed_delete_failed">删除种子失败</string>
+    <string name="core_wallet_delete_failed">删除钱包失败</string>
+    <string name="core_wallet_create_failed">创建钱包失败</string>
+    <string name="core_wallet_created">钱包已创建</string>
+    <string name="core_seed_account_derived">已派生 %1$s 地址 #%2$d</string>
+    <string name="core_address_derive_failed">派生地址失败</string>
+    <string name="core_label_save_failed">保存标签失败</string>
+    <string name="core_wallet_info_save_failed">保存钱包信息失败</string>
+    <string name="core_address_add_failed">添加地址失败</string>
+    <string name="core_btc_address_added">已添加 BTC 地址 #%1$d</string>
+    <string name="core_private_key_export_failed">导出私钥失败</string>
+    <string name="core_seed_export_failed">导出助记词失败</string>
+    <string name="core_message_title">提示</string>
+    <string name="core_message_ok">确定</string>
+    <string name="core_address_delete_failed">删除地址失败</string>
+    <string name="core_rename_failed">重命名失败</string>
+    <string name="core_private_key_imported">已导入 %1$s 私钥</string>
+    <string name="core_private_key_import_failed">导入私钥失败</string>
+    <string name="core_private_key_delete_failed">删除私钥失败</string>
+    <string name="core_select_wallet_required">请选择至少一个钱包</string>
+    <string name="core_wallets_exported">已导出 %1$d 个钱包与 %2$d 个导入账户</string>
+    <string name="core_address_label_save_failed">保存地址标签失败</string>
+    <string name="core_psbt_parse_failed">PSBT 解析失败：%1$s</string>
+    <string name="core_no_wallet_matched">未匹配到本机钱包，请核对二维码来源</string>
+    <string name="core_multiple_wallets_matched">匹配到 %1$d 个钱包，无法确定签名账户，已停止签名</string>
+    <string name="core_tx_parse_failed">交易解析失败</string>
+    <string name="core_sign_failed">签名失败</string>
+    <string name="core_dapp_parse_failed">无法解析 dApp 请求</string>
+    <string name="core_dapp_no_match">无法匹配本地钱包，禁止签名</string>
+    <string name="core_dapp_account_unknown">尚无法确认签名账户，禁止签名</string>
+    <string name="core_dapp_request_changed">签名请求已变化，请重新扫码核对</string>
+    <string name="core_dapp_sign_failed">dApp 签名失败</string>
+
+    <!-- 创建 / 解锁界面（MainActivity） -->
+    <string name="core_app_subtitle">气隙多签签名器 · 永久离线</string>
+    <string name="core_hero_badge">离线保险库</string>
+    <string name="core_hero_title">私钥永不离开这台设备</string>
+    <string name="core_hero_body">所有交易在本地完整解析、逐字段核对后签名，仅通过摄像头与屏幕交换数据。</string>
+    <string name="core_checklist_title">使用前确认</string>
+    <string name="core_checklist_no_sim">设备已移除 SIM，关闭 Wi-Fi、蓝牙、NFC</string>
+    <string name="core_checklist_no_usb">不接入 USB 数据线，不登录账号</string>
+    <string name="core_checklist_offline_backup">助记词仅离线抄写，禁止截图与云端存储</string>
+    <string name="core_setup_password_title">设置访问密码</string>
+    <string name="core_setup_password_hint">密码用于包装随机数据密钥，至少 8 位；遗失后只能销毁保险库并通过助记词恢复。</string>
+    <string name="core_setup_password_label">自定义密码（至少 8 位）</string>
+    <string name="core_setup_password_confirm">再次输入密码</string>
+    <string name="core_password_mismatch">两次输入不一致</string>
+    <string name="core_creating">正在创建…</string>
+    <string name="core_create_vault">创建保险库</string>
+    <string name="core_vault_locked">保险库已锁定</string>
+    <string name="core_unlock_vault">解锁保险库</string>
+    <string name="core_unlock_password_label">自定义密码</string>
+    <string name="core_unlocking">正在解锁…</string>
+    <string name="core_unlock">解锁</string>
+    <string name="core_biometric_button">生物识别或设备密码</string>
+    <string name="core_biometric_prompt_subtitle">使用生物识别或设备密码</string>
+    <string name="core_subtitle_wallets">钱包与地址管理</string>
+    <string name="core_subtitle_sign">扫码核对与离线签名</string>
+    <string name="core_subtitle_settings">保险库与设备设置</string>
+    <string name="core_lock_now">立即锁定</string>
+    <string name="core_tab_wallet">钱包</string>
+    <string name="core_tab_sign">签名</string>
+    <string name="core_tab_settings">设置</string>
+</resources>

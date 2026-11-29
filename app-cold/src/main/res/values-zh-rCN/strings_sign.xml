@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app-cold 签名相关页面字符串（SignScreen / RecordsScreen / AuthGate），key 与 values/strings_sign.xml 一一对应。 -->
+<resources>
+    <!-- SignScreen 页头 -->
+    <string name="signsc_title">签名</string>
+    <string name="signsc_subtitle">扫描 PSBT 或链上请求，自动匹配钱包并核对</string>
+    <string name="signsc_banner_auto_match">签名账户由二维码内容自动匹配；匹配不唯一或无法确认时禁止签名。</string>
+    <string name="signsc_signing">正在签名…</string>
+
+    <!-- 认证 / 二次验证 -->
+    <string name="signsc_auth_title">确认签名</string>
+    <string name="signsc_auth_subtitle">验证后解密私钥并签名</string>
+    <string name="signsc_biometric_unavailable">已启用生物识别验证，但当前设备不可用</string>
+    <string name="signsc_gate_hint_biometric_done">已完成生物识别验证，请输入自定义密码。</string>
+    <string name="signsc_gate_hint_password">签名前需要验证自定义密码。</string>
+    <string name="signsc_gate_default_hint">敏感操作需要重新验证身份。</string>
+    <string name="signsc_biometric_or_device">生物识别或设备密码</string>
+    <string name="signsc_verify_continue">验证后继续</string>
+    <string name="signsc_or_password">或输入自定义密码</string>
+    <string name="signsc_password_label">自定义密码</string>
+    <string name="signsc_verifying">验证中…</string>
+    <string name="signsc_password_wrong">口令错误</string>
+    <string name="signsc_confirm">确认</string>
+    <string name="signsc_cancel">取消</string>
+    <string name="signsc_close">关闭</string>
+
+    <!-- 敏感操作双因素验证 -->
+    <string name="auth_gate_sensitive_hint">该操作需要自定义密码与生物识别/设备密码双重验证。</string>
+    <string name="auth_gate_password_hint">该操作需要验证自定义密码。</string>
+    <string name="auth_gate_step_password">第一步 · 自定义密码</string>
+    <string name="auth_gate_step_second">第二步 · 生物识别或设备密码</string>
+    <string name="auth_gate_password_label">自定义密码</string>
+    <string name="auth_gate_verify_password">验证密码</string>
+    <string name="auth_gate_password_verified">密码已验证</string>
+    <string name="auth_gate_biometric_button">生物识别或设备密码</string>
+    <string name="auth_gate_biometric_subtitle">验证后继续</string>
+    <string name="auth_gate_second_verified">第二因素已验证</string>
+    <string name="auth_gate_second_unavailable">设备未设置生物识别或锁屏，该操作已禁用。</string>
+    <string name="auth_gate_wrong_password">口令错误</string>
+    <string name="auth_gate_verifying">验证中…</string>
+    <string name="auth_gate_continue">继续</string>
+
+    <!-- 扫码 -->
+    <string name="signsc_waiting_scan">等待扫码</string>
+    <string name="signsc_scan_support">支持 crypto-psbt、bytes UR 与 GVD1 请求，多帧自动拼接。</string>
+    <string name="signsc_ur_parse_failed">无法解析 UR 二维码</string>
+    <string name="signsc_qr_unrecognized">二维码内容无法识别</string>
+    <string name="signsc_rescan">重新扫描</string>
+    <string name="signsc_reviewing">正在核对交易…</string>
+    <string name="signsc_matching">正在自动匹配本地账户…</string>
+    <string name="signsc_matched_account">自动匹配账户</string>
+
+    <!-- 签名完成 -->
+    <string name="signsc_signed_done">签名完成</string>
+    <string name="signsc_signed_tag">已签名</string>
+    <string name="signsc_next_scan">完成，扫描下一笔</string>
+
+    <!-- Dapp 审核（已知交易） -->
+    <string name="signsc_unknown_origin">未知来源</string>
+    <string name="signsc_blocked_tag">禁止签名</string>
+    <string name="signsc_risky_tag">风险请求</string>
+    <string name="signsc_pending_tag">待签名</string>
+    <string name="signsc_risk_countdown">风险确认 %1$ds</string>
+    <string name="signsc_sign_ack_risk">已知晓风险，签名</string>
+    <string name="signsc_sign_verified">核对无误，签名</string>
+
+    <!-- Dapp 审核（未知交易） -->
+    <string name="signsc_unknown_tx">⚠ 未知的交易，请谨慎签名！</string>
+    <string name="signsc_unknown_tx_desc">程序无法可靠识别当前交易的具体操作。请在充分了解交易数据后再决定是否签名。</string>
+    <string name="signsc_network">网络</string>
+    <string name="signsc_target_address">目标地址</string>
+    <string name="signsc_unknown">未知</string>
+    <string name="signsc_tx_type">交易类型</string>
+    <string name="signsc_method">方法</string>
+    <string name="signsc_data_evm">Calldata / Input（交易调用数据）</string>
+    <string name="signsc_data_tron">原始交易数据（raw_data_hex）</string>
+    <string name="signsc_data_solana">交易消息（Base64）</string>
+    <string name="signsc_data_cosmos">TxBody（Base64）</string>
+    <string name="signsc_data_raw">原始交易数据 / Payload</string>
+    <string name="signsc_data_length">数据长度：%1$d 字符</string>
+    <string name="signsc_collapse_data">收起数据</string>
+    <string name="signsc_expand_data">展开完整数据</string>
+    <string name="signsc_copy_data">复制交易数据</string>
+    <string name="signsc_risk_checkbox">我已了解风险，仍然希望继续签名</string>
+    <string name="signsc_cannot_sign">该请求无法在当前冷端完成签名，已禁止继续。</string>
+    <string name="signsc_continue_sign">仍然继续签名</string>
+
+    <!-- PSBT 审核 -->
+    <string name="signsc_review_title">交易核对</string>
+    <string name="signsc_review_title_wallet">交易核对 · %1$s</string>
+    <string name="signsc_risky_tx_tag">风险交易</string>
+    <string name="signsc_unsigned_txid">未签名交易 ID</string>
+    <string name="signsc_inputs_count">输入 · %1$d 笔</string>
+    <string name="signsc_input_owned">本钱包</string>
+    <string name="signsc_input_external">非本钱包</string>
+    <string name="signsc_amount_unknown">金额未知</string>
+    <string name="signsc_total_input">输入合计</string>
+    <string name="signsc_outputs_count">输出 · %1$d 笔</string>
+    <string name="signsc_change">找零</string>
+    <string name="signsc_total_output">输出合计</string>
+    <string name="signsc_fee">手续费</string>
+    <string name="signsc_fee_unknown">无法确定</string>
+    <string name="signsc_fee_rate">估算费率</string>
+    <string name="signsc_partial_sigs">已有部分签名</string>
+    <string name="signsc_partial_sigs_count">%1$d 个</string>
+    <string name="signsc_risky_tx_banner">风险交易：请确认收款地址与金额。倒计时结束后仍可选择签名。</string>
+
+    <!-- RecordsScreen 签名记录 -->
+    <string name="signsc_records_title">签名记录</string>
+    <string name="signsc_records_subtitle">仅保存本机签名摘要，不含私钥或完整交易</string>
+    <string name="signsc_records_all_networks">全部网络</string>
+    <string name="signsc_record_type">类型</string>
+    <string name="signsc_record_targets">收款地址</string>
+    <string name="signsc_record_status">状态</string>
+    <string name="signsc_record_status_signed">已签名</string>
+    <string name="signsc_records_empty">暂无签名记录。</string>
+    <string name="signsc_record_cold_sign">%1$s · 冷端签名</string>
+    <string name="signsc_tx_hash">交易哈希</string>
+    <string name="signsc_signing_address">签名地址</string>
+    <string name="signsc_tx_id">交易 ID</string>
+    <string name="signsc_input">输入</string>
+    <string name="signsc_output">输出</string>
+</resources>

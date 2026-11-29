@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- WalletScreen sections -->
+    <string name="walletsc_seed_section_title">种子</string>
+    <string name="walletsc_seed_section_subtitle">BIP-39 普通备份与 SLIP-39 分片共存</string>
+    <string name="walletsc_seed_empty_hint">尚未创建种子。生成或导入后，私钥仅由冷端保管。</string>
+    <string name="walletsc_create_seed">生成种子</string>
+    <string name="walletsc_import_or_restore">导入 / 恢复</string>
+    <string name="walletsc_wallet_section_title">钱包</string>
+    <string name="walletsc_wallet_section_subtitle">BTC 原生多签 · 描述符离线派生</string>
+    <string name="walletsc_wallet_empty_hint">尚未创建多签钱包。先准备至少一套种子与共同签名方公钥。</string>
+    <string name="walletsc_create_multisig_wallet">新建多签钱包</string>
+    <string name="walletsc_export_to_watcher">导出钱包到观察端</string>
+    <string name="walletsc_import_key_section_title">导入私钥</string>
+    <string name="walletsc_import_key_section_subtitle">按链导入，加密保存在冷端，仅导出地址</string>
+    <string name="walletsc_import_key_empty_hint">尚未导入私钥。支持 hex、WIF、Base58 与 Solana 64 字节格式。</string>
+    <string name="walletsc_details">详情</string>
+    <string name="walletsc_delete">删除</string>
+    <string name="walletsc_import_key_by_chain">导入指定链私钥</string>
+
+    <!-- WalletScreen dialogs -->
+    <string name="walletsc_reveal_seed_title">查看助记词</string>
+    <string name="walletsc_seed_imported_msg">助记词钱包已导入：%1$s</string>
+    <string name="walletsc_delete_seed_title">删除助记词钱包</string>
+    <string name="walletsc_delete_seed_message">将删除“%1$s”及全部已保存地址与元数据；仍被 BTC 多签钱包使用时禁止删除。链上资产不受影响。</string>
+    <string name="walletsc_confirm_delete">确认删除</string>
+    <string name="walletsc_cancel">取消</string>
+    <string name="walletsc_delete_key_title">删除导入私钥</string>
+    <string name="walletsc_delete_key_message">将删除“%1$s”的冷端私钥，链上资产不受影响。</string>
+    <string name="walletsc_export_title">钱包导出</string>
+    <string name="walletsc_export_hint">观察端扫码导入，只需填写钱包名称。</string>
+    <string name="walletsc_done">完成</string>
+
+    <!-- Hero -->
+    <string name="walletsc_hero_badge">GAPVAULT · 冷端</string>
+    <string name="walletsc_hero_summary">%1$d 个钱包 · %2$d 套种子</string>
+    <string name="walletsc_hero_subtitle">私钥仅存本机 · BTC 多签已接入</string>
+    <string name="walletsc_stat_sign_records">签名记录</string>
+    <string name="walletsc_stat_imported_keys">导入私钥</string>
+    <string name="walletsc_stat_words">%1$d 词</string>
+
+    <!-- Seed card / backup -->
+    <string name="walletsc_address_details">地址详情</string>
+    <string name="walletsc_view_backup">查看备份</string>
+    <string name="walletsc_reveal_backup_title">显示 %1$s 的备份</string>
+    <string name="walletsc_reveal_shamir_message">即将显示 %1$d 份 SLIP-39 分片，任意 %2$d 份可恢复完整种子。</string>
+    <string name="walletsc_reveal_bip39_message">即将显示 %1$d 词助记词，可恢复完整种子。</string>
+    <string name="walletsc_seed_words_title">%1$s · 助记词</string>
+    <string name="walletsc_words_offline_warning">按编号离线抄写。禁止截图、拍照、复制到剪贴板或上传网络。</string>
+    <string name="walletsc_backed_up_offline">已离线备份</string>
+    <string name="walletsc_shamir_title">%1$s · SLIP-39 分片</string>
+    <string name="walletsc_shamir_warning">共 %1$d 份，任意 %2$d 份可恢复。请分开离线保管，禁止截图、拍照或上传网络。</string>
+    <string name="walletsc_shard_index">分片 %1$d / %2$d</string>
+
+    <!-- Seed creation dialog -->
+    <string name="walletsc_label_optional">名称（可选）</string>
+    <string name="walletsc_backup_type">备份方式</string>
+    <string name="walletsc_backup_bip39">普通助记词</string>
+    <string name="walletsc_backup_shamir">SLIP-39 分片</string>
+    <string name="walletsc_shamir_desc">使用 24 词种子拆分为 SLIP-39 分片；份数与阈值可自定义。</string>
+    <string name="walletsc_shard_total">分片总数</string>
+    <string name="walletsc_range_2_total">2–总数</string>
+    <string name="walletsc_recover_threshold">恢复阈值</string>
+    <string name="walletsc_threshold_equals_total_warning">阈值等于总份数，任意一份丢失将无法恢复。建议留出冗余。</string>
+    <string name="walletsc_shard_invalid_range">分片总数需为 2–16，恢复阈值需为 2 至总数。</string>
+    <string name="walletsc_phrase_backup">助记词备份</string>
+    <string name="walletsc_12_words">12 词</string>
+    <string name="walletsc_24_words">24 词</string>
+    <string name="walletsc_generate_failed">生成失败</string>
+    <string name="walletsc_generate">生成</string>
+
+    <!-- Seed import dialog -->
+    <string name="walletsc_import_seed_title">导入 / 恢复种子</string>
+    <string name="walletsc_shamir_input_hint">每行一份 SLIP-39 分片</string>
+    <string name="walletsc_words_input_hint">12 / 15 / 18 / 21 / 24 个单词</string>
+    <string name="walletsc_import_failed">导入失败</string>
+    <string name="walletsc_restore">恢复</string>
+    <string name="walletsc_import">导入</string>
+
+    <!-- Wallet wizard dialog -->
+    <string name="walletsc_wallet_name">钱包名称</string>
+    <string name="walletsc_script_and_path">地址类型与派生路径</string>
+    <string name="walletsc_path_fixed_note">派生路径在创建时确定，后续不可更改。</string>
+    <string name="walletsc_threshold_m">阈值 m</string>
+    <string name="walletsc_local_seeds">本机种子</string>
+    <string name="walletsc_seed_chip_label">%1$s（%2$d 词）</string>
+    <string name="walletsc_local_pubkey">本机公钥（交给协调方）</string>
+    <string name="walletsc_pubkey_secondary">派生路径 %1$s · 指纹 %2$s</string>
+    <string name="walletsc_other_cosigners_hint">其他共同签名方公钥，每行一个</string>
+    <string name="walletsc_cosigner_format_hint">格式：以 [主指纹/路径] 开头，例如 [73c5da0a/48\'/0\'/0\'/2\']xpub…，可由 Sparrow、Nunchuk 等观察端导出。</string>
+    <string name="walletsc_create_failed">创建失败</string>
+    <string name="walletsc_create">创建</string>
+
+    <!-- Export dialog -->
+    <string name="walletsc_export_to_watcher_title">导出到观察端</string>
+    <string name="walletsc_export_pubkeys_only">仅导出公钥，不含私钥与种子。</string>
+    <string name="walletsc_export_keys_only_note">未选择钱包时，仅导出 %1$d 个导入私钥账户的地址。</string>
+    <string name="walletsc_export_failed">导出失败</string>
+    <string name="walletsc_generate_qr">生成二维码</string>
+
+    <!-- Import key dialog -->
+    <string name="walletsc_import_key_title">导入私钥</string>
+    <string name="walletsc_select_chain">选择链</string>
+    <string name="walletsc_private_key">私钥</string>
+    <string name="walletsc_key_hint_secp256k1">支持 32 字节十六进制（可带 0x）或 WIF。</string>
+    <string name="walletsc_key_hint_ed25519">支持 32/64 字节十六进制或 Base58；Solana 另支持 64 字节 Base58 与 JSON 数组。</string>
+    <string name="walletsc_ton_note">TON 地址按 V4R2 StateInit 计算，首次转账会附带部署信息。</string>
+
+    <!-- Wallet detail dialog -->
+    <string name="walletsc_local_fingerprint">本地指纹 %1$s</string>
+    <string name="walletsc_derivation_path">派生路径 %1$s</string>
+    <string name="walletsc_receive_address">收款地址 0</string>
+    <string name="walletsc_derive_failed">无法派生</string>
+    <string name="walletsc_receive_descriptor">收款描述符</string>
+    <string name="walletsc_change_descriptor">找零描述符</string>
+    <string name="walletsc_cosigner_index">共同签名方 %1$d</string>
+    <string name="walletsc_delete_wallet">删除钱包</string>
+    <string name="walletsc_close">关闭</string>
+    <string name="walletsc_delete_wallet_message">仅删除冷端配置，链上资金不受影响；本地种子保留。</string>
+</resources>
