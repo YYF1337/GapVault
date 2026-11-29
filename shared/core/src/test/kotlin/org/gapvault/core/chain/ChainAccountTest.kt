@@ -5,6 +5,7 @@ import java.math.BigInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class ChainAccountTest {
@@ -419,6 +420,37 @@ class ChainAccountTest {
         val wrong = seed + ByteArray(32) { 9 }
         assertFailsWith<IllegalArgumentException> {
             PrivateKeyFormats.parse(Chain.SOLANA, Hashes.bytesToHex(wrong)).close()
+        }
+    }
+}
+
+    @Test
+    fun `BIP39 passphrase 改变派生地址`() {
+        val words = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(' ')
+        val default = ChainAccountDeriver.deriveAtIndex(words, Chain.EVM, 0)
+        val withPhrase = ChainAccountDeriver.deriveAtIndex(words, Chain.EVM, 0, "TREZOR")
+        val otherPhrase = ChainAccountDeriver.deriveAtIndex(words, Chain.EVM, 0, "other")
+        assertNotEquals(default.address, withPhrase.address)
+        assertNotEquals(withPhrase.address, otherPhrase.address)
+        assertEquals(default.address, ChainAccountDeriver.deriveAtIndex(words, Chain.EVM, 0, "").address)
+    }
+
+    @Test
+    fun `passphrase 为空时与旧行为一致`() {
+        val words = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(' ')
+        assertEquals(
+            ChainAccountDeriver.deriveAtIndex(words, Chain.EVM, 3).address,
+            ChainAccountDeriver.deriveAtIndex(words, Chain.EVM, 3, "").address
+        )
+    }
+
+@Test
+fun `SeedMaterial 的指纹随 passphrase 改变`() {
+    val words = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(' ')
+    org.gapvault.core.vault.SeedMaterial.fromWords(words).use { plain ->
+        org.gapvault.core.vault.SeedMaterial.fromWords(words, "TREZOR").use { withPhrase ->
+            val net = org.gapvault.core.btc.BtcNetwork.MAINNET
+            assertNotEquals(plain.fingerprint(net), withPhrase.fingerprint(net))
         }
     }
 }

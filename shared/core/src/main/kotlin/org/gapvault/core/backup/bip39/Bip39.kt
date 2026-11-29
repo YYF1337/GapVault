@@ -42,6 +42,34 @@ object Bip39 {
     private val supportedWordCounts = setOf(12, 15, 18, 21, 24)
 
     /** 生成指定词数助记词所需的随机熵：12/15/18/21/24 词对应 16/20/24/28/32 字节。 */
+    /**
+     * 骰子熵：把 1-6 的骰子序列转成 base-6 大数，再与等长系统随机数 XOR。
+     *
+     * XOR 混合保证即使骰子序列有偏差，最终熵仍均匀分布；用户输入只是"贡献"而非唯一来源。
+     * [rolls] 每个字符必须是 '1'..'6'。
+     */
+    fun diceEntropy(wordCount: Int, rolls: String, random: java.security.SecureRandom): ByteArray {
+        require(wordCount == 12 || wordCount == 24) { "仅支持 12 或 24 个单词" }
+        val needBits = if (wordCount == 12) 128 else 256
+        val needRolls = kotlin.math.ceil(needBits / (kotlin.math.log2(6.0))).toInt()
+        val cleaned = rolls.filter { it in '1'..'6' }
+        require(cleaned.length >= needRolls) { "骰子次数不足：至少 $needRolls 次" }
+        // base-6 转大数
+        val six = java.math.BigInteger.valueOf(6)
+        var acc = java.math.BigInteger.ZERO
+        cleaned.take(needRolls).forEach { acc = acc.multiply(six).add(java.math.BigInteger.valueOf((it - '1').toLong())) }
+        val entropy = ByteArray(needBits / 8)
+        val mixed = ByteArray(entropy.size)
+        random.nextBytes(mixed)
+        val raw = acc.toByteArray()
+        // 把大数右对齐拷贝到 entropy
+        val src = if (raw.size > entropy.size) raw.copyOfRange(raw.size - entropy.size, raw.size) else raw
+        System.arraycopy(src, 0, entropy, entropy.size - src.size, src.size)
+        for (i in entropy.indices) entropy[i] = (entropy[i].toInt() xor mixed[i].toInt()).toByte()
+        mixed.fill(0)
+        return entropy
+    }
+
     fun generateEntropy(wordCount: Int): ByteArray {
         val byteCount = when (wordCount) {
             12 -> 16

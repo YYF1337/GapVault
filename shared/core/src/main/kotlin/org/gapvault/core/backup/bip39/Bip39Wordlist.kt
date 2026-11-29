@@ -10,7 +10,7 @@ package org.gapvault.core.backup.bip39
 import java.util.Locale
 
 /** 内嵌 2048 个英文单词，避免运行时读取文件。 */
-internal object Bip39Wordlist {
+object Bip39Wordlist {
 
     private val words: List<String> = listOf(
         "abandon", "ability", "able", "about", "above", "absent", "absorb", "abstract",
@@ -272,6 +272,9 @@ internal object Bip39Wordlist {
     )
 
     private val indices: Map<String, Int> = words.withIndex().associate { it.value to it.index }
+
+    val size: Int
+        get() = words.size
 
     fun wordAt(index: Int): String = words[index]
 

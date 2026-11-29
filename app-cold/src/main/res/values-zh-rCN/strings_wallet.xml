@@ -139,4 +139,22 @@
     <string name="pkey_err_array_len">私钥数组过长。</string>
     <string name="pkey_err_array_elem">私钥数组元素非法。</string>
     <string name="pkey_err_ed_seed_size">Ed25519 种子必须为 32 字节。</string>
+    <string name="walletsc_passphrase_label">BIP-39 passphrase（可选）</string>
+    <string name="walletsc_passphrase_hint">即第 25 个词。官方钱包恢复时必须输入；丢失将无法恢复钱包。</string>
+    <string name="walletsc_toggle_visibility">显示或隐藏</string>
+    <string name="walletsc_slip39_passphrase_label">SLIP-39 恢复口令（可选）</string>
+    <string name="walletsc_slip39_passphrase_hint">仅当分片来自其他工具且设置了口令时填写。</string>
+    <string name="walletsc_backup_passphrase_label">Passphrase（第 25 词）：%1$s</string>
+    <string name="walletsc_quiz_open">验证备份</string>
+    <string name="walletsc_quiz_title">验证你的备份</string>
+    <string name="walletsc_quiz_question">第 %1$d/%2$d 轮 —— 请选出第 %3$d 个单词</string>
+    <string name="walletsc_quiz_done">备份验证通过：你已正确记录助记词。</string>
+    <string name="walletsc_quiz_wrong">选错了，本轮从头开始。</string>
+    <string name="walletsc_quiz_retry">重新开始</string>
+    <string name="walletsc_quiz_passphrase_note">注意：passphrase（第 25 词）必须单独抄写备份，无法在此验证。</string>
+    <string name="walletsc_dice_toggle">自定义熵（掷骰子）</string>
+    <string name="walletsc_dice_hint">掷骰子并输入结果（1–6）。骰子结果会与系统安全随机数混合，即使有偏差也不会削弱密钥。</string>
+    <string name="walletsc_dice_label">骰子序列</string>
+    <string name="walletsc_dice_count">已输入 %1$d / %2$d 次</string>
+    <string name="walletsc_dice_invalid">骰子序列无效——请检查次数是否足够。</string>
 </resources>

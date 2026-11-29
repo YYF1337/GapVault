@@ -3755,7 +3755,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 pendingCreate?.invoke(true)
                 pendingCreate = null
             }.onFailure {
-                android.util.Log.w("GapVaultView", "open wallet failed", it)
+                // 失败详情仅进入本地化消息，不写日志（避免泄漏地址/节点信息）。
                 message = str(R.string.wvm_open_wallet_failed, "${it.javaClass.simpleName} ${it.message.orEmpty()}")
                 pendingCreate?.invoke(false)
                 pendingCreate = null

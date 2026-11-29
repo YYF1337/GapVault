@@ -14,6 +14,7 @@ GapVault is an Android air-gapped multisig signer. The cold app keeps private ke
 - **Supported chains**: BTC (descriptor multisig, P2WSH / P2SH-P2WSH / P2SH), EVM, TRON, Litecoin, Dogecoin, Bitcoin Cash, Zcash (transparent, v5 / ZIP-244), Stellar, Solana, Cosmos, XRP, TON, NEAR, Sui, Aptos, Filecoin, CKB, Cardano, Substrate, Monero.
 - **Chain-specific operations**: TRON staking / resource delegation / SR voting / permission updates; Cosmos delegation, redelegation, rewards, governance and IBC transfers; Solana SPL token transfers, ATA creation and Stake Program instructions; XRP TrustSet, NFT offers and escrow; TON Jetton transfers; EVM Permit2, governance votes, Safe execTransaction, ERC-4337 and beacon deposits.
 - **Bilingual UI**: English (default) and Simplified Chinese, switchable in Settings; applies after app restart.
+- **Seed security**: optional BIP-39 passphrase (25th word) per seed, custom dice-roll entropy mixed with secure randomness, and a backup verification quiz; clipboard copies auto-clear after 60 seconds.
 - **Monero**: import via the official 24/25-word mnemonic; export the official 25-word backup plus the view key (for view-only wallets); derive account/index subaddresses. The watch app can show balance and history from a monero-lws endpoint with that view key; shielded-style private transfers still require the cold device. BIP-39 direct derivation to Monero addresses is deliberately not supported — such addresses cannot be recovered in official wallets.
 
 ## Quick start

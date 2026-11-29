@@ -13,12 +13,12 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "org.gapvault.cold"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "org.gapvault.cold"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 35
         // 版本编号 = major*10000 + minor*100 + patch；发布前必须递增。
         versionCode = 100
         versionName = "0.1.0"
