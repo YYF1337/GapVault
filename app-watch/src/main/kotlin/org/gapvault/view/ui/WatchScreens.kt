@@ -94,9 +94,18 @@ import org.gapvault.view.watch.WatchTx
 import org.gapvault.view.watch.WatchWalletConfig
 import java.util.concurrent.atomic.AtomicBoolean
 
+/**
+ * 观察端能查询余额的链；其余链只能保存地址（HBAR、FIL、CKB、DOT、ADA 等）。
+ * XMR 需要导入 view key 才能查余额，但仍属于可查询范围。
+ */
+private val watchBalanceChains = setOf(
+    Chain.BTC, Chain.EVM, Chain.TRON, Chain.SOLANA, Chain.COSMOS, Chain.XRP,
+    Chain.TON, Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC,
+    Chain.NEAR, Chain.SUI, Chain.APTOS, Chain.XMR
+)
+
 @Composable
-internal fun WatchHome(vm: WatchViewModel) {
-    val wallet = vm.selectedWallet
+internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
     var importing by remember { mutableStateOf(false) }
     var addingAddress by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
@@ -811,6 +820,7 @@ internal fun WatchSettings(vm: WatchViewModel) {
     var importing by remember { mutableStateOf(false) }
     var addingAddress by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf<ExportBundle?>(null) }
+    var accountQr by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -1084,6 +1094,17 @@ internal fun WatchSettings(vm: WatchViewModel) {
                         )
                         MonoText(entry.account.address)
                     }
+                    IconButton(
+                        onClick = {
+                            accountQr = entry.account.address to
+                                (entry.account.chain.displayName + " · " + entry.label)
+                        }
+                    ) {
+                        Icon(
+                            Icons.Outlined.QrCode2,
+                            contentDescription = stringResource(R.string.watch_qr_code)
+                        )
+                    }
                     IconButton(onClick = { vm.removeStandaloneAccount(entry.id) }) {
                         Icon(
                             Icons.Outlined.Delete,
@@ -1155,6 +1176,15 @@ internal fun WatchSettings(vm: WatchViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+    }
+
+    accountQr?.let { (address, title) ->
+        QrDataDialog(
+            title = title,
+            data = address,
+            onDismiss = { accountQr = null },
+            allowCopy = true
         )
     }
 
@@ -1309,7 +1339,6 @@ private fun ManualAddressDialog(
     var label by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val addressRequired = stringResource(R.string.watch_paste_required)
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.watch_manual_add_title)) },
@@ -1354,7 +1383,11 @@ private fun ManualAddressDialog(
                                             contentScale = ContentScale.Fit
                                         )
                                         Spacer(Modifier.width(10.dp))
-                                        Text("${item.displayName} (${item.symbol})")
+                                        Text(
+                                            "${item.displayName} (${item.symbol})" +
+                                                if (item.chain in watchBalanceChains) "" else
+                                                    " · " + stringResource(R.string.watch_chain_address_only)
+                                        )
                                     }
                                 },
                                 onClick = {
@@ -1364,6 +1397,16 @@ private fun ManualAddressDialog(
                             )
                         }
                     }
+                }
+                if (network.chain !in watchBalanceChains) {
+                    Text(
+                        stringResource(
+                            R.string.watch_chain_address_only_hint,
+                            network.displayName
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 QrInputField(
                     value = address,

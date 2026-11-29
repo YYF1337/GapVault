@@ -177,7 +177,7 @@ internal fun SeedDetailScreen(
     }
 
     qr?.let { (title, data) ->
-        QrDataDialog(title = title, data = data, onDismiss = { qr = null })
+        QrDataDialog(title = title, data = data, onDismiss = { qr = null }, allowCopy = true)
     }
     renaming?.let { entry ->
         RenameSeedAccountDialog(
@@ -423,25 +423,39 @@ internal fun KeyDetailDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Spacer(Modifier.height(4.dp))
+                // 操作纵向排列：窄屏下 5 个按钮并排会溢出，且删除紧邻关闭易误触。
+                TextButton(
+                    onClick = { renaming = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.wallet_rename)) }
+                if (isMonero) {
+                    TextButton(
+                        onClick = { backupAuth = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.wallet_backup_words)) }
+                    TextButton(
+                        onClick = { viewKeyAuth = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.setsc_monero_viewkey)) }
+                }
+                TextButton(
+                    onClick = { qr = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.wallet_qr)) }
+                TextButton(
+                    onClick = { deleting = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        stringResource(R.string.wallet_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.wallet_rename)) }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isMonero) {
-                    TextButton(onClick = { backupAuth = true }) { Text(stringResource(R.string.wallet_backup_words)) }
-                }
-                if (isMonero) {
-                    TextButton(onClick = { viewKeyAuth = true }) { Text(stringResource(R.string.setsc_monero_viewkey)) }
-                }
-                TextButton(onClick = { qr = true }) { Text(stringResource(R.string.wallet_qr)) }
-                TextButton(onClick = { deleting = true }) {
-                    Text(stringResource(R.string.wallet_delete), color = MaterialTheme.colorScheme.error)
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.wallet_close)) }
-            }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.wallet_close)) }
         }
     )
 

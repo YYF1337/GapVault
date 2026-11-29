@@ -210,6 +210,8 @@
     <string name="watch_no_tokens">No tokens added yet. After adding, you can choose ERC-20 / TRC-20 on the send tab.</string>
     <string name="watch_readonly_banner">%1$s is currently display-only for addresses; offline signing is not supported yet.</string>
     <string name="watch_zec_transparent_only">Zcash: t1 addresses are fully supported. Shielded (z) addresses cannot be observed or signed offline; unified (u) addresses can only be paid through their transparent receiver.</string>
+    <string name="watch_chain_address_only">address only</string>
+    <string name="watch_chain_address_only_hint">%1$s is stored as a watch address only: balance and transactions are not available yet.</string>
     <string name="watch_monero_watch_title">Monero balance (view-only)</string>
     <string name="watch_monero_watch_hint">Export the view key from the cold app (wallet detail → View key), then paste it here. The spend key never leaves the cold device; this wallet can only observe.</string>
     <string name="watch_monero_viewkey_label">View key (64 hex characters)</string>

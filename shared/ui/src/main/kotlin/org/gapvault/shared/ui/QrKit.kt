@@ -458,7 +458,8 @@ fun QrDataDialog(
     title: String,
     data: String,
     onDismiss: () -> Unit,
-    warning: String? = null
+    warning: String? = null,
+    allowCopy: Boolean = false
 ) {
     var confirmed by remember(warning) { mutableStateOf(warning == null) }
 
@@ -492,6 +493,23 @@ fun QrDataDialog(
                         fontFamily = FontFamily.Monospace,
                         modifier = Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState())
                     )
+                }
+                if (allowCopy) {
+                    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                    var copied by remember(data) { mutableStateOf(false) }
+                    TextButton(
+                        onClick = {
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(data))
+                            copied = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            stringResource(
+                                if (copied) R.string.qr_copied else R.string.qr_copy
+                            )
+                        )
+                    }
                 }
             }
         },

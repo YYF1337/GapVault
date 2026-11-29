@@ -66,6 +66,7 @@
     <string name="hubsc_export_seed">导出助记词</string>
     <string name="hubsc_export_monero_words">导出 Monero 备份词</string>
     <string name="hubsc_monero_subaddress">收款子地址</string>
+    <string name="hubsc_receive_address">收款地址</string>
     <string name="hubsc_monero_subaddress_title">Monero 子地址</string>
     <string name="hubsc_monero_subaddress_note">账户 0 / 索引 0 即主地址。同一助记词下每个索引都对应一个独立收款地址，同一 view key 可覆盖全部子地址。</string>
     <string name="hubsc_monero_subaddress_major">账户</string>

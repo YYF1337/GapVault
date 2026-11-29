@@ -12,6 +12,8 @@
     <string name="qr_show_title">Show %1$s</string>
     <string name="qr_qr_code_title">%1$s QR code</string>
     <string name="qr_close">Close</string>
+    <string name="qr_copy">Copy address</string>
+    <string name="qr_copied">Copied</string>
     <string name="qr_confirm_show">I confirm, show it</string>
     <string name="qr_privacy_notice">Confirm that no one is around, no camera is pointing at you, and the device is not screen-recording. Screenshots, photos, and copying to the clipboard are prohibited.</string>
     <string name="qr_pending_confirmation">Pending confirmation</string>
