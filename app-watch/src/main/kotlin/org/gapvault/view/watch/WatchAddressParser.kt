@@ -16,7 +16,6 @@ internal object WatchAddressParser {
 
     /** 地址被拒绝的具体原因；用于把格式错误翻译成可理解的提示。 */
     enum class Rejection { ZEC_SHIELDED, ZEC_UNIFIED, ZEC_P2SH, GENERIC }
-
     private val BASE58 = Regex("^[1-9A-HJ-NP-Za-km-z]+$")
 
     /** 地址校验失败时的人类可读原因；仅对 Zcash 细分类型。 */
@@ -24,7 +23,8 @@ internal object WatchAddressParser {
         if (chain != Chain.ZEC) return Rejection.GENERIC
         return when (ZcashAddress.classify(raw)) {
             ZcashAddressKind.SHIELDED_SAPLING -> Rejection.ZEC_SHIELDED
-            ZcashAddressKind.UNIFIED -> Rejection.ZEC_UNIFIED
+            ZcashAddressKind.UNIFIED_WITH_TRANSPARENT,
+            ZcashAddressKind.UNIFIED_SHIELDED_ONLY -> Rejection.ZEC_UNIFIED
             ZcashAddressKind.TRANSPARENT_P2SH -> Rejection.ZEC_P2SH
             else -> Rejection.GENERIC
         }

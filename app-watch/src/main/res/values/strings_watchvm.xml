@@ -50,8 +50,10 @@
     <string name="wvm_query_failed_chain">%1$s query failed: %2$s</string>
     <string name="wvm_chain_node_error">Node returned an unexpected response</string>
     <string name="wvm_zec_shielded_unsupported">Shielded Zcash addresses (z…) are not supported; use a transparent t1 address.</string>
-    <string name="wvm_zec_unified_unsupported">Unified Zcash addresses (u1…) are not supported; use a transparent t1 address.</string>
+    <string name="wvm_zec_unified_unsupported">Unified Zcash addresses cannot be watched by this wallet: they require a unified full viewing key. Use a t1 address.</string>
     <string name="wvm_zec_p2sh_unsupported">Transparent P2SH Zcash addresses (t3…) are not supported; use a t1 address.</string>
+    <string name="wvm_zec_recipient_unsupported">This Zcash address cannot be paid by this wallet: use t1, or a unified address that contains a transparent receiver.</string>
+    <string name="wvm_zec_unified_transparent">Paid the transparent receiver %1$s of this unified address — funds arrive in the transparent pool, not shielded.</string>
     <string name="wvm_ton_missing_pubkey">TON account has no public key</string>
     <string name="wvm_no_evm_account">No EVM account found</string>
     <string name="wvm_invalid_evm_address">Invalid recipient address</string>
