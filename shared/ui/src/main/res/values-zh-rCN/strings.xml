@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qr_data_qr_cd">数据二维码</string>
+    <string name="qr_psbt_qr_cd">PSBT 二维码</string>
+    <string name="qr_ur_frame">UR 帧 %1$d/%2$d</string>
+    <string name="qr_camera_permission_required">需要相机权限</string>
+    <string name="qr_scan_input">扫码输入</string>
+    <string name="qr_scan_hint">将二维码置于取景框内。</string>
+    <string name="qr_cancel">取消</string>
+    <string name="qr_show_qr">显示二维码</string>
+    <string name="qr_sensitive_data_warning">该数据包含公钥与派生路径，可能关联账户全部地址。</string>
+    <string name="qr_show_title">显示%1$s</string>
+    <string name="qr_qr_code_title">%1$s 二维码</string>
+    <string name="qr_close">关闭</string>
+    <string name="qr_confirm_show">我已确认，显示</string>
+    <string name="qr_privacy_notice">请确认周围无人、无摄像头，设备未录屏。禁止截图、拍照或复制到剪贴板。</string>
+    <string name="qr_pending_confirmation">待确认</string>
+    <string name="qr_rate_unknown">无法估算</string>
+    <string name="qr_warning_missing_prevout">缺少输入的前序交易信息，无法核对金额与手续费</string>
+    <string name="qr_warning_foreign_input">存在不属于当前钱包的输入</string>
+    <string name="qr_warning_non_standard_sighash">签名哈希类型不是 SIGHASH_ALL</string>
+    <string name="qr_warning_invalid_fee">输出合计超过输入合计，手续费为负</string>
+    <string name="qr_warning_rbf">该交易启用 RBF，签名后仍可能被替换</string>
+<string name="qr_network_mainnet">主网</string>
+<string name="qr_network_testnet">测试网</string>
+<string name="qr_script_p2wsh">P2WSH（bc1q）</string>
+<string name="qr_script_p2sh_p2wsh">P2SH-P2WSH（3…）</string>
+<string name="qr_script_p2sh">P2SH（3…）</string>
+</resources>
