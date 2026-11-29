@@ -591,6 +591,10 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
     fun moneroViewKey(id: String, grant: AuthGrant): String? =
         runCatching { session.moneroViewKeyHex(id, grant) }.getOrNull()
 
+    /** Monero 收款子地址；账户/索引 0/0 返回主地址。 */
+    fun moneroSubaddress(id: String, major: Int, minor: Int): String? =
+        runCatching { session.moneroSubaddress(id, major, minor) }.getOrNull()
+
     fun keyNote(id: String): String = runCatching { session.keyNote(id) }.getOrDefault("")
 
     fun keyCreatedAt(id: String): Long =

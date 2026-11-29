@@ -1104,6 +1104,8 @@ private fun WalletDetailScreen(
     var keyExport by remember { mutableStateOf(false) }
     var viewKeyExport by remember { mutableStateOf(false) }
     var viewKeySecret by remember { mutableStateOf<String?>(null) }
+    var subaddressOpen by remember { mutableStateOf(false) }
+    var subaddressQr by remember { mutableStateOf<Pair<String, String>?>(null) }
     var revealedSeed by remember { mutableStateOf<RevealedSeed?>(null) }
     var keySecret by remember { mutableStateOf<String?>(null) }
     var descriptorQr by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -1190,6 +1192,11 @@ private fun WalletDetailScreen(
             GvSecondaryButton(
                 text = stringResource(R.string.setsc_monero_viewkey),
                 onClick = { viewKeyExport = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.hubsc_monero_subaddress),
+                onClick = { subaddressOpen = true },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -1371,6 +1378,19 @@ private fun WalletDetailScreen(
             warning = stringResource(R.string.setsc_monero_viewkey_warning)
         )
     }
+    if (subaddressOpen && key != null) {
+        MoneroSubaddressDialog(
+            onDismiss = { subaddressOpen = false },
+            onGenerated = { title, address ->
+                subaddressOpen = false
+                subaddressQr = title to address
+            },
+            derive = { major, minor -> vm.moneroSubaddress(key.id, major, minor) }
+        )
+    }
+    subaddressQr?.let { (title, address) ->
+        QrDataDialog(title = title, data = address, onDismiss = { subaddressQr = null })
+    }
     descriptorQr?.let { (title, data) ->
         QrDataDialog(title = title, data = data, onDismiss = { descriptorQr = null })
     }
@@ -1500,4 +1520,82 @@ private fun NetworkIcon(network: NetworkDescriptor, size: androidx.compose.ui.un
 private fun formatTimestamp(value: Long, unknown: String): String {
     if (value <= 0L) return unknown
     return SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(value))
+}
+
+/**
+ * Monero 子地址生成对话框。
+ *
+ * 只输出地址（公开信息），不展示任何密钥；索引限制在 0..100000，
+ * 避免 BigInteger 曲线运算在大索引上拖慢界面。
+ */
+@Composable
+private fun MoneroSubaddressDialog(
+    onDismiss: () -> Unit,
+    onGenerated: (String, String) -> Unit,
+    derive: (Int, Int) -> String?
+) {
+    var major by remember { mutableStateOf("0") }
+    var minor by remember { mutableStateOf("0") }
+    var invalid by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.hubsc_monero_subaddress_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = major,
+                        onValueChange = { major = it.filter(Char::isDigit).take(6) },
+                        label = { Text(stringResource(R.string.hubsc_monero_subaddress_major)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = minor,
+                        onValueChange = { minor = it.filter(Char::isDigit).take(6) },
+                        label = { Text(stringResource(R.string.hubsc_monero_subaddress_minor)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Text(
+                    stringResource(R.string.hubsc_monero_subaddress_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (invalid) {
+                    Text(
+                        stringResource(R.string.hubsc_monero_subaddress_invalid),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val account = major.toIntOrNull()
+                    val index = minor.toIntOrNull()
+                    if (account == null || index == null ||
+                        account !in 0..100_000 || index !in 0..100_000
+                    ) {
+                        invalid = true
+                        return@TextButton
+                    }
+                    val address = derive(account, index)
+                    if (address == null) {
+                        invalid = true
+                        return@TextButton
+                    }
+                    invalid = false
+                    onGenerated("Monero · $account / $index", address)
+                }
+            ) { Text(stringResource(R.string.hubsc_monero_subaddress_generate)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.wallet_close)) }
+        }
+    )
 }

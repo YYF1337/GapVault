@@ -9,6 +9,8 @@ import org.gapvault.core.btc.BtcAddressType
 import org.gapvault.core.btc.BtcNetwork
 import org.gapvault.core.btc.BtcSingleSigWallet
 import org.gapvault.core.backup.monero.MoneroMnemonic
+import org.gapvault.core.monero.MoneroNetwork
+import org.gapvault.core.monero.MoneroSubaddress
 import org.gapvault.core.btc.CosignerKey
 import org.gapvault.core.btc.MultisigDescriptor
 import org.gapvault.core.btc.PsbtReview
@@ -888,6 +890,20 @@ class VaultSession(private val context: Context) : AutoCloseable {
         val spendKey = record.secretCopy()
         try {
             return MoneroMnemonic.encode(spendKey)
+        } finally {
+            spendKey.fill(0)
+        }
+    }
+
+    /** Monero 收款子地址；账户/索引 0/0 即主地址，派生不产生签名能力。 */
+    @Synchronized
+    fun moneroSubaddress(id: String, major: Int, minor: Int): String {
+        requireUnlocked()
+        val record = keyRecords.firstOrNull { it.id == id } ?: error(context.getString(R.string.sess_key_not_found))
+        require(record.chain == Chain.XMR) { context.getString(R.string.sess_monero_only) }
+        val spendKey = record.secretCopy()
+        return try {
+            MoneroSubaddress.fromSpendKey(spendKey, MoneroNetwork.MAINNET, major, minor).address
         } finally {
             spendKey.fill(0)
         }
