@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Monero: subaddress derivation (`m = Hs("SubAddr\\0" || a || major || minor)`, `D = B + mG`, `C = aD`) verified against six official vectors; account 0/index 0 returns the primary address.
+- Zcash: address classification — transparent t1 only; t3 P2SH, Sapling (z…) and Unified (u…) addresses are rejected with an explicit explanation instead of a generic format error.
 - Monero: strict address validation (network prefix, Keccak checksum, standard/integrated/subaddress) when adding watch-only addresses, replacing the previous length-only check.
 - Monero: view key export (second-factor gated, shown as hex + QR) for creating view-only wallets in official clients.
 - Chain priority document: `docs/chain-priorities.md` (hot vs. shelf chains, Monero roadmap).
