@@ -14,7 +14,7 @@ GapVault 是 Android 气隙多签签名器。冷端离线保管私钥并签名�
 - **支持网络**：BTC（描述符多签，P2WSH / P2SH-P2WSH / P2SH）、EVM、TRON、Litecoin、Dogecoin、Bitcoin Cash、Zcash（透明地址）、Stellar、Solana、Cosmos、XRP、TON、NEAR、Sui、Aptos、Filecoin、CKB、Cardano、Substrate、Monero。
 - **链特殊操作**：TRON 质押与资源代理、超级代表投票、权限变更（仅展示）；Cosmos 委托 / 解绑 / 转委托、领取奖励、治理投票与押金、IBC 跨链；Solana SPL 代币转账、ATA 创建、Stake 委托 / 停用 / 提取；XRP 信任线、NFT 报价、托管创建 / 执行 / 取消；TON Jetton 转账；EVM Permit2、治理投票、Safe 多签、ERC-4337、信标链存款。
 - **双语界面**：英文（默认）与简体中文，设置内切换，重启后生效。
-- **Monero**：支持官方 24/25 词助记词与 spend key 导入，可导出官方 25 词备份供官方钱包恢复。刻意不支持 BIP-39 直派生 Monero 地址——此类地址无法在官方钱包中恢复。
+- **Monero**：支持官方 24/25 词助记词与 spend key 导入；可导出官方 25 词备份，以及用于观察钱包的 view key；支持按账户/索引派生收款子地址。观察端可用该 view key 通过 monero-lws 查询余额与历史；真正转账仍需冷端签名。刻意不支持 BIP-39 直派生 Monero 地址——此类地址无法在官方钱包中恢复。
 
 ## 快速开始
 

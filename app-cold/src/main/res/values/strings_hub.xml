@@ -65,6 +65,13 @@
     <string name="hubsc_actions">Actions</string>
     <string name="hubsc_export_seed">Export recovery phrase</string>
     <string name="hubsc_export_monero_words">Export Monero backup words</string>
+    <string name="hubsc_monero_subaddress">Receive subaddress</string>
+    <string name="hubsc_monero_subaddress_title">Monero subaddress</string>
+    <string name="hubsc_monero_subaddress_note">Account 0 / index 0 is the primary address. Each index yields a distinct receive address under the same seed, and the same view key covers them all.</string>
+    <string name="hubsc_monero_subaddress_major">Account</string>
+    <string name="hubsc_monero_subaddress_minor">Index</string>
+    <string name="hubsc_monero_subaddress_generate">Generate</string>
+    <string name="hubsc_monero_subaddress_invalid">Account and index must be integers between 0 and 100000.</string>
     <string name="hubsc_export_privkey">Export private key</string>
     <string name="hubsc_view_descriptor">View receive descriptor</string>
     <string name="hubsc_receive_descriptor">Receive descriptor</string>
