@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Watch app: on-chain NEAR / Sui / Aptos native balance display (read-only), with USDT conversion; unfunded accounts show zero instead of an error.
+- Repository: issue and pull request templates, Dependabot for Gradle and GitHub Actions, code of conduct.
+
+### Changed
+- CI: third-party actions pinned to full commit SHAs; duplicate permission-check invocation removed.
+
+## [0.1.0] - 2026-11-29
+
+First pre-release. **Not audited by a third party — do not use for large amounts.**
+
+### Added
+- Cold app (`app-cold`): air-gapped signer without `INTERNET` permission (build-time `verifyNoInternetPermission` gate on debug and release), AES-256-GCM vault with Keystore + Argon2id DEK wrapping, signing authentication, field-by-field transaction review, QR signing.
+- Watch-only app (`app-watch`): read-only wallets, PSBT build / merge / finalize / broadcast, WalletConnect v2 and TON Connect 2.0 request forwarding, balances with USDT conversion (CoinGecko, 5-minute cache).
+- Chains with full transfer + cold signing: BTC (descriptor multisig, P2WSH / P2SH-P2WSH / P2SH), EVM (EIP-155 / 1559 / 712, ERC-20/721/1155, Permit2, Safe, ERC-4337), TRON (incl. staking, resource delegation, SR voting, multisig weight), Litecoin, Dogecoin, Bitcoin Cash, Zcash (transparent v5 / ZIP-244), Cosmos (MsgSend, staking, governance, IBC), XRP (Payment, TrustSet, NFT offers, escrow), Solana (System transfer, SPL token, ATA, Stake Program), TON (V4R2, Jetton transfer).
+- Address-derivation / read-only chains: NEAR, Sui, Aptos, Filecoin, CKB, Stellar; partial: Cardano (enterprise addresses), Substrate (Ed25519 SS58), Monero (official 25-word import only).
+- Backup: BIP-39 and SLIP-39; Monero official 24/25-word import and 25-word export.
+- Bilingual UI (English / Simplified Chinese), unified design system shared by both apps.
+- Security baseline: unknown-call rejection or explicit risk acknowledgment, TRON txID verification, PSBT UTXO cross-checks, auto-lock, FLAG_SECURE, `allowBackup=false`.
+- Engineering: release signing via untracked `keystore.properties`, R8 + resource shrinking with keep rules, CI running unit tests, lint, debug/release builds and the no-INTERNET gate.

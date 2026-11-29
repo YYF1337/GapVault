@@ -1,0 +1,15 @@
+# Dependabot 负责依赖与 CI actions 的版本升级 PR。
+# actions 在 workflow 中固定到 commit SHA，Dependabot 会同时更新 SHA 与版本注释。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    # 密码学与签名相关依赖需人工回归后再升级，先由 PR 提供版本提示。
+    open-pull-requests-limit: 5

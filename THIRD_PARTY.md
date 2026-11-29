@@ -18,6 +18,16 @@
 | androidx.biometric:biometric | 1.1.0 | Apache-2.0 | 生物识别与设备密码认证 |
 | androidx.fragment:fragment-ktx | 1.8.5 | Apache-2.0 | FragmentActivity 与认证宿主 |
 | net.java.dev.jna:jna | 5.14.0 | Apache-2.0 OR LGPL-2.1 | BDK JVM 本地库绑定 |
+| org.bouncycastle:bcprov-jdk18on | 1.78.1 | MIT | secp256k1 / Ed25519 等密码学原语 |
+| com.google.code.gson:gson | 2.11.0 | Apache-2.0 | JSON 序列化 |
+| com.walletconnect:android-core / web3wallet | 1.35.2 | Apache-2.0 | WalletConnect v2 会话 |
+| androidx.core / activity / lifecycle / material3 | 见各模块构建脚本 | Apache-2.0 | Android 基础组件 |
+
+## 测试依赖
+
+| 组件 | 版本 | 许可证 | 用途 |
+|---|---|---|---|
+| JUnit 5 (Jupiter) | 5.11.3 | EPL-2.0 | 单元测试框架 |
 
 ## 规范与设计参考
 

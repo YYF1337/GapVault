@@ -4,9 +4,20 @@ GapVault is an air-gapped wallet that holds private keys. Security issues have p
 
 ## Reporting a vulnerability
 
-Open a GitHub issue with the label `security` describing the vulnerability, the affected component, and reproduction steps. Do not include real keys, recovery phrases, or transaction data. A maintainer responds and coordinates a fix before public details are published.
+**Do not open public issues for vulnerabilities.** This wallet holds private
+keys; public details can put user funds at risk before a fix ships.
 
-No private bug-bounty program or security contact address exists; this section will be updated if one is established.
+Preferred channel: **GitHub Private Vulnerability Reporting** — open the
+repository's *Security* tab → *Advisories* → *Report a vulnerability*. If that
+feature is unavailable, open a minimal public issue containing no technical
+details, asking a maintainer for a private contact channel.
+
+Include the affected component, the conditions required to trigger the issue,
+and reproduction steps where safe. Never include real keys, recovery phrases,
+or transaction data. A maintainer responds and coordinates a fix before public
+details are published.
+
+No bug-bounty program exists; this section will be updated if one is established.
 
 ## Scope
 
