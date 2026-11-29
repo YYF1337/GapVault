@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
@@ -83,6 +84,7 @@ import org.gapvault.core.watch.WatchExport
 import org.gapvault.core.network.NetworkCatalog
 import org.gapvault.view.R
 import org.gapvault.view.WatchViewModel
+import androidx.compose.ui.platform.LocalClipboardManager
 import org.gapvault.view.dapp.AccountChainRpcSupport
 import org.gapvault.view.dapp.CosmosRpc
 import org.gapvault.view.dapp.EvmRpc
@@ -482,6 +484,8 @@ private fun ReceiveTab(vm: WatchViewModel) {
     val address = vm.receiveAddress
     val addressOnly = vm.selectedWallet?.isAddressOnly == true
     var showQr by remember(address) { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(address) { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(
@@ -502,7 +506,34 @@ private fun ReceiveTab(vm: WatchViewModel) {
                 style = MaterialTheme.typography.titleSmall
             )
             Spacer(Modifier.height(4.dp))
-            MonoText(address ?: stringResource(R.string.watch_deriving_address), maxLines = 3)
+            Row(verticalAlignment = Alignment.Top) {
+                MonoText(
+                    address ?: stringResource(R.string.watch_deriving_address),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 3
+                )
+                IconButton(
+                    onClick = {
+                        if (address != null) {
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(address))
+                            copied = true
+                        }
+                    },
+                    enabled = address != null
+                ) {
+                    Icon(
+                        Icons.Outlined.ContentCopy,
+                        contentDescription = stringResource(R.string.watch_copy_address)
+                    )
+                }
+            }
+            if (copied) {
+                Text(
+                    stringResource(R.string.watch_address_copied),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             Spacer(Modifier.height(16.dp))
             GvDivider()
             Spacer(Modifier.height(14.dp))
@@ -548,6 +579,13 @@ private fun SendTab(vm: WatchViewModel) {
     var showBuilt by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var confirmBroadcast by remember { mutableStateOf(false) }
+    val recipientInvalid = recipient.isNotBlank() &&
+        !org.gapvault.core.btc.BtcAddressValidator.isValid(recipient)
+    val parsedAmount = runCatching { java.math.BigDecimal(amount.trim()) }.getOrNull()
+    val amountTooPrecise = parsedAmount != null &&
+        parsedAmount.stripTrailingZeros().scale() > 8
+    val canBuild = recipient.isNotBlank() && !recipientInvalid &&
+        parsedAmount != null && parsedAmount.signum() > 0 && !amountTooPrecise
 
     if (showBuilt) {
         AlertDialog(
@@ -562,8 +600,7 @@ private fun SendTab(vm: WatchViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            },
-            confirmButton = {
+            },            confirmButton = {
                 Button(onClick = {
                     showBuilt = false
                     showPsbt = true
@@ -588,6 +625,14 @@ private fun SendTab(vm: WatchViewModel) {
                 label = stringResource(R.string.watch_recipient_address),
                 modifier = Modifier.fillMaxWidth()
             )
+            if (recipientInvalid) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.watch_recipient_invalid),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = amount,
@@ -598,6 +643,14 @@ private fun SendTab(vm: WatchViewModel) {
                     keyboardType = KeyboardType.Decimal
                 ),
                 modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (amountTooPrecise) stringResource(R.string.watch_amount_too_precise)
+                else stringResource(R.string.watch_btc_available, UtxoRpc.formatUnits(vm.balanceSat)),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (amountTooPrecise) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -621,7 +674,7 @@ private fun SendTab(vm: WatchViewModel) {
                         if (ok) showBuilt = true
                     }
                 },
-                enabled = !vm.busy,
+                enabled = canBuild && !vm.busy,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -734,7 +787,21 @@ private fun SendTab(vm: WatchViewModel) {
             icon = { Icon(Icons.Outlined.Visibility, contentDescription = null) },
             title = { Text(stringResource(R.string.watch_broadcast)) },
             text = {
-                Text(stringResource(R.string.watch_broadcast_warning))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(
+                            R.string.watch_broadcast_recap,
+                            amount,
+                            if (recipient.length > 22) {
+                                recipient.take(10) + "…" + recipient.takeLast(8)
+                            } else {
+                                recipient
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(stringResource(R.string.watch_broadcast_warning))
+                }
             },
             confirmButton = {
                 Button(onClick = {
@@ -2386,6 +2453,16 @@ private fun ChainSendCard(
     var contract by remember { mutableStateOf("") }
     var decimals by remember { mutableStateOf("18") }
     var selectedToken by remember { mutableStateOf<WatchToken?>(null) }
+    val addressInvalid = to.isNotBlank() && !when (chain) {
+        Chain.EVM -> to.matches(Regex("0x[0-9a-fA-F]{40}"))
+        Chain.TRON -> to.matches(Regex("T[1-9A-HJ-NP-Za-km-z]{33}"))
+        else -> true
+    }
+    val amountDecimals = decimals.toIntOrNull() ?: if (chain == Chain.TRON) 6 else 18
+    val precisionTooHigh = kind != "erc721" && kind != "erc1155" &&
+        runCatching {
+            java.math.BigDecimal(amount.trim()).stripTrailingZeros().scale() > amountDecimals
+        }.getOrDefault(false)
 
     GvCard {
         Text(stringResource(R.string.watch_tab_send), style = MaterialTheme.typography.titleSmall)
@@ -2461,22 +2538,53 @@ private fun ChainSendCard(
             showQr = true,
             modifier = Modifier.fillMaxWidth()
         )
+        if (addressInvalid) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.watch_invalid_address_format),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
         Spacer(Modifier.height(10.dp))
         QrInputField(
             value = amount,
             onValueChange = { amount = it },
             label = when (kind) {
-                "erc721" -> "Token ID"
+                "erc721" -> stringResource(R.string.watch_token_id)
                 "erc1155" -> stringResource(R.string.watch_erc1155_amount)
                 else -> stringResource(R.string.watch_amount)
             },
             showQr = false,
             modifier = Modifier.fillMaxWidth()
         )
+        if (precisionTooHigh) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.watch_amount_precision, amountDecimals),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        } else if (kind == "native") {
+            val available = when (chain) {
+                Chain.EVM -> EvmRpc.formatUnits(vm.evmBalance, 18)
+                Chain.TRON -> TronRpc.formatSun(vm.tronBalance)
+                else -> null
+            }
+            available?.let {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.watch_chain_available, it, chain.symbol),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Spacer(Modifier.height(14.dp))
         GvPrimaryButton(
             text = stringResource(R.string.watch_build_sign_request),
-            enabled = !vm.busy && to.isNotBlank() && amount.isNotBlank(),
+            enabled = !vm.busy && to.isNotBlank() && amount.isNotBlank() &&
+                !addressInvalid && !precisionTooHigh,
             onClick = {
                 if (chain == Chain.EVM) {
                     vm.buildEvmTransfer(

@@ -33,6 +33,7 @@
     <string name="wvm_signatures_partial">Signatures merged, still waiting for other co-signers</string>
     <string name="wvm_merge_failed">Failed to merge signatures</string>
     <string name="wvm_broadcast_success">Transaction broadcast</string>
+    <string name="wvm_broadcast_success_txid">Transaction broadcast: %1$s</string>
     <string name="wvm_broadcast_failed">Broadcast failed: %1$s</string>
     <string name="wvm_account_not_found_evm">EVM account not found, re-export from the cold side</string>
     <string name="wvm_query_failed_evm">EVM query failed: %1$s</string>

@@ -261,6 +261,35 @@ private fun SetupVaultScreen(vm: ColdViewModel) {
             label = stringResource(R.string.core_setup_password_label),
             modifier = Modifier.fillMaxWidth()
         )
+        if (passwordState.length > 0) {
+            val text = passwordState.text()
+            val classes = listOf(
+                text.any(Char::isLowerCase),
+                text.any(Char::isUpperCase),
+                text.any(Char::isDigit),
+                text.any { !it.isLetterOrDigit() }
+            ).count { it }
+            val strength = when {
+                text.length >= 12 && classes >= 3 -> 3
+                text.length >= 10 && classes >= 2 -> 2
+                else -> 1
+            }
+            Text(
+                stringResource(
+                    when (strength) {
+                        3 -> R.string.core_pwd_strength_strong
+                        2 -> R.string.core_pwd_strength_medium
+                        else -> R.string.core_pwd_strength_weak
+                    }
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = when (strength) {
+                    3 -> MaterialTheme.colorScheme.primary
+                    2 -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.error
+                }
+            )
+        }
         PasswordCharsField(
             state = confirmState,
             label = stringResource(R.string.core_setup_password_confirm),

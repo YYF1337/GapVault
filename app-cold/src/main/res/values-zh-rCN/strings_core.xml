@@ -59,6 +59,9 @@
     <string name="core_setup_password_title">设置访问密码</string>
     <string name="core_setup_password_hint">密码用于包装随机数据密钥，至少 8 位；遗失后只能销毁保险库并通过助记词恢复。</string>
     <string name="core_setup_password_label">自定义密码（至少 8 位）</string>
+    <string name="core_pwd_strength_weak">强度：弱——建议 12 位以上并混合大小写、数字与符号</string>
+    <string name="core_pwd_strength_medium">强度：中</string>
+    <string name="core_pwd_strength_strong">强度：强</string>
     <string name="core_setup_password_confirm">再次输入密码</string>
     <string name="core_password_mismatch">两次输入不一致</string>
     <string name="core_creating">正在创建…</string>

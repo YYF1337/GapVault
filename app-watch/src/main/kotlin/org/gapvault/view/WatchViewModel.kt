@@ -892,7 +892,17 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             }
             busy = false
             result.onSuccess {
-                message = str(R.string.wvm_broadcast_success)
+                val hash = txid
+                message = if (hash.isNullOrBlank()) {
+                    str(R.string.wvm_broadcast_success)
+                } else {
+                    str(R.string.wvm_broadcast_success_txid, hash)
+                }
+                // 广播成功后清空已签交易，避免重复广播；txid 已写入提示。
+                txHex = null
+                unsignedPsbt = null
+                txid = null
+                mergeNotice = null
                 if (current != null) loadLocal() else sync()
             }.onFailure {
                 message = str(R.string.wvm_broadcast_failed, it.message ?: "")
@@ -1009,6 +1019,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
      * 仅统计已知价格且有余额的链；任一价格缺失时跳过该链，宁少不多。
      */
     fun totalUsdtValue(): String? {
+        // 读取价格版本以在价格到达后触发重组
+        val version = pricesVersion
         val chains = (listOf(Chain.BTC) + allChainAccounts.map { it.second.chain }).distinct()
         var total = 0.0
         var counted = false

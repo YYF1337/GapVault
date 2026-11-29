@@ -33,6 +33,7 @@
     <string name="wvm_signatures_partial">已合并签名，仍需其他共同签名方签名</string>
     <string name="wvm_merge_failed">合并签名失败</string>
     <string name="wvm_broadcast_success">交易已广播</string>
+    <string name="wvm_broadcast_success_txid">交易已广播：%1$s</string>
     <string name="wvm_broadcast_failed">广播失败：%1$s</string>
     <string name="wvm_account_not_found_evm">未找到 EVM 账户，请从冷端重新导出</string>
     <string name="wvm_query_failed_evm">EVM 查询失败：%1$s</string>

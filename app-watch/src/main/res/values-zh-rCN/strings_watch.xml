@@ -56,6 +56,16 @@
     <string name="watch_send_subtitle">构造 PSBT，由冷端离线签名</string>
     <string name="watch_tx_params">交易参数</string>
     <string name="watch_recipient_address">收款地址</string>
+    <string name="watch_recipient_invalid">不是有效的 Bitcoin 主网地址。</string>
+    <string name="watch_invalid_address_format">地址格式与该链不匹配。</string>
+    <string name="watch_amount_precision">小数位过多（最多 %1$d 位）。</string>
+    <string name="watch_amount_too_precise">最多 8 位小数。</string>
+    <string name="watch_btc_available">可用 %1$s BTC</string>
+    <string name="watch_chain_available">可用 %1$s %2$s</string>
+    <string name="watch_token_id">代币 ID</string>
+    <string name="watch_copy_address">复制地址</string>
+    <string name="watch_address_copied">地址已复制</string>
+    <string name="watch_broadcast_recap">金额 %1$s BTC → %2$s</string>
     <string name="watch_amount_btc">金额（BTC）</string>
     <string name="watch_fee_rate">费率 sat/vB</string>
     <string name="watch_build_psbt">生成待签 PSBT</string>

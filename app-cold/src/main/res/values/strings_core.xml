@@ -59,6 +59,9 @@
     <string name="core_setup_password_title">Set access password</string>
     <string name="core_setup_password_hint">The password wraps a random data key and needs at least 8 characters; if lost, the vault must be destroyed and recovered from the recovery phrase.</string>
     <string name="core_setup_password_label">Custom password (at least 8 characters)</string>
+    <string name="core_pwd_strength_weak">Strength: weak — use 12+ characters with mixed case, digits and symbols</string>
+    <string name="core_pwd_strength_medium">Strength: medium</string>
+    <string name="core_pwd_strength_strong">Strength: strong</string>
     <string name="core_setup_password_confirm">Enter the password again</string>
     <string name="core_password_mismatch">The two entries do not match</string>
     <string name="core_creating">Creating…</string>
