@@ -1106,6 +1106,7 @@ private fun WalletDetailScreen(
     var viewKeySecret by remember { mutableStateOf<String?>(null) }
     var subaddressOpen by remember { mutableStateOf(false) }
     var subaddressQr by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var keyQr by remember { mutableStateOf<String?>(null) }
     var revealedSeed by remember { mutableStateOf<RevealedSeed?>(null) }
     var keySecret by remember { mutableStateOf<String?>(null) }
     var descriptorQr by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -1167,6 +1168,24 @@ private fun WalletDetailScreen(
                     stringResource(R.string.hubsc_unknown)
                 )
             )
+        }
+
+        if (key != null) {
+            GvCard {
+                Text(
+                    stringResource(R.string.hubsc_receive_address),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(Modifier.height(8.dp))
+                MonoText(key.account.address, maxLines = 3)
+                Spacer(Modifier.height(10.dp))
+                GvSecondaryButton(
+                    text = stringResource(R.string.wallet_qr),
+                    onClick = { keyQr = key.account.address },
+                    icon = Icons.Outlined.QrCode2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         SectionHeader(stringResource(R.string.hubsc_actions))
@@ -1389,7 +1408,15 @@ private fun WalletDetailScreen(
         )
     }
     subaddressQr?.let { (title, address) ->
-        QrDataDialog(title = title, data = address, onDismiss = { subaddressQr = null })
+        QrDataDialog(title = title, data = address, onDismiss = { subaddressQr = null }, allowCopy = true)
+    }
+    keyQr?.let { address ->
+        QrDataDialog(
+            title = stringResource(R.string.hubsc_receive_address),
+            data = address,
+            onDismiss = { keyQr = null },
+            allowCopy = true
+        )
     }
     descriptorQr?.let { (title, data) ->
         QrDataDialog(title = title, data = data, onDismiss = { descriptorQr = null })

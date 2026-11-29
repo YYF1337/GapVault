@@ -211,6 +211,8 @@
     <string name="watch_readonly_banner">%1$s 当前为只读地址展示，离线签名尚未接入。</string>
     <string name="watch_zec_transparent_only">Zcash：完整支持 t1 透明地址。屏蔽地址（z 开头）无法在线下观察或签名；统一地址（u 开头）仅能向其透明接收者付款。</string>
     <string name="watch_monero_watch_title">Monero 余额（view-only）</string>
+    <string name="watch_chain_address_only">仅地址</string>
+    <string name="watch_chain_address_only_hint">%1$s 目前仅保存观察地址，余额与交易查询尚未接入。</string>
     <string name="watch_monero_watch_hint">在冷端钱包详情导出 view key 后粘贴到这里。spend key 永不离开冷端设备，本端只能观察。</string>
     <string name="watch_monero_viewkey_label">View key（64 位十六进制）</string>
     <string name="watch_monero_privacy_notice">隐私提示：view key 在本机加密保存，但查询时会通过 HTTPS 发送给轻钱包服务 %1$s，该服务因此可见本钱包的全部收支。需要完整隐私请自建 monero-lws。</string>
