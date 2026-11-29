@@ -1373,7 +1373,8 @@ private fun WalletDetailScreen(
                     } else {
                         emptyList()
                     }
-                    revealedSeed = RevealedSeed(seed, words, shares)
+                    val passphrase = if (seed.hasPassphrase) vm.seedPassphrase(seed.id, grant).orEmpty() else ""
+                    revealedSeed = RevealedSeed(seed, words, shares, passphrase)
                 }
                 seedExport = false
             }

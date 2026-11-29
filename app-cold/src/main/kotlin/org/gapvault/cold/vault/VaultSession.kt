@@ -227,7 +227,9 @@ class VaultSession(private val context: Context) : AutoCloseable {
         wordCount: Int,
         backupType: BackupType = BackupType.NORMAL,
         shamirThreshold: Int = 2,
-        shamirTotal: Int = 3
+        shamirTotal: Int = 3,
+        passphrase: CharArray = CharArray(0),
+        entropyOverride: ByteArray? = null
     ): SeedRecord {
         requireUnlocked()
         val words: List<String>
@@ -236,7 +238,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
             require(wordCount == 24) { context.getString(R.string.sess_slip39_word_count) }
             require(shamirThreshold in 2..shamirTotal) { context.getString(R.string.sess_shamir_threshold_invalid) }
             require(shamirTotal in 2..16) { context.getString(R.string.sess_shamir_total_range) }
-            val entropy = Bip39.generateEntropy(24)
+            val entropy = entropyOverride ?: Bip39.generateEntropy(24)
             try {
                 words = Bip39.entropyToMnemonic(entropy)
                 SeedMaterial.fromWords(words).close()
@@ -250,7 +252,19 @@ class VaultSession(private val context: Context) : AutoCloseable {
                 entropy.fill(0)
             }
         } else {
-            words = SeedMaterial.generate(wordCount).use { it.words() }
+            val material = SeedMaterial.generate(wordCount)
+            try {
+                if (entropyOverride == null) {
+                    words = material.words()
+                } else {
+                    // 用户熵与系统熵已混合，重建助记词
+                    val phrase = Bip39.entropyToMnemonic(entropyOverride)
+                    SeedMaterial.fromWords(phrase).close()
+                    words = phrase
+                }
+            } finally {
+                material.close()
+            }
             shares = emptyList()
         }
         val record = SeedRecord(
@@ -261,7 +275,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
             shamirShares = shares.map { it.toByteArray(Charsets.UTF_8) },
             shamirThreshold = if (backupType == BackupType.SHAMIR) shamirThreshold else 0,
             shamirTotal = if (backupType == BackupType.SHAMIR) shamirTotal else 0,
-            createdAt = System.currentTimeMillis()
+            createdAt = System.currentTimeMillis(),
+            passphrase = passphraseBytes(passphrase)
         )
         seedRecords += record
         save()
@@ -270,13 +285,18 @@ class VaultSession(private val context: Context) : AutoCloseable {
 
     /** 从 SLIP-39 分片恢复种子；只需提供恰好满足阈值的分片。 */
     @Synchronized
-    fun importShamirSeed(label: String, text: String): SeedRecord {
+    fun importShamirSeed(
+        label: String,
+        text: String,
+        passphrase: CharArray = CharArray(0),
+        bip39Passphrase: CharArray = CharArray(0)
+    ): SeedRecord {
         requireUnlocked()
         val shares = text.split('\n', '\r')
             .map { it.trim() }
             .filter { it.isNotEmpty() }
         require(shares.size >= 2) { context.getString(R.string.sess_slip39_shares_min) }
-        val entropy = Slip39.combine(shares)
+        val entropy = Slip39.combine(shares, passwordBytes(passphrase))
         try {
             val words = Bip39.entropyToMnemonic(entropy)
             SeedMaterial.fromWords(words).close()
@@ -290,7 +310,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
                 shamirShares = shares.map { it.toByteArray(Charsets.UTF_8) },
                 shamirThreshold = shares.size,
                 shamirTotal = shares.size,
-                createdAt = System.currentTimeMillis()
+                createdAt = System.currentTimeMillis(),
+                passphrase = passphraseBytes(bip39Passphrase)
             )
             seedRecords += record
             save()
@@ -301,7 +322,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
     }
 
     @Synchronized
-    fun importSeed(label: String, text: String): SeedRecord {
+    fun importSeed(label: String, text: String, passphrase: CharArray = CharArray(0)): SeedRecord {
         requireUnlocked()
         val material = SeedMaterial.fromText(text)
         try {
@@ -310,7 +331,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
                 id = UUID.randomUUID().toString(),
             label = label.trim().ifBlank { context.getString(R.string.sess_default_seed_name, seedRecords.size + 1) },
             words = words.joinToString(" ").toByteArray(Charsets.UTF_8),
-            createdAt = System.currentTimeMillis()
+            createdAt = System.currentTimeMillis(),
+            passphrase = passphraseBytes(passphrase)
             )
             seedRecords += record
             save()
@@ -382,7 +404,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         requireUnlocked()
         val seed = seedRecords.firstOrNull { it.id == seedId }
             ?: error(context.getString(R.string.sess_seed_not_found))
-        val material = SeedMaterial.fromWords(seed.wordList())
+        val material = SeedMaterial.fromWords(seed.wordList(), seed.passphraseText())
         try {
             val receive = BtcSingleSigWallet.descriptor(
                 material, network, addressType, account, withSecret = false, change = false
@@ -495,7 +517,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         require(index in 0..MAX_ADDRESS_INDEX) { context.getString(R.string.sess_address_index_invalid) }
         val seed = seedRecords.firstOrNull { it.id == profile.localSeedId }
             ?: error(context.getString(R.string.sess_seed_not_found))
-        return SeedMaterial.fromWords(seed.wordList()).use { material ->
+        return SeedMaterial.fromWords(seed.wordList(), seed.passphraseText()).use { material ->
             BtcSingleSigWallet.create(
                 material,
                 profile.network,
@@ -540,7 +562,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         requireUnlocked()
         val seed = seedRecords.firstOrNull { it.id == profile.localSeedId }
             ?: error(context.getString(R.string.sess_seed_not_found))
-        return SeedMaterial.fromWords(seed.wordList()).use { material ->
+        return SeedMaterial.fromWords(seed.wordList(), seed.passphraseText()).use { material ->
             BtcSingleSigWallet.create(
                 material,
                 profile.network,
@@ -560,7 +582,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         requireUnlocked()
         val seed = seedRecords.firstOrNull { it.id == profile.localSeedId }
             ?: error(context.getString(R.string.sess_seed_not_found))
-        return SeedMaterial.fromWords(seed.wordList()).use { material ->
+        return SeedMaterial.fromWords(seed.wordList(), seed.passphraseText()).use { material ->
             BtcSingleSigWallet.create(
                 material,
                 profile.network,
@@ -606,7 +628,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         requireUnlocked()
         return chainAccountCache.getOrPut(seedId) {
             val seed = seedRecords.firstOrNull { it.id == seedId } ?: error(context.getString(R.string.sess_seed_not_found))
-            ChainAccountDeriver.deriveAll(seed.wordList())
+            ChainAccountDeriver.deriveAll(seed.wordList(), passphrase = seed.passphraseText())
         }
     }
 
@@ -693,7 +715,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         requireUnlocked()
         val seed = seedRecords.firstOrNull { it.id == seedId } ?: error(context.getString(R.string.sess_seed_not_found))
         require(chain.derivable) { context.getString(R.string.sess_chain_derive_unsupported, chain.displayName) }
-        return ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, index)
+        return ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, index, seed.passphraseText())
     }
 
     /** 派生下一地址索引并保存；该种子该链无记录时从 0 开始。 */
@@ -708,7 +730,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
             .maxOfOrNull { it.index }?.plus(1) ?: 0
         val nextIndex = maxOf(seedAccountNext[nextKey] ?: 0, savedNext)
         require(nextIndex <= 100_000) { context.getString(R.string.sess_address_index_limit) }
-        val account = ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, nextIndex)
+        val account = ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, nextIndex, seed.passphraseText())
         val entry = SeedAccountEntry(
             seedId,
             chain,
@@ -868,6 +890,16 @@ class VaultSession(private val context: Context) : AutoCloseable {
         val record = seedRecords.firstOrNull { it.id == id }
             ?: error(context.getString(R.string.sess_seed_not_found))
         return record.wordList()
+    }
+
+    /** BIP-39 passphrase 文本；仅由双因素授权后的备份界面展示。 */
+    @Synchronized
+    fun seedPassphrase(id: String, grant: AuthGrant): String {
+        requireUnlocked()
+        grant.consume(SensitiveAction.EXPORT_SEED)
+        val record = seedRecords.firstOrNull { it.id == id }
+            ?: error(context.getString(R.string.sess_seed_not_found))
+        return record.passphraseText()
     }
 
     /** SLIP-39 分片内容；仅由双因素授权后的界面调用。 */
@@ -1053,7 +1085,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         requireUnlocked()
         val seed = seedRecords.firstOrNull { it.id == profile.localSeedId }
             ?: error(context.getString(R.string.sess_local_seed_missing))
-        val material = SeedMaterial.fromWords(seed.wordList())
+        val material = SeedMaterial.fromWords(seed.wordList(), seed.passphraseText())
         try {
             val public = material.publicExpression(profile.network, profile.derivationPath)
             require(public == profile.localPublicKey) { context.getString(R.string.sess_local_key_mismatch) }
@@ -1134,7 +1166,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
             val indexes = if (saved.isEmpty()) listOf(0) else saved.map { it.index }
             indexes.distinct().forEach { index ->
                 val account = runCatching {
-                    ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, index)
+                    ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, index, seed.passphraseText())
                 }.getOrNull() ?: return@forEach
                 if (!signerMatches(chain, expected, account.address)) return@forEach
                 val savedEntry = saved.firstOrNull { it.index == index }
@@ -1268,7 +1300,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         } else {
             val id = seedId ?: error(context.getString(R.string.sess_select_seed))
             val seed = seedRecords.firstOrNull { it.id == id } ?: error(context.getString(R.string.sess_seed_not_found))
-            localAddress = ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, seedIndex).address
+            localAddress = ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, seedIndex, seed.passphraseText()).address
             val secret = ChainAccountDeriver.derivePrivateKeyAtIndex(
                 seed.wordList(),
                 chain,
@@ -1411,7 +1443,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
                 secret = ChainAccountDeriver.derivePrivateKeyAtIndex(
                     seed.wordList(),
                     chain,
-                    seedIndex
+                    seedIndex,
+                    seed.passphraseText()
                 )
                 localAddress = ChainAccountDeriver.deriveAtIndex(
                     seed.wordList(),
@@ -1580,7 +1613,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
 
     private fun derive(seed: SeedRecord, network: BtcNetwork, scriptType: ScriptType): LocalKey {
         val path = BtcDerivation.accountPath(network, scriptType)
-        SeedMaterial.fromWords(seed.wordList()).use { material ->
+        SeedMaterial.fromWords(seed.wordList(), seed.passphraseText()).use { material ->
             return LocalKey(
                 seedId = seed.id,
                 publicExpression = material.publicExpression(network, path),
@@ -1680,6 +1713,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
             bytes.fill(0)
         }
     }
+
+    private fun passphraseBytes(passphrase: CharArray): ByteArray = passwordBytes(passphrase)
 
     private fun passwordBytes(password: CharArray): ByteArray {
         val buffer = Charsets.UTF_8.encode(CharBuffer.wrap(password))

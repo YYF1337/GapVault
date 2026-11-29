@@ -485,7 +485,7 @@ private fun ReceiveTab(vm: WatchViewModel) {
     val address = vm.receiveAddress
     val addressOnly = vm.selectedWallet?.isAddressOnly == true
     var showQr by remember(address) { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var copied by remember(address) { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -516,7 +516,7 @@ private fun ReceiveTab(vm: WatchViewModel) {
                 IconButton(
                     onClick = {
                         if (address != null) {
-                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(address))
+                            GvClipboard.copy(context, address)
                             copied = true
                         }
                     },

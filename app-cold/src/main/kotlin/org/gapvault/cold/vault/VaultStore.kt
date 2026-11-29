@@ -44,7 +44,9 @@ class SeedRecord(
     val shamirThreshold: Int = 0,
     val shamirTotal: Int = 0,
     val note: String = "",
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    /** BIP-39 第 25 词（可选）；以字节驻留，销毁时清零。 */
+    internal val passphrase: ByteArray = ByteArray(0)
 ) : AutoCloseable {
 
     fun wordList(): List<String> =
@@ -53,8 +55,16 @@ class SeedRecord(
     val wordCount: Int
         get() = words.count { it == ' '.code.toByte() } + 1
 
+    /** 是否设置了 BIP-39 passphrase。 */
+    val hasPassphrase: Boolean
+        get() = passphrase.isNotEmpty()
+
+    /** passphrase 文本；仅备份展示路径使用，不得持久化或写日志。 */
+    fun passphraseText(): String = String(passphrase, Charsets.UTF_8)
+
     fun zeroize() {
         words.fill(0)
+        passphrase.fill(0)
         shamirShares.forEach { it.fill(0) }
     }
 
@@ -261,7 +271,7 @@ internal object VaultStore {
 /** 载荷编解码；字段长度全部校验，防止损坏文件导致越界读取。 */
 internal object VaultPayloadCodec {
 
-    private const val VERSION = 13
+    private const val VERSION = 14
     private const val MIN_VERSION = 1
     private const val MAX_ITEMS = 512
     private const val MAX_TEXT = 1 shl 20
@@ -299,6 +309,7 @@ internal object VaultPayloadCodec {
                 seed.shamirShares.forEach { out.writeBlob(it) }
                 out.writeText(seed.note)
                 out.writeLong(seed.createdAt)
+                out.writeBlob(seed.passphrase)
             }
             out.writeInt(wallets.size)
             wallets.forEach { wallet ->
@@ -438,6 +449,7 @@ internal object VaultPayloadCodec {
             }
             val note = if (version >= 10) input.readText() else ""
             val createdAt = if (version >= 10) input.readLong() else 0L
+            val passphrase = if (version >= 14) input.readBlob(MAX_TEXT) else ByteArray(0)
             seeds += SeedRecord(
                 id = id,
                 label = label,
@@ -447,7 +459,8 @@ internal object VaultPayloadCodec {
                 shamirThreshold = shamirThreshold,
                 shamirTotal = shamirTotal,
                 note = note,
-                createdAt = createdAt
+                createdAt = createdAt,
+                passphrase = passphrase
             )
         }
 

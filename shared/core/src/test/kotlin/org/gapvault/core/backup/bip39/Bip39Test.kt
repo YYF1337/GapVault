@@ -139,3 +139,35 @@ class Bip39Test {
             hex.substring(index * 2, index * 2 + 2).toInt(16).toByte()
         }
 }
+
+    @Test
+    fun `骰子熵与系统熵混合后生成合法助记词`() {
+        val random = java.security.SecureRandom()
+        val entropy = Bip39.diceEntropy(12, "123456".repeat(9), random)
+        try {
+            assertEquals(16, entropy.size)
+            val words = Bip39.entropyToMnemonic(entropy)
+            assertEquals(12, words.size)
+            assertTrue(Bip39.validate(words))
+        } finally {
+            entropy.fill(0)
+        }
+    }
+
+    @Test
+    fun `骰子熵次数不足时拒绝`() {
+        assertFailsWith<IllegalArgumentException> {
+            Bip39.diceEntropy(24, "123", java.security.SecureRandom())
+        }
+    }
+
+    @Test
+    fun `骰子熵过滤非法数字`() {
+        val random = java.security.SecureRandom()
+        val entropy = Bip39.diceEntropy(12, "1x2y3z4a5b6c".repeat(8) + "7890", random)
+        try {
+            assertEquals(16, entropy.size)
+        } finally {
+            entropy.fill(0)
+        }
+    }

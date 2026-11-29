@@ -7,6 +7,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Feature: BIP-39 passphrase (25th word) end to end — create/import dialogs with a masked field, stored byte-resident inside the encrypted vault, threaded through every derivation (BDK, SLIP-10), shown in backup sheets behind the second-factor gate; official BIP-39 vector covered.
+- Feature: custom dice-roll entropy for seed creation — base-6 rolls are mixed with secure randomness so bias cannot weaken the key (12 words = 50 rolls, 24 words = 99).
+- Feature: backup verification quiz after revealing a recovery phrase — two random "pick word #N" rounds with wordlist distractors confirm the backup was written down correctly.
+- Feature: clipboard auto-clear 60 seconds after copying (addresses, envelopes) across both apps.
 - Tests: `PrivateKeyFormatsTest` covers per-chain private key parsing, Monero mnemonic-only policy and stable error keys.
 - UX: watch home shows an estimated total portfolio value (USDT) across the chains whose prices and balances are known, skipping unknown prices instead of guessing.
 - UX: cold wallet detail gains a direct "view addresses & QR" entry for seed and multisig wallets, so receiving no longer requires backing out to the wallet list.

@@ -22,6 +22,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Key
@@ -31,6 +33,9 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +50,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +62,8 @@ import org.gapvault.cold.auth.SensitiveAction
 import org.gapvault.cold.vault.BackupType
 import org.gapvault.cold.vault.SeedRecord
 import org.gapvault.core.btc.BtcNetwork
+import org.gapvault.core.backup.bip39.Bip39
+import org.gapvault.core.backup.bip39.Bip39Wordlist
 import org.gapvault.core.btc.ScriptType
 import org.gapvault.core.chain.Chain
 import org.gapvault.core.chain.ImportedAccount
@@ -214,7 +223,8 @@ internal fun WalletScreen(vm: ColdViewModel) {
                         } else {
                             emptyList()
                         }
-                        revealedSeed = RevealedSeed(seed, words, shares)
+                        val passphrase = if (seed.hasPassphrase) vm.seedPassphrase(seed.id, grant).orEmpty() else ""
+                        revealedSeed = RevealedSeed(seed, words, shares, passphrase)
                     }
                     revealSeed = null
                 }
@@ -550,7 +560,8 @@ private fun WalletCard(wallet: WalletProfile, onDetail: () -> Unit) {
 internal data class RevealedSeed(
     val seed: SeedRecord,
     val words: List<String>,
-    val shares: List<String>
+    val shares: List<String>,
+    val passphrase: String = ""
 )
 
 @Composable
@@ -559,7 +570,8 @@ internal fun SeedBackupDialog(seed: SeedRecord, onDismiss: () -> Unit) {
         RevealedSeed(
             seed = seed,
             words = seed.wordList(),
-            shares = seed.shamirShares.map { String(it, Charsets.UTF_8) }
+            shares = seed.shamirShares.map { String(it, Charsets.UTF_8) },
+            passphrase = if (seed.hasPassphrase) seed.passphraseText() else ""
         ),
         onDismiss
     )
@@ -568,7 +580,16 @@ internal fun SeedBackupDialog(seed: SeedRecord, onDismiss: () -> Unit) {
 @Composable
 internal fun RevealedSeedDialog(revealed: RevealedSeed, onDismiss: () -> Unit) {
     var confirmed by remember(revealed.seed) { mutableStateOf(false) }
+    var quiz by remember(revealed.seed) { mutableStateOf(false) }
     val seed = revealed.seed
+    if (quiz) {
+        SeedBackupQuizDialog(
+            words = revealed.words,
+            passphrase = revealed.passphrase,
+            onDismiss = { quiz = false }
+        )
+        return
+    }
     if (!confirmed) {
         SensitiveWarningDialog(
             title = stringResource(R.string.walletsc_reveal_backup_title, seed.label),
@@ -587,14 +608,127 @@ internal fun RevealedSeedDialog(revealed: RevealedSeed, onDismiss: () -> Unit) {
         return
     }
     if (seed.backupType == BackupType.SHAMIR) {
-        ShamirBackupDialog(seed, revealed.shares, onDismiss)
+        ShamirBackupDialog(
+            seed,
+            revealed.shares,
+            revealed.passphrase,
+            onDismiss,
+            onVerify = { quiz = true }
+        )
     } else {
-        SeedWordsDialog(seed, revealed.words, onDismiss)
+        SeedWordsDialog(
+            seed,
+            revealed.words,
+            revealed.passphrase,
+            onDismiss,
+            onVerify = { quiz = true }
+        )
     }
 }
 
+/**
+ * 备份验证测验（对标 AirGap/Keystone 的 backup verification）：
+ * 随机抽取 2 个位置，从 6 个候选词中选出正确单词；全部答对即确认备份可用。
+ * 候选词取自 BIP-39 词表，干扰项不与正确词重复。
+ */
 @Composable
-private fun SeedWordsDialog(seed: SeedRecord, words: List<String>, onDismiss: () -> Unit) {
+private fun SeedBackupQuizDialog(
+    words: List<String>,
+    passphrase: String,
+    onDismiss: () -> Unit
+) {
+    val random = remember { java.security.SecureRandom() }
+    val totalRounds = 2
+    var round by remember { mutableStateOf(0) }
+    var failed by remember { mutableStateOf(false) }
+    var completed by remember { mutableStateOf(false) }
+
+    fun newRoundIndices(): List<Int> {
+        val positions = List(words.size) { it }.shuffled(random).take(totalRounds)
+        return positions
+    }
+    val positions = remember(words) { List(words.size) { it }.shuffled(random).take(totalRounds) }
+    val position = positions.getOrNull(round)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.walletsc_quiz_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when {
+                    completed -> {
+                        Text(
+                            stringResource(R.string.walletsc_quiz_done),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        if (passphrase.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.walletsc_quiz_passphrase_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    failed -> {
+                        Text(
+                            stringResource(R.string.walletsc_quiz_wrong),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        TextButton(onClick = {
+                            failed = false
+                            round = 0
+                        }) { Text(stringResource(R.string.walletsc_quiz_retry)) }
+                    }
+                    position != null -> {
+                        Text(
+                            stringResource(R.string.walletsc_quiz_question, round + 1, totalRounds, position + 1),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        val distractors = remember(position) {
+                            buildList {
+                                while (size < 5) {
+                                    val w: String = Bip39Wordlist.wordAt(random.nextInt(Bip39Wordlist.size))
+                                    val target: String = words[position]
+                                    if (w != target && w !in this) add(w)
+                                }
+                            }.shuffled(random)
+                        }
+                        val options: List<String> = remember(distractors) {
+                            (distractors + words[position]).shuffled(random)
+                        }
+                        options.forEach { option ->
+                            OutlinedButton(
+                                onClick = {
+                                    if (option == words[position]) {
+                                        if (round + 1 >= totalRounds) completed = true else round += 1
+                                    } else {
+                                        failed = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(option, fontFamily = FontFamily.Monospace) }
+                        }
+                    }
+                    else -> onDismiss()
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.walletsc_cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun SeedWordsDialog(
+    seed: SeedRecord,
+    words: List<String>,
+    passphrase: String,
+    onDismiss: () -> Unit,
+    onVerify: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.walletsc_seed_words_title, seed.label)) },
@@ -606,6 +740,14 @@ private fun SeedWordsDialog(seed: SeedRecord, words: List<String>, onDismiss: ()
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.padding(4.dp))
+                if (passphrase.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.walletsc_backup_passphrase_label, passphrase),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Spacer(Modifier.padding(4.dp))
+                }
                 // 两列布局：3 列时长单词（account/version/acoustic）会换行错位，影响抄写。
                 words.chunked(2).forEachIndexed { row, group ->
                     Row(
@@ -626,13 +768,22 @@ private fun SeedWordsDialog(seed: SeedRecord, words: List<String>, onDismiss: ()
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.walletsc_backed_up_offline)) }
+            Row {
+                TextButton(onClick = onVerify) { Text(stringResource(R.string.walletsc_quiz_open)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.walletsc_backed_up_offline)) }
+            }
         }
     )
 }
 
 @Composable
-private fun ShamirBackupDialog(seed: SeedRecord, shares: List<String>, onDismiss: () -> Unit) {
+private fun ShamirBackupDialog(
+    seed: SeedRecord,
+    shares: List<String>,
+    passphrase: String,
+    onDismiss: () -> Unit,
+    onVerify: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.walletsc_shamir_title, seed.label)) },
@@ -647,7 +798,14 @@ private fun ShamirBackupDialog(seed: SeedRecord, shares: List<String>, onDismiss
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
-                Spacer(Modifier.padding(4.dp))
+                if (passphrase.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.walletsc_backup_passphrase_label, passphrase),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Spacer(Modifier.padding(4.dp))
+                }
                 shares.forEachIndexed { index, share ->
                     GvCard(
                         Modifier.padding(vertical = 4.dp),
@@ -672,7 +830,10 @@ private fun ShamirBackupDialog(seed: SeedRecord, shares: List<String>, onDismiss
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.walletsc_backed_up_offline)) }
+            Row {
+                TextButton(onClick = onVerify) { Text(stringResource(R.string.walletsc_quiz_open)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.walletsc_backed_up_offline)) }
+            }
         }
     )
 }
@@ -689,6 +850,10 @@ private fun SeedCreationDialog(
     var wordCount by remember { mutableStateOf(24) }
     var thresholdText by remember { mutableStateOf("2") }
     var totalText by remember { mutableStateOf("3") }
+    var passphrase by remember { mutableStateOf("") }
+    var passphraseVisible by remember { mutableStateOf(false) }
+    var diceRolls by remember { mutableStateOf("") }
+    var showDice by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     val totalValue = totalText.toIntOrNull()
@@ -780,6 +945,52 @@ private fun SeedCreationDialog(
                         )
                     }
                 }
+                OutlinedTextField(
+                    value = passphrase,
+                    onValueChange = { passphrase = it },
+                    label = { Text(stringResource(R.string.walletsc_passphrase_label)) },
+                    supportingText = { Text(stringResource(R.string.walletsc_passphrase_hint)) },
+                    visualTransformation = if (passphraseVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { passphraseVisible = !passphraseVisible }) {
+                            Icon(
+                                if (passphraseVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                contentDescription = stringResource(R.string.walletsc_toggle_visibility)
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(onClick = { showDice = !showDice }) {
+                    Text(
+                        (if (showDice) "▾ " else "▸ ") +
+                            stringResource(R.string.walletsc_dice_toggle)
+                    )
+                }
+                if (showDice) {
+                    val needRolls = if ((if (backupType == BackupType.SHAMIR) 24 else wordCount) == 12) 50 else 99
+                    Text(
+                        stringResource(R.string.walletsc_dice_hint, needRolls),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = diceRolls,
+                        onValueChange = { diceRolls = it.filter { c -> c in '1'..'6' } },
+                        label = { Text(stringResource(R.string.walletsc_dice_label)) },
+                        supportingText = {
+                            Text(stringResource(R.string.walletsc_dice_count, diceRolls.length, needRolls))
+                        },
+                        isError = diceRolls.length < needRolls,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
@@ -787,17 +998,34 @@ private fun SeedCreationDialog(
             TextButton(
                 enabled = valid,
                 onClick = {
-                    vm.generateSeed(
-                        label,
-                        if (backupType == BackupType.SHAMIR) 24 else wordCount,
-                        backupType,
-                        thresholdValue ?: 2,
-                        totalValue ?: 3
-                    ) { record ->
-                        if (record != null) {
-                            onCreated(record)
-                        } else {
-                            error = vm.message ?: ctx.getString(R.string.walletsc_generate_failed)
+                    val diceEntropy = if (showDice && diceRolls.isNotBlank()) {
+                        runCatching {
+                            Bip39.diceEntropy(
+                                if (backupType == BackupType.SHAMIR) 24 else wordCount,
+                                diceRolls,
+                                java.security.SecureRandom()
+                            )
+                        }.getOrNull()
+                    } else {
+                        null
+                    }
+                    if (showDice && diceRolls.isNotBlank() && diceEntropy == null) {
+                        error = ctx.getString(R.string.walletsc_dice_invalid)
+                    } else {
+                        vm.generateSeed(
+                            label,
+                            if (backupType == BackupType.SHAMIR) 24 else wordCount,
+                            backupType,
+                            thresholdValue ?: 2,
+                            totalValue ?: 3,
+                            passphrase.toCharArray(),
+                            diceEntropy
+                        ) { record ->
+                            if (record != null) {
+                                onCreated(record)
+                            } else {
+                                error = vm.message ?: ctx.getString(R.string.walletsc_generate_failed)
+                            }
                         }
                     }
                 }
@@ -817,6 +1045,10 @@ private fun ImportSeedDialog(
     var label by remember { mutableStateOf("") }
     var text by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(BackupType.NORMAL) }
+    var bip39Passphrase by remember { mutableStateOf("") }
+    var bip39Visible by remember { mutableStateOf(false) }
+    var shamirPassphrase by remember { mutableStateOf("") }
+    var shamirVisible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -857,6 +1089,50 @@ private fun ImportSeedDialog(
                     appendOnScan = mode == BackupType.SHAMIR,
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = bip39Passphrase,
+                    onValueChange = { bip39Passphrase = it },
+                    label = { Text(stringResource(R.string.walletsc_passphrase_label)) },
+                    supportingText = { Text(stringResource(R.string.walletsc_passphrase_hint)) },
+                    visualTransformation = if (bip39Visible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { bip39Visible = !bip39Visible }) {
+                            Icon(
+                                if (bip39Visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                contentDescription = stringResource(R.string.walletsc_toggle_visibility)
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (mode == BackupType.SHAMIR) {
+                    OutlinedTextField(
+                        value = shamirPassphrase,
+                        onValueChange = { shamirPassphrase = it },
+                        label = { Text(stringResource(R.string.walletsc_slip39_passphrase_label)) },
+                        supportingText = { Text(stringResource(R.string.walletsc_slip39_passphrase_hint)) },
+                        visualTransformation = if (shamirVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { shamirVisible = !shamirVisible }) {
+                                Icon(
+                                    if (shamirVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                    contentDescription = stringResource(R.string.walletsc_toggle_visibility)
+                                )
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -874,9 +1150,15 @@ private fun ImportSeedDialog(
                         }
                     }
                     if (mode == BackupType.SHAMIR) {
-                        vm.importShamirSeed(label, text, callback)
+                        vm.importShamirSeed(
+                            label,
+                            text,
+                            shamirPassphrase.toCharArray(),
+                            bip39Passphrase.toCharArray(),
+                            callback
+                        )
                     } else {
-                        vm.importSeed(label, text, callback)
+                        vm.importSeed(label, text, bip39Passphrase.toCharArray(), callback)
                     }
                 }
             ) {

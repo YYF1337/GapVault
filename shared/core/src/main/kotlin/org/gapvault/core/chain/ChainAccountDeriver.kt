@@ -17,14 +17,19 @@ object ChainAccountDeriver {
      *
      * 将默认路径的最后一段替换为 [addressIndex]；hardened 标志保持原样。
      */
-    fun deriveAtIndex(words: List<String>, chain: Chain, addressIndex: Int): ChainAccount {
+    fun deriveAtIndex(
+        words: List<String>,
+        chain: Chain,
+        addressIndex: Int,
+        passphrase: String = ""
+    ): ChainAccount {
         require(chain.derivable) { "${chain.displayName} 暂不支持助记词派生" }
         require(addressIndex in 0..100_000) { "地址索引非法" }
         val path = chain.defaultPath ?: error("缺少派生路径")
         val indexedPath = replaceLastSegment(path, addressIndex)
         return when (chain.family) {
             ChainFamily.SECP256K1 -> {
-                val node = Bip32.fromMnemonicPath(words, "", indexedPath)
+                val node = Bip32.fromMnemonicPath(words, passphrase, indexedPath)
                 try {
                     val secret = node.privateKey()
                     try {
@@ -37,7 +42,7 @@ object ChainAccountDeriver {
                 }
             }
             ChainFamily.ED25519 -> {
-                val master = Slip10Node.fromMnemonic(words)
+                val master = Slip10Node.fromMnemonic(words, passphrase)
                 try {
                     val node = master.derivePath(indexedPath)
                     try {
@@ -59,14 +64,15 @@ object ChainAccountDeriver {
     }
 
     /** 按链默认路径派生私钥字节；Ed25519 链返回 32 字节种子，调用方负责清零。 */
-    fun derivePrivateKey(words: List<String>, chain: Chain): ByteArray =
-        derivePrivateKeyAtIndex(words, chain, 0)
+    fun derivePrivateKey(words: List<String>, chain: Chain, passphrase: String = ""): ByteArray =
+        derivePrivateKeyAtIndex(words, chain, 0, passphrase)
 
     /** 按链默认路径的指定地址索引派生私钥；与 [deriveAtIndex] 的地址一一对应。 */
     fun derivePrivateKeyAtIndex(
         words: List<String>,
         chain: Chain,
-        addressIndex: Int
+        addressIndex: Int,
+        passphrase: String = ""
     ): ByteArray {
         require(chain.derivable) { "${chain.displayName} 暂不支持助记词派生" }
         require(addressIndex in 0..100_000) { "地址索引非法" }
@@ -74,7 +80,7 @@ object ChainAccountDeriver {
         val path = replaceLastSegment(defaultPath, addressIndex)
         return when (chain.family) {
             ChainFamily.SECP256K1 -> {
-                val node = Bip32.fromMnemonicPath(words, "", path)
+                val node = Bip32.fromMnemonicPath(words, passphrase, path)
                 try {
                     node.privateKey()
                 } finally {
@@ -82,7 +88,7 @@ object ChainAccountDeriver {
                 }
             }
             ChainFamily.ED25519 -> {
-                val master = Slip10Node.fromMnemonic(words)
+                val master = Slip10Node.fromMnemonic(words, passphrase)
                 try {
                     master.derivePath(path).use { it.privateKey() }
                 } finally {
@@ -103,9 +109,10 @@ object ChainAccountDeriver {
     /** 一次计算 BIP39 种子，避免为每条链重复执行 PBKDF2。 */
     fun deriveAll(
         words: List<String>,
-        chains: List<Chain> = Chain.derivableChains
+        chains: List<Chain> = Chain.derivableChains,
+        passphrase: String = ""
     ): List<ChainAccount> {
-        val seed = Bip32.seedFromMnemonic(words)
+        val seed = Bip32.seedFromMnemonic(words, passphrase)
         try {
             return deriveAllFromSeed(seed, chains)
         } finally {

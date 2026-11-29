@@ -141,4 +141,22 @@
     <string name="pkey_err_array_len">Key array is too long.</string>
     <string name="pkey_err_array_elem">Key array contains an invalid element.</string>
     <string name="pkey_err_ed_seed_size">Ed25519 seed must be 32 bytes.</string>
+    <string name="walletsc_passphrase_label">BIP-39 passphrase (optional)</string>
+    <string name="walletsc_passphrase_hint">The 25th word. Required to recover this wallet in official tools; losing it means losing the wallet.</string>
+    <string name="walletsc_toggle_visibility">Show or hide</string>
+    <string name="walletsc_slip39_passphrase_label">SLIP-39 recovery passphrase (optional)</string>
+    <string name="walletsc_slip39_passphrase_hint">Only needed if the shares were created by another tool with a passphrase.</string>
+    <string name="walletsc_backup_passphrase_label">Passphrase (25th word): %1$s</string>
+    <string name="walletsc_quiz_open">Verify backup</string>
+    <string name="walletsc_quiz_title">Verify your backup</string>
+    <string name="walletsc_quiz_question">Round %1$d of %2$d — what is word No.%3$d?</string>
+    <string name="walletsc_quiz_done">Backup verified. You wrote the words down correctly.</string>
+    <string name="walletsc_quiz_wrong">Wrong word. Start over.</string>
+    <string name="walletsc_quiz_retry">Try again</string>
+    <string name="walletsc_quiz_passphrase_note">Remember: the passphrase (25th word) must be backed up separately — it cannot be verified here.</string>
+    <string name="walletsc_dice_toggle">Custom entropy (dice rolls)</string>
+    <string name="walletsc_dice_hint">Roll a die and enter the results (1–6). Your rolls are mixed with secure randomness, so bias cannot weaken the key.</string>
+    <string name="walletsc_dice_label">Dice rolls</string>
+    <string name="walletsc_dice_count">%1$d / %2$d rolls entered</string>
+    <string name="walletsc_dice_invalid">Dice rolls are invalid — check the count.</string>
 </resources>

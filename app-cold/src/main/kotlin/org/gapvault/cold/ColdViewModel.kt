@@ -265,12 +265,14 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
         backupType: BackupType,
         shamirThreshold: Int,
         shamirTotal: Int,
+        passphrase: CharArray = CharArray(0),
+        entropyOverride: ByteArray? = null,
         onResult: (SeedRecord?) -> Unit
     ) {
         viewModelScope.launch {
             val record = runCatching {
                 withContext(Dispatchers.Default) {
-                    session.createSeed(label, wordCount, backupType, shamirThreshold, shamirTotal)
+                    session.createSeed(label, wordCount, backupType, shamirThreshold, shamirTotal, passphrase, entropyOverride)
                 }
             }.onFailure { message = it.message ?: getApplication<Application>().getString(R.string.core_seed_generate_failed) }.getOrNull()
             refresh()
@@ -278,20 +280,26 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun importSeed(label: String, text: String, onResult: (SeedRecord?) -> Unit) {
+    fun importSeed(label: String, text: String, passphrase: CharArray = CharArray(0), onResult: (SeedRecord?) -> Unit) {
         viewModelScope.launch {
             val record = runCatching {
-                withContext(Dispatchers.Default) { session.importSeed(label, text) }
+                withContext(Dispatchers.Default) { session.importSeed(label, text, passphrase) }
             }.onFailure { message = it.message ?: getApplication<Application>().getString(R.string.core_seed_import_failed) }.getOrNull()
             refresh()
             onResult(record)
         }
     }
 
-    fun importShamirSeed(label: String, text: String, onResult: (SeedRecord?) -> Unit) {
+    fun importShamirSeed(
+        label: String,
+        text: String,
+        passphrase: CharArray = CharArray(0),
+        bip39Passphrase: CharArray = CharArray(0),
+        onResult: (SeedRecord?) -> Unit
+    ) {
         viewModelScope.launch {
             val record = runCatching {
-                withContext(Dispatchers.Default) { session.importShamirSeed(label, text) }
+                withContext(Dispatchers.Default) { session.importShamirSeed(label, text, passphrase, bip39Passphrase) }
             }.onFailure { message = it.message ?: getApplication<Application>().getString(R.string.core_seed_shamir_import_failed) }.getOrNull()
             refresh()
             onResult(record)
@@ -578,6 +586,11 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
         }.getOrNull()
 
     /** SLIP-39 分片内容；仅在双因素授权后调用。 */
+    fun seedPassphrase(id: String, grant: AuthGrant): String? =
+        runCatching { session.seedPassphrase(id, grant) }.onFailure {
+            message = it.message
+        }.getOrDefault("")
+
     fun shamirBackupShares(id: String, grant: AuthGrant): List<String>? =
         runCatching { session.shamirBackupShares(id, grant) }.onFailure {
             message = it.message ?: getApplication<Application>().getString(R.string.core_seed_export_failed)

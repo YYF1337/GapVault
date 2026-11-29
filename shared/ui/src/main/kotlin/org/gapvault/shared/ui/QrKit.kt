@@ -534,11 +534,11 @@ fun QrDataDialog(
                     )
                 }
                 if (allowCopy) {
-                    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                    val context = androidx.compose.ui.platform.LocalContext.current
                     var copied by remember(data) { mutableStateOf(false) }
                     TextButton(
                         onClick = {
-                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(data))
+                            GvClipboard.copy(context, data)
                             copied = true
                         },
                         modifier = Modifier.fillMaxWidth()

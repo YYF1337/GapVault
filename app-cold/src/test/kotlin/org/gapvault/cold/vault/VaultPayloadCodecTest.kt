@@ -5,6 +5,8 @@ import org.gapvault.core.btc.BtcNetwork
 import org.gapvault.core.vault.BtcSingleSigProfile
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class VaultPayloadCodecTest {
 
@@ -88,3 +90,40 @@ class VaultPayloadCodecTest {
         assertEquals(profile, payload.singleSigProfiles.single())
     }
 }
+
+    @Test
+    fun seedPassphraseRoundTrip() {
+        val seed = SeedRecord(
+            id = "seed-1",
+            label = "Main",
+            words = "legal winner thank year wave sausage worth useful legal winner thank yellow".toByteArray(),
+            note = "n",
+            createdAt = 7L,
+            passphrase = "TREZOR".toByteArray()
+        )
+        val bytes = VaultPayloadCodec.encode(
+            seeds = listOf(seed),
+            wallets = emptyList(),
+            records = emptyList(),
+            authPolicy = AuthPolicy(),
+            addressLabels = emptyMap()
+        )
+        val decoded = VaultPayloadCodec.decode(bytes).seeds.single()
+        assertEquals("TREZOR", decoded.passphraseText())
+        assertTrue(decoded.hasPassphrase)
+        // 未设置 passphrase 时解码为空
+        val plain = VaultPayloadCodec.decode(VaultPayloadCodec.encode(
+            seeds = listOf(SeedRecord(
+                id = "seed-2",
+                label = "Plain",
+                words = "legal winner thank year wave sausage worth useful legal winner thank yellow".toByteArray(),
+                createdAt = 7L
+            )),
+            wallets = emptyList(),
+            records = emptyList(),
+            authPolicy = AuthPolicy(),
+            addressLabels = emptyMap()
+        )).seeds.single()
+        assertEquals("", plain.passphraseText())
+        assertFalse(plain.hasPassphrase)
+    }

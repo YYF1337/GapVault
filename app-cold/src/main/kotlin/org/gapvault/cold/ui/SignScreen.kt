@@ -40,10 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
@@ -610,7 +608,7 @@ private fun UnknownTransactionCard(
 ) {
     var checked by remember(request) { mutableStateOf(false) }
     var expanded by remember(request) { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val data = request.rawData ?: request.raw
 
     GvCard {
@@ -680,7 +678,7 @@ private fun UnknownTransactionCard(
             TextButton(onClick = { expanded = !expanded }) {
                 Text(stringResource(if (expanded) R.string.signsc_collapse_data else R.string.signsc_expand_data))
             }
-            TextButton(onClick = { clipboard.setText(AnnotatedString(data)) }) {
+            TextButton(onClick = { GvClipboard.copy(context, data) }) {
                 Text(stringResource(R.string.signsc_copy_data))
             }
         }
