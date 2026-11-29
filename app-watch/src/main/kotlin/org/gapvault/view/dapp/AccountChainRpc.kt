@@ -2,7 +2,6 @@ package org.gapvault.view.dapp
 
 import org.gapvault.core.chain.Chain
 import org.gapvault.view.R
-import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigInteger
 import java.net.URLEncoder
@@ -70,27 +69,30 @@ object NearRpc {
     }
 }
 
-/** Sui JSON-RPC `suix_getBalance`；余额单位为 MIST（9 位精度）。 */
+/** Sui GraphQL 余额查询；公共全节点已弃用 JSON-RPC，余额单位为 MIST（9 位精度）。 */
 object SuiRpc {
-
-    private val nextId = AtomicLong(1)
 
     private const val SUI_COIN_TYPE = "0x2::sui::SUI"
 
+    private val ADDRESS = Regex("^0x[0-9a-fA-F]{1,64}$")
+
     fun balance(endpoint: String, owner: String): BigInteger {
-        val params = JSONArray().put(owner).put(SUI_COIN_TYPE)
-        val body = JSONObject()
-            .put("jsonrpc", "2.0")
-            .put("id", nextId.getAndIncrement())
-            .put("method", "suix_getBalance")
-            .put("params", params)
-        val response = RpcHttp.post(endpoint, body)
-        response.optJSONObject("error")?.let {
-            error(it.optString("message").ifBlank { rpcString(R.string.wvm_chain_node_error) })
+        // 地址仅允许 0x + 十六进制，直接拼入 GraphQL 查询串前先校验，避免注入。
+        if (!ADDRESS.matches(owner)) error(rpcString(R.string.wvm_chain_node_error))
+        val query = "query { address(address: \"$owner\") { " +
+            "balance(coinType: \"$SUI_COIN_TYPE\") { totalBalance } } }"
+        val response = RpcHttp.post(endpoint, JSONObject().put("query", query))
+        response.optJSONArray("errors")?.let { errors ->
+            error(
+                errors.optJSONObject(0)?.optString("message").orEmpty()
+                    .ifBlank { rpcString(R.string.wvm_chain_node_error) }
+            )
         }
-        return AccountChainRpcSupport.parseAmount(
-            response.optJSONObject("result")?.optString("totalBalance")
-        )
+        val data = response.optJSONObject("data")
+            ?: error(rpcString(R.string.wvm_chain_node_error))
+        val balance = data.optJSONObject("address")?.optJSONObject("balance")
+            ?: return BigInteger.ZERO
+        return AccountChainRpcSupport.parseAmount(balance.optString("totalBalance"))
     }
 }
 

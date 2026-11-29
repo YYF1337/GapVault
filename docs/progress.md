@@ -133,7 +133,7 @@ WALLETCONNECT_PROJECT_ID=你的项目ID ./gradlew :app-watch:assembleDebug
 | XRP RPC | `https://xrpl.ws` | XRP 账户、手续费与提交 |
 | TON API | `https://toncenter.com/api/v2` | TON 钱包状态与 BOC 广播 |
 | NEAR RPC | `https://rpc.mainnet.near.org` | NEAR 余额（view_account） |
-| Sui RPC | `https://fullnode.mainnet.sui.io:443` | Sui 余额（suix_getBalance） |
+| Sui GraphQL | `https://graphql.mainnet.sui.io/graphql` | Sui 余额（公共全节点已弃用 JSON-RPC） |
 | Aptos REST | `https://fullnode.mainnet.aptoslabs.com/v1` | Aptos 余额（CoinStore 资源） |
 
 节点地址仅允许 `https://`，可在设置页修改并持久化。

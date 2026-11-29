@@ -7,7 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- Watch app: on-chain NEAR / Sui / Aptos native balance display (read-only), with USDT conversion; unfunded accounts show zero instead of an error.
+- Watch app: on-chain NEAR / Sui / Aptos native balance display (read-only), with USDT conversion; unfunded accounts show zero instead of an error. Sui uses the GraphQL endpoint because public fullnodes deprecated JSON-RPC.
 - Repository: issue and pull request templates, Dependabot for Gradle and GitHub Actions, code of conduct.
 
 ### Changed
