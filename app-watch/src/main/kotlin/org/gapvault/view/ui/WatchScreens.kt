@@ -129,6 +129,30 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             ChainSelector(vm)
+            if (vm.allChainAccounts.isNotEmpty() || vm.selectedWallet != null) {
+                vm.totalUsdtValue()?.let { total ->
+                    GvCard(
+                        padding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 16.dp, vertical = 12.dp
+                        )
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(R.string.watch_total_value),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusTag("USDT")
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            stringResource(R.string.watch_total_estimate, total),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                }
+            }
             if (vm.selectedChain == Chain.BTC) {
                 if (wallet == null) {
                     EmptyHint(stringResource(R.string.watch_empty_btc_wallet))

@@ -213,6 +213,8 @@
     <string name="watch_readonly_banner">%1$s is currently display-only for addresses; offline signing is not supported yet.</string>
     <string name="watch_zec_transparent_only">Zcash: t1 addresses are fully supported. Shielded (z) addresses cannot be observed or signed offline; unified (u) addresses can only be paid through their transparent receiver.</string>
     <string name="watch_chain_address_only">address only</string>
+    <string name="watch_total_value">Total value (estimate)</string>
+    <string name="watch_total_estimate">≈ %1$s USDT</string>
     <string name="watch_section_connect">Connections</string>
     <string name="watch_chain_address_only_hint">%1$s is stored as a watch address only: balance and transactions are not available yet.</string>
     <string name="watch_monero_watch_title">Monero balance (view-only)</string>

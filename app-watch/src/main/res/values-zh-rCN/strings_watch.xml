@@ -223,6 +223,8 @@
     <string name="watch_monero_info_body">冷端导出 view key 后，本机可以读取全部收支记录，但无法动用资金——花费始终需要冷端的 spend key。\n\n查询会发送到设置中配置的轻钱包服务，该服务因此可见你的完整交易历史；需要完整隐私请自建 monero-lws。\n\n观察钱包无法计算 key image，已花输出只能估算，因此余额是“仍可花费”的上界。</string>
     <string name="watch_monero_info_close">知道了</string>
     <string name="watch_chain_address_only">仅地址</string>
+    <string name="watch_total_value">总资产（估算）</string>
+    <string name="watch_total_estimate">≈ %1$s USDT</string>
     <string name="watch_section_connect">连接</string>
     <string name="watch_chain_address_only_hint">%1$s 目前仅保存观察地址，余额与交易查询尚未接入。</string>
     <string name="watch_monero_watch_hint">在冷端钱包详情导出 view key 后粘贴到这里。spend key 永不离开冷端设备，本端只能观察。</string>
