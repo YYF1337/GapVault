@@ -70,7 +70,7 @@ data class TxIntent(
 | Litecoin | 是 | hex/WIF | 是 | P2PKH/P2WPKH | 是 | Esplora 查询与广播 |
 | Dogecoin | 是 | hex/WIF | 是 | P2PKH | 是 | BlockCypher 查询与广播 |
 | Bitcoin Cash | 是 | hex/WIF | 是 | P2PKH + forkid | 是 | Blockchair 查询与广播 |
-| Zcash | 是 | hex/WIF | 是 | 透明 t1 | 是 | v5 + ZIP-244，仅透明交易 |
+| Zcash | 是 | hex/WIF | 是 | 透明 t1 | 是 | v5 + ZIP-244，仅透明交易；t3/z/u 拒绝并提示 |
 | EVM | 是 | hex/WIF | 是 | 原生、ERC-20/721/1155 | 是 | EIP-155/1559 |
 | TRON | 是 | hex/WIF | 是 | TRX、TRC-20 | 是 | 必须校验 `txID` |
 | Cosmos | 是 | hex/WIF | 是 | `MsgSend`（uatom） | 是 | SIGN_MODE_DIRECT，签名前严格解码 |

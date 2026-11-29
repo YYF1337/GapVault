@@ -19,7 +19,7 @@
 | Litecoin | 是 | hex / WIF | 是 | 是 | P2PKH/P2WPKH | 是 | 可用 |
 | Dogecoin | 是 | hex / WIF | 是 | 是 | P2PKH | 是 | 可用 |
 | Bitcoin Cash | 是 | hex / WIF | 是 | 是 | P2PKH | 是 | 可用 |
-| Zcash | 是 | hex / WIF | 是 | 是 | 透明 t1 | 是 | 可用（v5/ZIP-244） |
+| Zcash | 是 | hex / WIF | 是 | 是 | 透明 t1 | 是 | 可用（v5/ZIP-244）；t3、z、u 地址明确拒绝 |
 | EVM | 是 | hex / WIF | 是 | 是 | 原生、ERC-20/721/1155 | 是 | 可用 |
 | TRON | 是 | hex / WIF | 是 | TRX、TRC-20 | TRX、TRC-20 | 是 | 可用 |
 | Cosmos | 是 | hex / WIF | 是 | uatom | uatom | 是 | 可用（MsgSend） |
@@ -33,7 +33,7 @@
 | CKB | 是 | hex / WIF | 是 | 否 | 否 | 否 | bech32m 地址与只读 |
 | Cardano | 否 | 32/64 字节种子 | 是 | 否 | 否 | 否 | 企业地址；非 CIP-1852 |
 | Substrate | 否 | 32/64 字节种子 | 是 | 否 | 否 | 否 | Ed25519 SS58（前缀 42） |
-| Monero | 否 | 官方 25 词（其他格式拒绝） | 是 | 否 | 否 | 否 | 地址严格校验；view key 可导出（二次认证） |
+| Monero | 否 | 官方 25 词（其他格式拒绝） | 是 | 否 | 否 | 否 | 地址严格校验；view key 导出；子地址派生 |
 | Waves/Keeper | 否 | 否 | 否 | 否 | 否 | 否 | 仅扫码展示 |
 
 说明：
