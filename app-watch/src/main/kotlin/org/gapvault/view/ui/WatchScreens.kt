@@ -1668,6 +1668,9 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
             chain == Chain.ZEC
         ) {
             ChainBalanceCard(vm, chain)
+            if (chain == Chain.ZEC) {
+                GvBanner(stringResource(R.string.watch_zec_transparent_only))
+            }
             if (chain == Chain.EVM || chain == Chain.TRON) {
                 ChainSendCard(vm, chain) { addingToken = true }
             } else {

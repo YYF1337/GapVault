@@ -209,6 +209,7 @@
     <string name="watch_delete_token">删除代币</string>
     <string name="watch_no_tokens">尚未添加代币。添加后可在发送页选择 ERC-20 / TRC-20。</string>
     <string name="watch_readonly_banner">%1$s 当前为只读地址展示，离线签名尚未接入。</string>
+    <string name="watch_zec_transparent_only">Zcash 仅支持透明地址 t1。屏蔽地址（z / u 开头）无法在本钱包内离线核对与签名。</string>
     <string name="watch_records_subtitle">本地保存的签名与广播结果</string>
     <string name="watch_cold_sign_request">冷端签名请求</string>
     <string name="watch_scan_cold_signature">扫描冷端签名结果</string>

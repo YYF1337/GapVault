@@ -514,7 +514,16 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
         val address = WatchAddressParser.normalize(chain, raw)
         if (address == null) {
-            message = str(R.string.wvm_address_invalid, chain.displayName)
+            message = when (WatchAddressParser.rejectionOf(chain, raw)) {
+                WatchAddressParser.Rejection.ZEC_SHIELDED ->
+                    str(R.string.wvm_zec_shielded_unsupported)
+                WatchAddressParser.Rejection.ZEC_UNIFIED ->
+                    str(R.string.wvm_zec_unified_unsupported)
+                WatchAddressParser.Rejection.ZEC_P2SH ->
+                    str(R.string.wvm_zec_p2sh_unsupported)
+                WatchAddressParser.Rejection.GENERIC ->
+                    str(R.string.wvm_address_invalid, chain.displayName)
+            }
             onResult(false)
             return
         }

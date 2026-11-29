@@ -49,6 +49,9 @@
     <string name="wvm_account_not_found_chain">未找到 %1$s 账户，请从冷端重新导出</string>
     <string name="wvm_query_failed_chain">%1$s 查询失败：%2$s</string>
     <string name="wvm_chain_node_error">节点返回了无法识别的响应</string>
+    <string name="wvm_zec_shielded_unsupported">不支持 Zcash 屏蔽地址（z 开头），请使用透明 t1 地址。</string>
+    <string name="wvm_zec_unified_unsupported">不支持 Zcash 统一地址（u1 开头），请使用透明 t1 地址。</string>
+    <string name="wvm_zec_p2sh_unsupported">不支持 Zcash 透明 P2SH 地址（t3 开头），请使用 t1 地址。</string>
     <string name="wvm_ton_missing_pubkey">TON 账户缺少公钥</string>
     <string name="wvm_no_evm_account">未找到 EVM 账户</string>
     <string name="wvm_invalid_evm_address">收款地址格式不正确</string>

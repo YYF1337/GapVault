@@ -8,13 +8,27 @@ import org.gapvault.core.chain.Chain
 import org.gapvault.core.monero.MoneroAddress
 import org.gapvault.core.monero.MoneroNetwork
 import org.gapvault.core.ton.TonAddress
+import org.gapvault.core.utxo.ZcashAddress
+import org.gapvault.core.utxo.ZcashAddressKind
 
 /** 手动添加观察地址时的链地址格式校验。 */
 internal object WatchAddressParser {
 
+    /** 地址被拒绝的具体原因；用于把格式错误翻译成可理解的提示。 */
+    enum class Rejection { ZEC_SHIELDED, ZEC_UNIFIED, ZEC_P2SH, GENERIC }
+
     private val BASE58 = Regex("^[1-9A-HJ-NP-Za-km-z]+$")
 
-    /** 返回规范化地址；格式不符返回 null。 */
+    /** 地址校验失败时的人类可读原因；仅对 Zcash 细分类型。 */
+    fun rejectionOf(chain: Chain, raw: String): Rejection {
+        if (chain != Chain.ZEC) return Rejection.GENERIC
+        return when (ZcashAddress.classify(raw)) {
+            ZcashAddressKind.SHIELDED_SAPLING -> Rejection.ZEC_SHIELDED
+            ZcashAddressKind.UNIFIED -> Rejection.ZEC_UNIFIED
+            ZcashAddressKind.TRANSPARENT_P2SH -> Rejection.ZEC_P2SH
+            else -> Rejection.GENERIC
+        }
+    }    /** 返回规范化地址；格式不符返回 null。 */
     fun normalize(chain: Chain, raw: String): String? {
         val text = raw.trim()
         if (text.isEmpty() || text.any { it.isWhitespace() }) return null
@@ -67,12 +81,8 @@ internal object WatchAddressParser {
                     text
                 }
                 Chain.ZEC -> {
-                    val payload = Base58.decodeCheck(text)
-                    require(
-                        payload.size == 22 &&
-                            payload[0] == 0x1C.toByte() &&
-                            (payload[1] == 0xB8.toByte() || payload[1] == 0xBD.toByte())
-                    )
+                    // 只接受透明 P2PKH（t1）；t3、zs1、u1 在下方拒绝分类中给出明确原因。
+                    require(ZcashAddress.isSpendableTransparent(text))
                     text
                 }
                 Chain.FILECOIN -> {

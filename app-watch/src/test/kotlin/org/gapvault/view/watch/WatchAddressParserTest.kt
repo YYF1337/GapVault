@@ -36,6 +36,42 @@ class WatchAddressParserTest {
     }
 
     @Test
+    fun `Zcash 只放行透明 t1 并给出拒绝原因`() {
+        val t1 = Base58.encodeCheck(byteArrayOf(0x1C, 0xB8.toByte()) + ByteArray(20) { 8 })
+        assertEquals(t1, WatchAddressParser.normalize(Chain.ZEC, t1))
+        assertEquals(
+            WatchAddressParser.Rejection.GENERIC,
+            WatchAddressParser.rejectionOf(Chain.ZEC, t1)
+        )
+
+        val t3 = Base58.encodeCheck(byteArrayOf(0x1C, 0xBD.toByte()) + ByteArray(20) { 9 })
+        assertNull(WatchAddressParser.normalize(Chain.ZEC, t3))
+        assertEquals(
+            WatchAddressParser.Rejection.ZEC_P2SH,
+            WatchAddressParser.rejectionOf(Chain.ZEC, t3)
+        )
+
+        assertNull(WatchAddressParser.normalize(Chain.ZEC, "zs1qqqqqqqqqqqq"))
+        assertEquals(
+            WatchAddressParser.Rejection.ZEC_SHIELDED,
+            WatchAddressParser.rejectionOf(Chain.ZEC, "zs1qqqqqqqqqqqq")
+        )
+        assertNull(WatchAddressParser.normalize(Chain.ZEC, "u1qqqqqqqqqqqq"))
+        assertEquals(
+            WatchAddressParser.Rejection.ZEC_UNIFIED,
+            WatchAddressParser.rejectionOf(Chain.ZEC, "u1qqqqqqqqqqqq")
+        )
+    }
+
+    @Test
+    fun `门罗地址校验区分网络与校验和`() {
+        val monero = "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A"
+        assertEquals(monero, WatchAddressParser.normalize(Chain.XMR, monero))
+        assertNull(WatchAddressParser.normalize(Chain.XMR, monero.dropLast(1)))
+        assertNull(WatchAddressParser.normalize(Chain.XMR, monero.replaceRange(5, 6, "0")))
+    }
+
+    @Test
     fun `Bech32 链地址校验`() {
         val cosmos = Bech32.encode("cosmos", ByteArray(20) { 5 })
         assertEquals(cosmos, WatchAddressParser.normalize(Chain.COSMOS, cosmos))
