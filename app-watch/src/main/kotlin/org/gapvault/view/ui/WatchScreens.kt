@@ -1,0 +1,2616 @@
+package org.gapvault.view.ui
+
+import org.gapvault.shared.ui.*
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.gapvault.core.btc.BtcNetwork
+import org.gapvault.core.btc.ScriptType
+import org.gapvault.core.chain.Chain
+import org.gapvault.core.chain.ChainAccount
+import org.gapvault.core.ur.TextUrDecoder
+import org.gapvault.core.vault.BtcDerivation
+import org.gapvault.core.watch.ExportedWallet
+import org.gapvault.core.watch.ExportBundle
+import org.gapvault.core.watch.WatchExport
+import org.gapvault.core.network.NetworkCatalog
+import org.gapvault.view.R
+import org.gapvault.view.WatchViewModel
+import org.gapvault.view.dapp.CosmosRpc
+import org.gapvault.view.dapp.EvmRpc
+import org.gapvault.view.dapp.SolanaRpc
+import org.gapvault.view.dapp.TonRpc
+import org.gapvault.view.dapp.TronRpc
+import org.gapvault.view.dapp.UtxoRpc
+import org.gapvault.view.dapp.XrpRpc
+import org.gapvault.view.watch.WatchToken
+import org.gapvault.view.watch.WatchTx
+import org.gapvault.view.watch.WatchWalletConfig
+import java.util.concurrent.atomic.AtomicBoolean
+
+@Composable
+internal fun WatchHome(vm: WatchViewModel) {
+    val wallet = vm.selectedWallet
+    var importing by remember { mutableStateOf(false) }
+    var addingAddress by remember { mutableStateOf(false) }
+    var creating by remember { mutableStateOf(false) }
+    var imported by remember { mutableStateOf<ExportBundle?>(null) }
+
+    if (wallet == null && vm.allChainAccounts.isEmpty()) {
+        Onboarding(
+            vm = vm,
+            onImport = { importing = true },
+            onManualAdd = { addingAddress = true },
+            onCreateMultisig = { creating = true }
+        )
+    } else {
+        val addressOnly = wallet?.isAddressOnly == true
+        var tab by remember(wallet?.id, addressOnly) { mutableIntStateOf(0) }
+
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            ChainSelector(vm)
+            if (vm.selectedChain == Chain.BTC) {
+                if (wallet == null) {
+                    EmptyHint(stringResource(R.string.watch_empty_btc_wallet))
+                } else {
+                    if (vm.wallets.size > 1) {
+                        WalletSelector(vm)
+                    }
+                    WalletHero(vm, wallet)
+                    GvSegmented(
+                        options = listOf(
+                            stringResource(R.string.watch_tab_overview),
+                            stringResource(R.string.watch_tab_receive),
+                            stringResource(R.string.watch_tab_send),
+                            stringResource(R.string.watch_tab_activity)
+                        ),
+                        selected = tab,
+                        onSelect = { tab = it }
+                    )
+                    when (tab) {
+                        0 -> OverviewTab(vm)
+                        1 -> ReceiveTab(vm)
+                        2 -> SendTab(vm)
+                        else -> ActivityTab(vm)
+                    }
+                }
+            } else {
+                ChainAccountPanel(vm)
+            }
+        }
+    }
+
+    if (importing) {
+        ImportWalletDialog(
+            onDismiss = { importing = false },
+            onDecoded = {
+                importing = false
+                imported = it
+            }
+        )
+    }
+    if (addingAddress) {
+        ManualAddressDialog(
+            vm = vm,
+            onCreateMultisig = { creating = true },
+            onDismiss = { addingAddress = false }
+        )
+    }
+    if (creating) {
+        CreateWalletDialog(vm) { creating = false }
+    }
+    imported?.let { entries ->
+        ImportNamesDialog(vm, entries, onDismiss = { imported = null })
+    }
+}
+
+@Composable
+private fun Onboarding(
+    vm: WatchViewModel,
+    onImport: () -> Unit,
+    onManualAdd: () -> Unit,
+    onCreateMultisig: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(20.dp))
+        GvBrandMark(76.dp)
+        Spacer(Modifier.height(2.dp))
+        Text(
+            stringResource(R.string.watch_onboarding_connect),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            stringResource(R.string.watch_onboarding_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        GvCard(Modifier.fillMaxWidth()) {
+            OnboardingPoint(
+                stringResource(R.string.watch_point_scan_title),
+                stringResource(R.string.watch_point_scan_desc)
+            )
+            GvDivider(Modifier.padding(vertical = 12.dp))
+            OnboardingPoint(
+                stringResource(R.string.watch_point_watch_title),
+                stringResource(R.string.watch_point_watch_desc)
+            )
+            GvDivider(Modifier.padding(vertical = 12.dp))
+            OnboardingPoint(
+                stringResource(R.string.watch_point_sign_title),
+                stringResource(R.string.watch_point_sign_desc)
+            )
+        }
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_import_cold_wallet),
+            onClick = onImport,
+            icon = Icons.Outlined.QrCode2,
+            modifier = Modifier.fillMaxWidth()
+        )
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_manual_add),
+            onClick = onManualAdd,
+            icon = Icons.Outlined.Add,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun OnboardingPoint(title: String, detail: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(
+            detail,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun WalletSelector(vm: WatchViewModel) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        vm.wallets.forEach { wallet ->
+            GvChip(
+                text = wallet.label,
+                selected = wallet.id == vm.selectedId,
+                onClick = { vm.selectWallet(wallet.id) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun WalletHero(vm: WatchViewModel, wallet: WatchWalletConfig) {
+    GvHeroCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.watch_watch_wallet),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    wallet.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            StatusTag(
+                when {
+                    wallet.isAddressOnly -> stringResource(R.string.watch_address_only_tag)
+                    wallet.isSingleSig -> stringResource(R.string.watch_single_sig_tag)
+                    else -> "${wallet.threshold}-of-${wallet.publicKeys.size}"
+                },
+                container = MaterialTheme.colorScheme.primaryContainer,
+                content = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Text(
+            stringResource(R.string.watch_available_balance),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                formatBtcCompact(vm.balanceSat).removeSuffix(" BTC"),
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "BTC",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
+        vm.usdtValue(Chain.BTC)?.let { usdt ->
+            Text(
+                stringResource(R.string.watch_usdt_estimate, usdt),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            when {
+                wallet.isAddressOnly ->
+                    "${stringResource(R.string.watch_address_manual)} · " +
+                        wallet.network.displayName(LocalContext.current)
+                wallet.isSingleSig ->
+                    "${wallet.addressType?.name.orEmpty()} · " +
+                        wallet.network.displayName(LocalContext.current)
+                else ->
+                    "${wallet.scriptType.displayName(LocalContext.current)} · " +
+                        wallet.network.displayName(LocalContext.current)
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        wallet.evmAddress?.let { address ->
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "EVM ${shortAddress(address, 8, 6)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+        GvDivider()
+        Spacer(Modifier.height(16.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            GvPrimaryButton(
+                text = if (vm.syncing) stringResource(R.string.watch_syncing) else stringResource(R.string.watch_sync),
+                onClick = vm::sync,
+                enabled = !vm.syncing,
+                icon = Icons.Outlined.Sync,
+                modifier = Modifier.weight(1f)
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    vm.lastSynced?.let { formatTime(it, stringResource(R.string.watch_not_synced)) }
+                        ?: stringResource(R.string.watch_not_synced),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    stringResource(R.string.watch_last_sync_time),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverviewTab(vm: WatchViewModel) {
+    val address = vm.receiveAddress
+    var showQr by remember(address) { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(stringResource(R.string.watch_tab_overview), subtitle = stringResource(R.string.watch_overview_subtitle))
+        GvCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(stringResource(R.string.watch_current_receive_address), style = MaterialTheme.typography.titleSmall)
+                    MonoText(address ?: stringResource(R.string.watch_deriving_address))
+                    Text(
+                        if (vm.selectedWallet?.isAddressOnly == true) {
+                            stringResource(R.string.watch_address_manual)
+                        } else {
+                            stringResource(R.string.watch_address_index_local, vm.receiveIndex)
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = { if (address != null) showQr = true }) {
+                    Icon(
+                        Icons.Outlined.QrCode2,
+                        contentDescription = stringResource(R.string.watch_show_receive_qr),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            GvDivider()
+            Spacer(Modifier.height(12.dp))
+            GvKeyValue(stringResource(R.string.watch_onchain_balance), formatBtcCompact(vm.balanceSat))
+            Spacer(Modifier.height(8.dp))
+            GvKeyValue(stringResource(R.string.watch_tx_records), stringResource(R.string.watch_tx_count, vm.transactions.size))
+            Spacer(Modifier.height(8.dp))
+            GvKeyValue(
+                stringResource(R.string.watch_suggested_fee_rate),
+                vm.suggestedFeeRate?.let { "$it sat/vB" } ?: stringResource(R.string.watch_not_fetched)
+            )
+        }
+
+        GvCard {
+            Text(stringResource(R.string.watch_quick_actions), style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GvPrimaryButton(
+                    text = if (vm.syncing) stringResource(R.string.watch_syncing) else stringResource(R.string.watch_refresh),
+                    onClick = vm::sync,
+                    enabled = !vm.syncing,
+                    icon = Icons.Outlined.Sync,
+                    modifier = Modifier.weight(1f)
+                )
+                GvSecondaryButton(
+                    text = stringResource(R.string.watch_fetch_fee_rate),
+                    onClick = vm::fetchFeeRate,
+                    icon = Icons.Outlined.Download,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+
+    if (showQr && address != null) {
+        QrImageDialog(stringResource(R.string.watch_receive_qr_title, vm.receiveIndex), address) { showQr = false }
+    }
+}
+
+@Composable
+private fun ReceiveTab(vm: WatchViewModel) {
+    val address = vm.receiveAddress
+    val addressOnly = vm.selectedWallet?.isAddressOnly == true
+    var showQr by remember(address) { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(
+            stringResource(R.string.watch_tab_receive),
+            subtitle = if (addressOnly) {
+                stringResource(R.string.watch_address_manual)
+            } else {
+                stringResource(R.string.watch_receive_subtitle, vm.receiveIndex)
+            }
+        )
+        GvCard {
+            Text(
+                if (addressOnly) {
+                    stringResource(R.string.watch_address_manual)
+                } else {
+                    stringResource(R.string.watch_address_n, vm.receiveIndex)
+                },
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(Modifier.height(4.dp))
+            MonoText(address ?: stringResource(R.string.watch_deriving_address), maxLines = 3)
+            Spacer(Modifier.height(16.dp))
+            GvDivider()
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GvPrimaryButton(
+                    text = stringResource(R.string.watch_qr_code),
+                    onClick = { showQr = true },
+                    enabled = address != null,
+                    icon = Icons.Outlined.QrCode2,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!addressOnly) {
+                    GvSecondaryButton(
+                        text = stringResource(R.string.watch_new_address),
+                        onClick = vm::nextReceiveAddress,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+        GvBanner(
+            if (addressOnly) {
+                stringResource(R.string.watch_address_only_banner)
+            } else {
+                stringResource(R.string.watch_receive_banner)
+            }
+        )
+    }
+
+    if (showQr && address != null) {
+        QrImageDialog(stringResource(R.string.watch_receive_qr_title, vm.receiveIndex), address) { showQr = false }
+    }
+}
+
+@Composable
+private fun SendTab(vm: WatchViewModel) {
+    var recipient by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var feeRate by remember(vm.suggestedFeeRate) {
+        mutableStateOf(vm.suggestedFeeRate.toString())
+    }
+    var showPsbt by remember { mutableStateOf(false) }
+    var showBuilt by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
+    var confirmBroadcast by remember { mutableStateOf(false) }
+
+    if (showBuilt) {
+        AlertDialog(
+            onDismissRequest = { showBuilt = false },
+            title = { Text(stringResource(R.string.watch_tx_generated_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.watch_tx_generated_message, amount, recipient))
+                    Text(
+                        stringResource(R.string.watch_tx_generated_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showBuilt = false
+                    showPsbt = true
+                }) { Text(stringResource(R.string.watch_show_qr)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBuilt = false }) {
+                    Text(stringResource(R.string.watch_close))
+                }
+            }
+        )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(stringResource(R.string.watch_tab_send), subtitle = stringResource(R.string.watch_send_subtitle))
+        GvCard {
+            Text(stringResource(R.string.watch_tx_params), style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(12.dp))
+            QrInputField(
+                value = recipient,
+                onValueChange = { recipient = it },
+                label = stringResource(R.string.watch_recipient_address),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = amount,
+                onValueChange = { amount = it.filter { c -> c.isDigit() || c == '.' } },
+                label = { Text(stringResource(R.string.watch_amount_btc)) },
+                singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = feeRate,
+                    onValueChange = { feeRate = it.filter(Char::isDigit).take(4) },
+                    label = { Text(stringResource(R.string.watch_fee_rate)) },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = vm::fetchFeeRate) { Text(stringResource(R.string.watch_suggested_fee_rate)) }
+            }
+            Spacer(Modifier.height(14.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_build_psbt),
+                onClick = {
+                    vm.buildPsbt(recipient, amount, feeRate) { ok ->
+                        if (ok) showBuilt = true
+                    }
+                },
+                enabled = !vm.busy,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.watch_change_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        vm.mergeNotice?.let { notice ->
+            GvBanner(notice)
+        }
+
+        if (vm.unsignedPsbt != null) {
+            GvCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.watch_unsigned_psbt),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatusTag(
+                        stringResource(R.string.watch_pending_sign),
+                        container = MaterialTheme.colorScheme.tertiaryContainer,
+                        content = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                MonoText(vm.unsignedPsbt.orEmpty(), maxLines = 2)
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GvPrimaryButton(
+                        text = stringResource(R.string.watch_show_qr),
+                        onClick = { showPsbt = true },
+                        icon = Icons.Outlined.QrCode2,
+                        modifier = Modifier.weight(1f)
+                    )
+                    GvSecondaryButton(
+                        text = stringResource(R.string.watch_scan_signature),
+                        onClick = { scanning = true },
+                        icon = Icons.Outlined.Download,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                TextButton(onClick = vm::resetTransaction) { Text(stringResource(R.string.watch_clear_psbt)) }
+            }
+        }
+
+        if (vm.txHex != null) {
+            GvCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.watch_sign_complete),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatusTag(
+                        stringResource(R.string.watch_signed),
+                        container = MaterialTheme.colorScheme.primaryContainer,
+                        content = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+                vm.txid?.let {
+                    Spacer(Modifier.height(8.dp))
+                    GvKeyValue(stringResource(R.string.watch_tx_id), shortTxid(it), mono = true)
+                }
+                Spacer(Modifier.height(8.dp))
+                MonoText(vm.txHex.orEmpty(), maxLines = 3)
+                Spacer(Modifier.height(14.dp))
+                GvPrimaryButton(
+                    text = stringResource(R.string.watch_broadcast),
+                    onClick = { confirmBroadcast = true },
+                    enabled = !vm.busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    if (showPsbt) {
+        vm.unsignedPsbt?.let { psbt ->
+            AlertDialog(
+                onDismissRequest = { showPsbt = false },
+                title = { Text(stringResource(R.string.watch_unsigned_psbt)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AnimatedQr(psbt)
+                        Text(
+                            stringResource(R.string.watch_psbt_dialog_hint),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showPsbt = false }) { Text(stringResource(R.string.watch_close)) } }
+            )
+        }
+    }
+
+    if (scanning) {
+        PsbtScanDialog(onDismiss = { scanning = false }) { signed ->
+            scanning = false
+            vm.mergeSigned(signed) { }
+        }
+    }
+
+    if (confirmBroadcast) {
+        AlertDialog(
+            onDismissRequest = { confirmBroadcast = false },
+            icon = { Icon(Icons.Outlined.Visibility, contentDescription = null) },
+            title = { Text(stringResource(R.string.watch_broadcast)) },
+            text = {
+                Text(stringResource(R.string.watch_broadcast_warning))
+            },
+            confirmButton = {
+                Button(onClick = {
+                    confirmBroadcast = false
+                    vm.broadcast { }
+                }) { Text(stringResource(R.string.watch_confirm_broadcast)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmBroadcast = false }) { Text(stringResource(R.string.watch_cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ActivityTab(vm: WatchViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(stringResource(R.string.watch_tab_activity), subtitle = stringResource(R.string.watch_activity_subtitle))
+        if (vm.transactions.isEmpty()) {
+            EmptyHint(stringResource(R.string.watch_empty_tx))
+        }
+        vm.transactions.asReversed().forEach { tx ->
+            TransactionCard(tx)
+        }
+    }
+}
+
+@Composable
+private fun TransactionCard(tx: WatchTx) {
+    val incoming = tx.receivedSat > tx.sentSat
+    val amount = if (incoming) tx.receivedSat - tx.sentSat else tx.sentSat - tx.receivedSat
+
+    GvCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (incoming) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer
+                },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        if (incoming) stringResource(R.string.watch_tx_in) else stringResource(R.string.watch_tx_out),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (incoming) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        }
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    (if (incoming) "+" else "-") + formatBtcCompact(amount),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (incoming) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+                MonoText(shortTxid(tx.txid))
+                Text(
+                    formatTime(tx.timestamp, stringResource(R.string.watch_not_synced)) + if (tx.height != null) stringResource(R.string.watch_block_height, tx.height) else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            StatusTag(
+                if (tx.height != null) stringResource(R.string.watch_confirmed) else stringResource(R.string.watch_unconfirmed),
+                container = if (tx.height != null) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                } else {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                },
+                content = if (tx.height != null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun WatchSettings(vm: WatchViewModel) {
+    var url by remember(vm.esploraUrl) { mutableStateOf(vm.esploraUrl) }
+    var evmUrl by remember(vm.evmRpc) { mutableStateOf(vm.evmRpc) }
+    var tronUrl by remember(vm.tronApi) { mutableStateOf(vm.tronApi) }
+    var tronKey by remember(vm.tronApiKey) { mutableStateOf(vm.tronApiKey) }
+    var solanaUrl by remember(vm.solanaRpc) { mutableStateOf(vm.solanaRpc) }
+    var cosmosUrl by remember(vm.cosmosRest) { mutableStateOf(vm.cosmosRest) }
+    var xrpUrl by remember(vm.xrpRpc) { mutableStateOf(vm.xrpRpc) }
+    var tonUrl by remember(vm.tonApi) { mutableStateOf(vm.tonApi) }
+    var wcProjectId by remember(vm.walletConnectProjectId) { mutableStateOf(vm.walletConnectProjectId) }
+    var deleting by remember { mutableStateOf<WatchWalletConfig?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var addingAddress by remember { mutableStateOf(false) }
+    var imported by remember { mutableStateOf<ExportBundle?>(null) }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        SectionHeader(stringResource(R.string.watch_network_nodes), subtitle = stringResource(R.string.watch_nodes_subtitle))
+        GvCard {
+            Text("Bitcoin · Esplora", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text("Esplora API") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GvChip(
+                    text = "Blockstream",
+                    selected = url.startsWith("https://blockstream.info"),
+                    onClick = { url = "https://blockstream.info/api" }
+                )
+                GvChip(
+                    text = "mempool.space",
+                    selected = url.startsWith("https://mempool.space"),
+                    onClick = { url = "https://mempool.space/api" }
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_save_node),
+                onClick = { vm.updateEsplora(url) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        GvCard {
+            Text("EVM JSON-RPC", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = evmUrl,
+                onValueChange = { evmUrl = it },
+                label = { Text("EVM JSON-RPC") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_save_evm_node),
+                onClick = { vm.updateEvmRpc(evmUrl) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        GvCard {
+            Text("TRON · TronGrid", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = tronUrl,
+                onValueChange = { tronUrl = it },
+                label = { Text("TRON API") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = tronKey,
+                onValueChange = { tronKey = it },
+                label = { Text(stringResource(R.string.watch_tron_api_key)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_save_tron_node),
+                onClick = {
+                    vm.updateTronApi(tronUrl)
+                    vm.updateTronApiKey(tronKey)
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        GvCard {
+            Text("Solana JSON-RPC", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = solanaUrl,
+                onValueChange = { solanaUrl = it },
+                label = { Text("Solana RPC") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_save_solana_node),
+                onClick = { vm.updateSolanaRpc(solanaUrl) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        GvCard {
+            Text("Cosmos REST", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = cosmosUrl,
+                onValueChange = { cosmosUrl = it },
+                label = { Text("Cosmos LCD") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_save_cosmos_node),
+                onClick = { vm.updateCosmosRest(cosmosUrl) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        GvCard {
+            Text("XRP Ledger JSON-RPC", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = xrpUrl,
+                onValueChange = { xrpUrl = it },
+                label = { Text("XRP RPC") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_save_xrp_node),
+                onClick = { vm.updateXrpRpc(xrpUrl) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        GvCard {
+            Text("TON HTTP API", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = tonUrl,
+                onValueChange = { tonUrl = it },
+                label = { Text("toncenter v2") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_save_ton_node),
+                onClick = { vm.updateTonApi(tonUrl) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        GvCard {
+            Text("WalletConnect v2", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.watch_wc_project_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = wcProjectId,
+                onValueChange = { wcProjectId = it },
+                label = { Text(stringResource(R.string.watch_wc_project_id)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_save_wc_project),
+                onClick = { vm.updateWalletConnectProjectId(wcProjectId) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        SectionHeader(stringResource(R.string.watch_chain_accounts), subtitle = stringResource(R.string.watch_chain_accounts_subtitle))
+        if (vm.allChainAccounts.isEmpty()) {
+            EmptyHint(stringResource(R.string.watch_no_chain_accounts))
+        }
+        vm.standaloneAccounts.forEach { entry ->
+            GvCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "${entry.account.chain.displayName} · ${entry.label}",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        MonoText(entry.account.address)
+                    }
+                    IconButton(onClick = { vm.removeStandaloneAccount(entry.id) }) {
+                        Icon(
+                            Icons.Outlined.Delete,
+                            contentDescription = stringResource(R.string.watch_delete_chain_account),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        }
+
+        SectionHeader(
+            stringResource(R.string.watch_watch_wallet),
+            subtitle = stringResource(R.string.watch_wallets_subtitle),
+            action = { StatusTag("${vm.wallets.size}") }
+        )
+        if (vm.wallets.isEmpty()) {
+            EmptyHint(stringResource(R.string.watch_no_wallets))
+        }
+        vm.wallets.forEach { wallet ->
+            GvCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(wallet.label, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            when {
+                                wallet.isAddressOnly ->
+                                    "${stringResource(R.string.watch_address_only_tag)} · " +
+                                        wallet.network.displayName(LocalContext.current)
+                                wallet.isSingleSig ->
+                                    "${stringResource(R.string.watch_single_sig_tag)} · " +
+                                        "${wallet.addressType?.name.orEmpty()} · " +
+                                        wallet.network.displayName(LocalContext.current)
+                                else ->
+                                    "${wallet.threshold}-of-${wallet.publicKeys.size} · " +
+                                        "${wallet.scriptType.displayName(LocalContext.current)} · " +
+                                        BtcDerivation.accountPath(BtcNetwork.MAINNET, wallet.scriptType)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = { deleting = wallet }) {
+                        Icon(
+                            Icons.Outlined.Delete,
+                            contentDescription = stringResource(R.string.watch_delete_watch_wallet),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        }
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_import_cold_wallet),
+            onClick = { importing = true },
+            icon = Icons.Outlined.QrCode2,
+            modifier = Modifier.fillMaxWidth()
+        )
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_manual_add),
+            onClick = { addingAddress = true },
+            icon = Icons.Outlined.Add,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            "GapVault View 0.1.0 · Apache-2.0",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+    }
+
+    deleting?.let { wallet ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.watch_delete_watch_wallet)) },
+            text = {
+                Text(stringResource(R.string.watch_delete_wallet_msg, wallet.label))
+            },
+            confirmButton = {
+                Button(onClick = {
+                    vm.deleteWallet(wallet.id)
+                    deleting = null
+                }) { Text(stringResource(R.string.watch_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.watch_cancel)) }
+            }
+        )
+    }
+    if (creating) {
+        CreateWalletDialog(vm) { creating = false }
+    }
+    if (importing) {
+        ImportWalletDialog(
+            onDismiss = { importing = false },
+            onDecoded = {
+                importing = false
+                imported = it
+            }
+        )
+    }
+    if (addingAddress) {
+        ManualAddressDialog(
+            vm = vm,
+            onCreateMultisig = { creating = true },
+            onDismiss = { addingAddress = false }
+        )
+    }
+    imported?.let { entries ->
+        ImportNamesDialog(vm, entries, onDismiss = { imported = null })
+    }
+}
+
+/** 粘贴 GVW1 文本或扫码导入冷端钱包。 */
+@Composable
+private fun ImportWalletDialog(
+    onDismiss: () -> Unit,
+    onDecoded: (ExportBundle) -> Unit
+) {
+    val decoder = remember { TextUrDecoder() }
+    val delivered = remember { AtomicBoolean(false) }
+    var text by remember { mutableStateOf("") }
+    var scanning by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val pasteRequired = stringResource(R.string.watch_paste_required)
+
+    fun handlePayload(payload: String) {
+        runCatching { WatchExport.decodeBundle(payload) }
+            .onSuccess {
+                if (delivered.compareAndSet(false, true)) onDecoded(it)
+            }
+            .onFailure {
+                error = it.message
+                delivered.set(false)
+            }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.watch_import_wallet_title)) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (scanning) {
+                    QrScanner { raw ->
+                        if (delivered.get()) return@QrScanner
+                        val value = raw.trim()
+                        val payload = when {
+                            value.startsWith("UR:", ignoreCase = true) -> runCatching {
+                                decoder.receive(value)?.also { progress = decoder.progress.toFloat() }
+                            }.getOrNull()
+                            value.startsWith("GVW1") -> {
+                                progress = 1f
+                                value
+                            }
+                            else -> null
+                        }
+                        if (payload != null) handlePayload(payload)
+                    }
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = {
+                            text = it
+                            error = null
+                        },
+                        label = { Text(stringResource(R.string.watch_import_paste_label)) },
+                        placeholder = { Text(stringResource(R.string.watch_import_paste_hint)) },
+                        minLines = 3,
+                        maxLines = 6,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                TextButton(onClick = { scanning = !scanning; error = null }) {
+                    Text(
+                        if (scanning) {
+                            stringResource(R.string.watch_import_paste_label)
+                        } else {
+                            stringResource(R.string.watch_scan_import)
+                        }
+                    )
+                }
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !scanning,
+                onClick = {
+                    val value = text.trim()
+                    if (value.isEmpty()) {
+                        error = pasteRequired
+                        return@Button
+                    }
+                    handlePayload(value)
+                }
+            ) { Text(stringResource(R.string.watch_import)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) } }
+    )
+}
+
+/** 选择网络后手动添加观察地址；BTC 地址建立独立观察钱包，其余链加入链账户。 */
+@Composable
+private fun ManualAddressDialog(
+    vm: WatchViewModel,
+    onCreateMultisig: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val networks = NetworkCatalog.all
+    var network by remember { mutableStateOf(networks.first()) }
+    var expanded by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf("") }
+    var label by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val addressRequired = stringResource(R.string.watch_paste_required)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.watch_manual_add_title)) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box {
+                    OutlinedButton(
+                        onClick = { expanded = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Image(
+                            painter = painterResource(chainIconRes(network.chain) ?: R.drawable.ic_chain_evm),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "${network.displayName} (${network.symbol})",
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text("▾")
+                    }
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                        modifier = Modifier.heightIn(max = 420.dp)
+                    ) {
+                        networks.forEach { item ->
+                            DropdownMenuItem(
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Image(
+                                            painter = painterResource(
+                                                chainIconRes(item.chain) ?: R.drawable.ic_chain_evm
+                                            ),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        Text("${item.displayName} (${item.symbol})")
+                                    }
+                                },
+                                onClick = {
+                                    network = item
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                QrInputField(
+                    value = address,
+                    onValueChange = {
+                        address = it
+                        error = null
+                    },
+                    label = stringResource(R.string.watch_address_label),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text(stringResource(R.string.watch_wallet_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    stringResource(R.string.watch_manual_address_hint, network.displayName),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                (error ?: vm.message)?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+                // 多签观察钱包仅 BTC 支持；其余网络只添加单个观察地址。
+                if (network.chain == Chain.BTC) {
+                    TextButton(
+                        onClick = {
+                            onDismiss()
+                            onCreateMultisig()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.watch_create_watch_wallet))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (address.isBlank()) {
+                        error = addressRequired
+                        return@Button
+                    }
+                    vm.addWatchedAddress(network.chain, address, label) { ok ->
+                        if (ok) onDismiss()
+                    }
+                }
+            ) { Text(stringResource(R.string.watch_import)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) } }
+    )
+}
+
+/** 导入名称确认；冷端名称已预填，可修改。 */
+@Composable
+private fun ImportNamesDialog(
+    vm: WatchViewModel,
+    bundle: ExportBundle,
+    onDismiss: () -> Unit
+) {
+    val wallets = bundle.wallets
+    var names by remember { mutableStateOf(wallets.map { it.label }) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                if (wallets.isEmpty() && bundle.singleSigWallets.isEmpty()) {
+                    stringResource(R.string.watch_import_accounts_title, bundle.accounts.size)
+                } else {
+                    stringResource(
+                        R.string.watch_import_wallets_title,
+                        wallets.size + bundle.singleSigWallets.size
+                    )
+                }
+            )
+        },
+        text = {
+            Column(
+                Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                wallets.forEachIndexed { index, wallet ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "${wallet.threshold}-of-${wallet.publicKeys.size} · " +
+                                "${wallet.scriptType.displayName(LocalContext.current)} · " +
+                                BtcDerivation.accountPath(BtcNetwork.MAINNET, wallet.scriptType),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (wallet.accounts.isNotEmpty()) {
+                            Text(
+                                wallet.accounts.joinToString(" · ") {
+                                    "${it.chain.displayName} ${it.address.take(12)}…"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        OutlinedTextField(
+                            value = names[index],
+                            onValueChange = { value ->
+                                names = names.toMutableList().also { it[index] = value }
+                            },
+                            label = { Text(stringResource(R.string.watch_wallet_name)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                if (bundle.accounts.isNotEmpty()) {
+                    Text(
+                        stringResource(
+                            R.string.watch_standalone_accounts,
+                            bundle.accounts.size,
+                            bundle.accounts.joinToString(stringResource(R.string.watch_list_separator)) {
+                                "${it.account.chain.displayName} ${it.label}"
+                            }
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                vm.importBundle(bundle, names) { ok ->
+                    if (ok) onDismiss()
+                }
+            }) { Text(stringResource(R.string.watch_import)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) } }
+    )
+}
+
+@Composable
+private fun CreateWalletDialog(vm: WatchViewModel, onDismiss: () -> Unit) {
+    var label by remember { mutableStateOf("") }
+    var scriptType by remember { mutableStateOf(ScriptType.P2WSH) }
+    var threshold by remember { mutableStateOf("2") }
+    var keys by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.watch_new_wallet)) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                QrInputField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = stringResource(R.string.watch_wallet_name),
+                    showQr = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(stringResource(R.string.watch_addr_derivation), style = MaterialTheme.typography.labelMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ScriptType.values().forEach { option ->
+                        GvChip(
+                            text = "${option.displayName(LocalContext.current)} · " +
+                                BtcDerivation.accountPath(BtcNetwork.MAINNET, option),
+                            selected = scriptType == option,
+                            onClick = { scriptType = option },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = threshold,
+                    onValueChange = { threshold = it.filter(Char::isDigit).take(2) },
+                    label = { Text(stringResource(R.string.watch_threshold)) },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                QrInputField(
+                    value = keys,
+                    onValueChange = { keys = it },
+                    label = stringResource(R.string.watch_cosigner_keys),
+                    singleLine = false,
+                    minLines = 3,
+                    appendOnScan = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    stringResource(R.string.watch_keys_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                vm.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    vm.createWallet(
+                        label = label,
+                        scriptType = scriptType,
+                        threshold = threshold.toIntOrNull() ?: 0,
+                        keysText = keys
+                    ) { ok -> if (ok) onDismiss() }
+                }
+            ) { Text(stringResource(R.string.watch_create)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun ChainSelector(vm: WatchViewModel) {
+    val chains = remember(vm.allChainAccounts) {
+        listOf(Chain.BTC) + vm.allChainAccounts.map { it.second.chain }.distinct()
+    }
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Image(
+                painter = painterResource(chainIconRes(vm.selectedChain) ?: R.drawable.ic_chain_evm),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                contentScale = ContentScale.Fit
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(vm.selectedChain.displayName, modifier = Modifier.weight(1f))
+            Text("▾")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            chains.forEach { chain ->
+                DropdownMenuItem(
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = painterResource(
+                                    chainIconRes(chain) ?: R.drawable.ic_chain_evm
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(chain.displayName)
+                        }
+                    },
+                    onClick = {
+                        vm.selectChain(chain)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChainChip(chain: Chain, selected: Boolean, onClick: () -> Unit) {
+    val icon = chainIconRes(chain)
+    if (icon != null) {
+        GvChip(
+            text = chain.displayName,
+            selected = selected,
+            onClick = onClick,
+            leading = {
+                Image(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+        )
+    } else {
+        GvChip(text = chain.displayName, selected = selected, onClick = onClick)
+    }
+}
+
+private fun chainIconRes(chain: Chain): Int? = when (chain) {
+    Chain.BTC -> R.drawable.ic_chain_btc
+    Chain.EVM -> R.drawable.ic_chain_evm
+    Chain.TRON -> R.drawable.ic_chain_tron
+    Chain.COSMOS -> R.drawable.ic_chain_cosmos
+    Chain.XRP -> R.drawable.ic_chain_xrp
+    Chain.FILECOIN -> R.drawable.ic_chain_fil
+    Chain.CKB -> R.drawable.ic_chain_ckb
+    Chain.SOLANA -> R.drawable.ic_chain_solana
+    Chain.TON -> R.drawable.ic_chain_ton
+    Chain.NEAR -> R.drawable.ic_chain_near
+    Chain.SUI -> R.drawable.ic_chain_sui
+    Chain.APTOS -> R.drawable.ic_chain_aptos
+    Chain.CARDANO -> R.drawable.ic_chain_cardano
+    Chain.SUBSTRATE -> R.drawable.ic_chain_substrate
+    else -> null
+}
+
+@Composable
+private fun ChainAccountPanel(vm: WatchViewModel) {
+    val chain = vm.selectedChain
+    val accounts = vm.accountsFor(chain)
+    var showForward by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
+    var addingToken by remember { mutableStateOf(false) }
+
+    LaunchedEffect(chain) { vm.loadChain(chain) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(
+            chain.displayName,
+            subtitle = chain.defaultPath ?: stringResource(R.string.watch_import_account),
+            action = {
+                IconButton(onClick = { vm.loadChain(chain) }, enabled = !vm.chainLoading) {
+                    Icon(Icons.Outlined.Sync, contentDescription = stringResource(R.string.watch_refresh))
+                }
+            }
+        )
+        if (accounts.isEmpty()) {
+            EmptyHint(stringResource(R.string.watch_chain_not_exported, chain.displayName))
+        }
+        accounts.forEach { (label, account) ->
+            ChainAccountCard(label, account)
+        }
+
+        if (chain == Chain.EVM || chain == Chain.TRON || chain == Chain.SOLANA ||
+            chain == Chain.COSMOS || chain == Chain.XRP || chain == Chain.TON ||
+            chain == Chain.LTC || chain == Chain.DOGE || chain == Chain.BCH ||
+            chain == Chain.ZEC
+        ) {
+            ChainBalanceCard(vm, chain)
+            if (chain == Chain.EVM || chain == Chain.TRON) {
+                ChainSendCard(vm, chain) { addingToken = true }
+            } else {
+                NativeTransferCard(vm, chain)
+            }
+            if (chain == Chain.TRON) {
+                TronActionsCard(vm)
+            }
+
+            if (vm.forwarding != null) {
+                GvCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.watch_awaiting_cold_sign),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatusTag(
+                            stringResource(R.string.watch_pending_sign),
+                            container = MaterialTheme.colorScheme.tertiaryContainer,
+                            content = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.watch_forward_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GvPrimaryButton(
+                            text = stringResource(R.string.watch_request_qr),
+                            onClick = { showForward = true },
+                            icon = Icons.Outlined.QrCode2,
+                            modifier = Modifier.weight(1f)
+                        )
+                        GvSecondaryButton(
+                            text = stringResource(R.string.watch_fetch_signature),
+                            onClick = { scanning = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            if (chain == Chain.EVM || chain == Chain.TRON) {
+                SectionHeader(
+                    stringResource(R.string.watch_tokens),
+                    action = { TextButton(onClick = { addingToken = true }) { Text(stringResource(R.string.watch_add)) } }
+                )
+            }
+            vm.tokens.filter { it.chainId == chain.id && (chain == Chain.EVM || chain == Chain.TRON) }
+                .forEach { token ->
+                GvCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(token.symbol, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(
+                                    R.string.watch_balance_value,
+                                    EvmRpc.formatUnits(
+                                        if (chain == Chain.EVM) {
+                                            vm.evmTokenBalances[token.contract] ?: java.math.BigInteger.ZERO
+                                        } else {
+                                            vm.tronTokenBalances[token.contract] ?: java.math.BigInteger.ZERO
+                                        },
+                                        token.decimals
+                                    )
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(onClick = { vm.removeToken(token) }) {
+                            Icon(
+                                Icons.Outlined.Delete,
+                                contentDescription = stringResource(R.string.watch_delete_token),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
+            if ((chain == Chain.EVM || chain == Chain.TRON) &&
+                vm.tokens.none { it.chainId == chain.id }
+            ) {
+                EmptyHint(stringResource(R.string.watch_no_tokens))
+            }
+        } else {
+            GvBanner(stringResource(R.string.watch_readonly_banner, chain.displayName))
+        }
+
+        val records = vm.txRecords.filter { it.chain == chain.id }
+        if (records.isNotEmpty()) {
+            SectionHeader(stringResource(R.string.watch_tx_records), subtitle = stringResource(R.string.watch_records_subtitle))
+            records.forEach { record ->
+                GvCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            record.amount,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatusTag(record.status)
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    MonoText(record.hash)
+                }
+            }
+        }
+    }
+
+    if (showForward) {
+        val payload = vm.forwarding
+        if (payload != null) {
+            AlertDialog(
+                onDismissRequest = { showForward = false },
+                title = { Text(stringResource(R.string.watch_cold_sign_request)) },
+                text = { AnimatedQr(payload) },
+                confirmButton = {
+                    TextButton(onClick = { showForward = false }) { Text(stringResource(R.string.watch_close)) }
+                }
+            )
+        }
+    }
+    if (scanning) {
+        AlertDialog(
+            onDismissRequest = { scanning = false },
+            title = { Text(stringResource(R.string.watch_scan_cold_signature)) },
+            text = {
+                QrScanner { raw ->
+                    vm.importDappSignature(raw) { ok ->
+                        if (ok) {
+                            scanning = false
+                            showForward = false
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { scanning = false }) { Text(stringResource(R.string.watch_cancel)) } }
+        )
+    }
+    if (addingToken) {
+        AddTokenDialog(vm, chain) { addingToken = false }
+    }
+}
+
+@Composable
+private fun ChainAccountCard(label: String, account: ChainAccount) {
+    var showQr by remember { mutableStateOf(false) }
+    GvCard {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    chainIconRes(account.chain)?.let { icon ->
+                        Image(
+                            painterResource(icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(label, style = MaterialTheme.typography.titleSmall)
+                }
+                MonoText(account.address, maxLines = 2)
+                Text(
+                    account.path,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val note = account.note ?: when (account.chain) {
+                    Chain.CARDANO -> stringResource(R.string.watch_cardano_note)
+                    Chain.SUBSTRATE -> stringResource(R.string.watch_substrate_note)
+                    else -> null
+                }
+                note?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            IconButton(onClick = { showQr = true }) {
+                Icon(
+                    Icons.Outlined.QrCode2,
+                    contentDescription = stringResource(R.string.watch_address_qr),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+    if (showQr) {
+        QrImageDialog(stringResource(R.string.watch_chain_address, account.chain.displayName), account.address) { showQr = false }
+    }
+}
+
+@Composable
+private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {
+    val main = when (chain) {
+        Chain.EVM -> EvmRpc.formatUnits(vm.evmBalance, 18) + " ETH"
+        Chain.TRON -> TronRpc.formatSun(vm.tronBalance) + " TRX"
+        Chain.SOLANA -> SolanaRpc.formatUnits(vm.solanaBalance, 9) + " SOL"
+        Chain.COSMOS -> CosmosRpc.formatUnits(vm.cosmosBalance, 6) + " ATOM"
+        Chain.XRP -> XrpRpc.formatUnits(vm.xrpBalance, 6) + " XRP"
+        Chain.TON -> TonRpc.formatUnits(vm.tonBalance, 9) + " TON"
+        Chain.LTC -> UtxoRpc.formatUnits(vm.utxoBalance) + " LTC"
+        Chain.DOGE -> UtxoRpc.formatUnits(vm.utxoBalance) + " DOGE"
+        Chain.BCH -> UtxoRpc.formatUnits(vm.utxoBalance) + " BCH"
+        Chain.ZEC -> UtxoRpc.formatUnits(vm.utxoBalance) + " ZEC"
+        else -> ""
+    }
+    GvCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.watch_onchain_balance),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            StatusTag(chain.symbol)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            if (vm.chainLoading) stringResource(R.string.watch_querying) else main,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        vm.usdtValue(chain)?.let { usdt ->
+            Spacer(Modifier.height(2.dp))
+            Text(
+                stringResource(R.string.watch_usdt_estimate, usdt),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            vm.endpointFor(chain),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun ChainSendCard(
+    vm: WatchViewModel,
+    chain: Chain,
+    onAddToken: () -> Unit
+) {
+    var kind by remember(chain) { mutableStateOf("native") }
+    var to by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var contract by remember { mutableStateOf("") }
+    var decimals by remember { mutableStateOf("18") }
+    var selectedToken by remember { mutableStateOf<WatchToken?>(null) }
+
+    GvCard {
+        Text(stringResource(R.string.watch_tab_send), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val options = if (chain == Chain.EVM) {
+                listOf("native" to stringResource(R.string.watch_native), "erc20" to "ERC-20",
+                    "erc721" to "ERC-721", "erc1155" to "ERC-1155")
+            } else {
+                listOf("native" to "TRX", "trc20" to "TRC-20")
+            }
+            options.forEach { (value, title) ->
+                GvChip(
+                    text = title,
+                    selected = kind == value,
+                    onClick = {
+                        kind = value
+                        if (value == "native") {
+                            contract = ""
+                            selectedToken = null
+                        }
+                    }
+                )
+            }
+        }
+        if (kind != "native") {
+            if (chain == Chain.EVM && kind == "erc20") {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    vm.tokens.filter { it.chainId == chain.id }.forEach { token ->
+                        GvChip(
+                            text = token.symbol,
+                            selected = selectedToken == token,
+                            onClick = {
+                                selectedToken = token
+                                contract = token.contract
+                                decimals = token.decimals.toString()
+                            }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            QrInputField(
+                value = contract,
+                onValueChange = { contract = it },
+                label = if (chain == Chain.TRON) stringResource(R.string.watch_trc20_contract) else stringResource(R.string.watch_contract_address),
+                showQr = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (chain == Chain.EVM && kind == "erc20") {
+                Spacer(Modifier.height(10.dp))
+                QrInputField(
+                    value = decimals,
+                    onValueChange = { decimals = it.filter(Char::isDigit).take(2) },
+                    label = stringResource(R.string.watch_decimals),
+                    showQr = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        QrInputField(
+            value = to,
+            onValueChange = { to = it },
+            label = stringResource(R.string.watch_recipient_address),
+            showQr = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        QrInputField(
+            value = amount,
+            onValueChange = { amount = it },
+            label = when (kind) {
+                "erc721" -> "Token ID"
+                "erc1155" -> stringResource(R.string.watch_erc1155_amount)
+                else -> stringResource(R.string.watch_amount)
+            },
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(14.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_build_sign_request),
+            enabled = !vm.busy && to.isNotBlank() && amount.isNotBlank(),
+            onClick = {
+                if (chain == Chain.EVM) {
+                    vm.buildEvmTransfer(
+                        to, amount, kind, contract,
+                        decimals.toIntOrNull() ?: 18
+                    ) {}
+                } else {
+                    vm.buildTronTransfer(
+                        to, amount, contract,
+                        decimals.toIntOrNull() ?: 6
+                    ) {}
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (kind != "native") {
+            TextButton(onClick = onAddToken) { Text(stringResource(R.string.watch_add_token)) }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            if (chain == Chain.EVM) {
+                stringResource(R.string.watch_evm_fee_note)
+            } else {
+                stringResource(R.string.watch_tron_fee_note)
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        vm.message?.let {
+            Spacer(Modifier.height(8.dp))
+            GvBanner(it, error = true)
+        }
+    }
+}
+
+@Composable
+private fun TronActionsCard(vm: WatchViewModel) {
+    var amount by remember { mutableStateOf("") }
+    var delegateAmount by remember { mutableStateOf("") }
+    var lockDays by remember { mutableStateOf("3") }
+    var resource by remember { mutableStateOf("BANDWIDTH") }
+    var receiver by remember { mutableStateOf("") }
+    var lock by remember { mutableStateOf(false) }
+    var witness by remember { mutableStateOf("") }
+    var votes by remember { mutableStateOf("") }
+    var txIdInput by remember { mutableStateOf("") }
+    var signedJsonInput by remember { mutableStateOf("") }
+    val state = vm.tronState
+
+    GvCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.watch_tron_resources), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = vm::refreshTron) { Text(stringResource(R.string.watch_refresh)) }
+        }
+        state?.let { info ->
+            GvKeyValue(stringResource(R.string.watch_tron_bandwidth), info.bandwidth.toString())
+            Spacer(Modifier.height(6.dp))
+            GvKeyValue(stringResource(R.string.watch_tron_energy), info.energy.toString())
+            Spacer(Modifier.height(6.dp))
+            GvKeyValue(stringResource(R.string.watch_tron_frozen_bw), TronRpc.formatSun(java.math.BigInteger.valueOf(info.frozenBandwidth)))
+            Spacer(Modifier.height(6.dp))
+            GvKeyValue(stringResource(R.string.watch_tron_frozen_energy), TronRpc.formatSun(java.math.BigInteger.valueOf(info.frozenEnergy)))
+            Spacer(Modifier.height(6.dp))
+            GvKeyValue(stringResource(R.string.watch_tron_rewards), "${TronRpc.formatSun(java.math.BigInteger.valueOf(info.rewards))} TRX")
+            Spacer(Modifier.height(6.dp))
+            GvKeyValue(stringResource(R.string.watch_tron_votes), info.voteCount.toString())
+            info.votes.take(3).forEach { (address, count) ->
+                Spacer(Modifier.height(4.dp))
+                Text("$address · $count", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(6.dp))
+            GvKeyValue(
+                stringResource(R.string.watch_tron_permission_owner),
+                "${info.ownerThreshold}/${info.ownerKeyCount}"
+            )
+            Spacer(Modifier.height(6.dp))
+            GvKeyValue(
+                stringResource(R.string.watch_tron_permission_active),
+                "${info.activeThreshold}/${info.activeKeyCount}"
+            )
+            if (info.isMultisig) {
+                Spacer(Modifier.height(6.dp))
+                StatusTag(
+                    stringResource(R.string.watch_tron_multisig),
+                    container = MaterialTheme.colorScheme.tertiaryContainer,
+                    content = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.watch_tron_stake_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = amount,
+            onValueChange = { amount = it },
+            label = stringResource(R.string.watch_amount_symbol, "TRX"),
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvSegmented(
+            options = listOf(
+                stringResource(R.string.watch_tron_bandwidth),
+                stringResource(R.string.watch_tron_energy)
+            ),
+            selected = if (resource == "ENERGY") 1 else 0,
+            onSelect = { resource = if (it == 1) "ENERGY" else "BANDWIDTH" }
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_tron_stake),
+                enabled = !vm.busy && amount.isNotBlank(),
+                onClick = { vm.buildTronAction("freeze", amountText = amount, resource = resource) {} },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_tron_unstake),
+                enabled = !vm.busy && amount.isNotBlank(),
+                onClick = { vm.buildTronAction("unfreeze", amountText = amount, resource = resource) {} },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.watch_tron_delegate_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = delegateAmount,
+            onValueChange = { delegateAmount = it },
+            label = stringResource(R.string.watch_amount_symbol, "TRX"),
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = receiver,
+            onValueChange = { receiver = it },
+            label = stringResource(R.string.watch_tron_receiver),
+            showQr = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = lock, onCheckedChange = { lock = it })
+            Text(stringResource(R.string.watch_tron_lock), style = MaterialTheme.typography.bodySmall)
+        }
+        if (lock) {
+            QrInputField(
+                value = lockDays,
+                onValueChange = { lockDays = it.filter(Char::isDigit) },
+                label = stringResource(R.string.watch_tron_lock_days),
+                showQr = false,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        Text(
+            stringResource(R.string.watch_tron_lock_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_tron_delegate),
+            enabled = !vm.busy && delegateAmount.isNotBlank() && receiver.isNotBlank() &&
+                (!lock || (lockDays.toIntOrNull() ?: 0) >= 3),
+            onClick = {
+                vm.buildTronAction(
+                    "delegate",
+                    amountText = delegateAmount,
+                    resource = resource,
+                    receiver = receiver,
+                    lock = lock,
+                    lockDays = lockDays.toIntOrNull() ?: 3
+                ) {}
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (vm.tronDelegations.isEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.watch_tron_no_delegations),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.watch_tron_delegation_list),
+                style = MaterialTheme.typography.titleSmall
+            )
+            vm.tronDelegations.forEach { delegation ->
+                TronDelegationRow(vm, delegation)
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.watch_tron_vote_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.watch_tron_vote_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (vm.tronWitnesses.isEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(
+                    if (vm.chainLoading) {
+                        R.string.watch_tron_witness_loading
+                    } else {
+                        R.string.watch_tron_witness_empty
+                    }
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            vm.tronWitnesses.forEach { candidate ->
+                val selected = witness == candidate.address
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable {
+                            witness = candidate.address
+                            if (votes.isBlank()) {
+                                votes = state?.voteCount?.toString().orEmpty()
+                            }
+                        }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            candidate.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            stringResource(
+                                R.string.watch_tron_witness_meta,
+                                candidate.apy.toPlainString(),
+                                candidate.voteCount
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (selected) {
+                        StatusTag(
+                            stringResource(R.string.watch_tron_witness_selected),
+                            container = MaterialTheme.colorScheme.primaryContainer,
+                            content = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = votes,
+            onValueChange = { votes = it.filter(Char::isDigit) },
+            label = stringResource(R.string.watch_tron_vote_count),
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_tron_vote),
+            enabled = !vm.busy && witness.isNotBlank() && votes.isNotBlank(),
+            onClick = { vm.buildTronAction("vote", witness = witness, voteCount = votes) {} },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(12.dp))
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_tron_claim),
+            enabled = !vm.busy,
+            onClick = { vm.buildTronAction("claimReward") {} },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_tron_withdraw_expire),
+            enabled = !vm.busy,
+            onClick = { vm.buildTronAction("withdrawExpire") {} },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_tron_cancel_unfreeze),
+            enabled = !vm.busy,
+            onClick = { vm.buildTronAction("cancelUnfreeze") {} },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.watch_tron_fetch_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_tron_pending_fetch),
+            enabled = !vm.busy,
+            onClick = { vm.fetchTronPending {} },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (vm.tronPendingCount > 0) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.watch_tron_pending_count, vm.tronPendingCount),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = txIdInput,
+            onValueChange = { txIdInput = it.trim() },
+            label = stringResource(R.string.watch_tron_txid),
+            showQr = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_tron_fetch),
+            enabled = !vm.busy && txIdInput.isNotBlank(),
+            onClick = { vm.fetchTronTransaction(txIdInput) { ok -> if (ok) txIdInput = "" } },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.watch_tron_import_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.watch_tron_import_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = signedJsonInput,
+            onValueChange = { signedJsonInput = it },
+            label = stringResource(R.string.watch_tron_signed_json),
+            singleLine = false,
+            minLines = 3,
+            maxLines = 6,
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_tron_import),
+            enabled = !vm.busy && signedJsonInput.isNotBlank(),
+            onClick = { vm.importTronSigned(signedJsonInput) { ok -> if (ok) signedJsonInput = "" } },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    vm.tronMultisig?.let { pending ->
+        TronMultisigDialog(vm, pending)
+    }
+}
+
+@Composable
+private fun TronDelegationRow(
+    vm: WatchViewModel,
+    delegation: WatchViewModel.TronDelegation
+) {
+    val now = System.currentTimeMillis() / 1000
+    Column(
+        Modifier.fillMaxWidth().padding(top = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            delegation.receiver,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (delegation.bandwidthSun > 0) {
+            TronDelegationLine(
+                label = stringResource(R.string.watch_tron_reclaim_bandwidth),
+                sun = delegation.bandwidthSun,
+                expire = delegation.bandwidthExpire,
+                now = now,
+                onReclaim = { vm.reclaimTronDelegation(delegation, "BANDWIDTH") }
+            )
+        }
+        if (delegation.energySun > 0) {
+            TronDelegationLine(
+                label = stringResource(R.string.watch_tron_reclaim_energy),
+                sun = delegation.energySun,
+                expire = delegation.energyExpire,
+                now = now,
+                onReclaim = { vm.reclaimTronDelegation(delegation, "ENERGY") }
+            )
+        }
+    }
+}
+
+@Composable
+private fun TronDelegationLine(
+    label: String,
+    sun: Long,
+    expire: Long,
+    now: Long,
+    onReclaim: () -> Unit
+) {
+    val locked = expire > now
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                "$label · ${TronRpc.formatSun(java.math.BigInteger.valueOf(sun))} TRX",
+                style = MaterialTheme.typography.bodySmall
+            )
+            if (expire > 0L) {
+                Text(
+                    if (locked) {
+                        stringResource(R.string.watch_tron_locked_until, formatTronTime(expire))
+                    } else {
+                        stringResource(R.string.watch_tron_unlockable)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        TextButton(onClick = onReclaim, enabled = !locked) {
+            Text(stringResource(R.string.watch_tron_reclaim))
+        }
+    }
+}
+
+private fun formatTronTime(epochSeconds: Long): String =
+    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+        .format(java.util.Date(epochSeconds * 1000L))
+
+@Composable
+private fun TronMultisigDialog(vm: WatchViewModel, pending: WatchViewModel.TronMultisig) {
+    AlertDialog(
+        onDismissRequest = vm::dismissTronMultisig,
+        title = { Text(stringResource(R.string.watch_tron_multisig_title)) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.watch_tron_weight, pending.currentWeight, pending.threshold),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    if (pending.enough) {
+                        stringResource(R.string.watch_tron_ready)
+                    } else {
+                        stringResource(R.string.watch_tron_waiting)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (pending.enough) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
+                )
+                if (pending.approved.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.watch_tron_approved, pending.approved.size),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    pending.approved.forEach { address ->
+                        Text(
+                            address,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.watch_tron_txid),
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Text(
+                    pending.txId,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace
+                )
+                AnimatedQr("GVT1${pending.signedJson}")
+                Text(
+                    stringResource(R.string.watch_tron_signed_qr_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = vm::broadcastTronMultisig, enabled = !vm.busy) {
+                Text(stringResource(R.string.watch_tron_broadcast))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = vm::dismissTronMultisig) {
+                Text(stringResource(R.string.watch_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun NativeTransferCard(vm: WatchViewModel, chain: Chain) {
+    var to by remember(chain) { mutableStateOf("") }
+    var amount by remember(chain) { mutableStateOf("") }
+    var memo by remember(chain) { mutableStateOf("") }
+    var destinationTag by remember(chain) { mutableStateOf("") }
+
+    GvCard {
+        Text(stringResource(R.string.watch_send_symbol, chain.symbol), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(10.dp))
+        QrInputField(
+            value = to,
+            onValueChange = { to = it },
+            label = stringResource(R.string.watch_recipient_address),
+            showQr = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        QrInputField(
+            value = amount,
+            onValueChange = { amount = it },
+            label = stringResource(R.string.watch_amount_symbol, chain.symbol),
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (chain == Chain.COSMOS) {
+            Spacer(Modifier.height(10.dp))
+            QrInputField(
+                value = memo,
+                onValueChange = { memo = it },
+                label = stringResource(R.string.watch_memo_optional),
+                showQr = false,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (chain == Chain.XRP) {
+            Spacer(Modifier.height(10.dp))
+            QrInputField(
+                value = destinationTag,
+                onValueChange = { destinationTag = it.filter(Char::isDigit).take(10) },
+                label = stringResource(R.string.watch_dest_tag_optional),
+                showQr = false,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_build_sign_request),
+            enabled = !vm.busy && to.isNotBlank() && amount.isNotBlank(),
+            onClick = {
+                when (chain) {
+                    Chain.SOLANA -> vm.buildSolanaTransfer(to, amount) {}
+                    Chain.COSMOS -> vm.buildCosmosTransfer(to, amount, memo) {}
+                    Chain.XRP -> vm.buildXrpTransfer(to, amount, destinationTag) {}
+                    Chain.TON -> vm.buildTonTransfer(to, amount) {}
+                    Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC ->
+                        vm.buildUtxoTransfer(to, amount) {}
+                    else -> Unit
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            when (chain) {
+                Chain.SOLANA -> stringResource(R.string.watch_solana_fee_note)
+                Chain.COSMOS -> stringResource(R.string.watch_cosmos_fee_note)
+                Chain.XRP -> stringResource(R.string.watch_xrp_fee_note)
+                Chain.TON -> stringResource(R.string.watch_ton_fee_note)
+                Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC ->
+                    stringResource(R.string.wvm_utxo_fee_note)
+                else -> ""
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        vm.message?.let {
+            Spacer(Modifier.height(8.dp))
+            GvBanner(it, error = true)
+        }
+    }
+}
+
+@Composable
+private fun AddTokenDialog(vm: WatchViewModel, chain: Chain, onDismiss: () -> Unit) {
+    var contract by remember { mutableStateOf("") }
+    var symbol by remember { mutableStateOf("") }
+    var decimals by remember { mutableStateOf(if (chain == Chain.TRON) "6" else "18") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.watch_add_chain_token, chain.displayName)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QrInputField(
+                    value = contract,
+                    onValueChange = { contract = it },
+                    label = stringResource(R.string.watch_contract_address),
+                    showQr = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                QrInputField(
+                    value = symbol,
+                    onValueChange = { symbol = it.uppercase().take(10) },
+                    label = stringResource(R.string.watch_symbol),
+                    showQr = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                QrInputField(
+                    value = decimals,
+                    onValueChange = { decimals = it.filter(Char::isDigit).take(2) },
+                    label = stringResource(R.string.watch_decimals),
+                    showQr = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                vm.addToken(chain, contract, symbol, decimals) { ok -> if (ok) onDismiss() }
+            }) { Text(stringResource(R.string.watch_add)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) } }
+    )
+}

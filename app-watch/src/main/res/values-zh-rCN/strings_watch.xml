@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tabs -->
+    <string name="watch_single_sig_tag">单签</string>
+    <string name="watch_tab_overview">概览</string>
+    <string name="watch_tab_receive">收款</string>
+    <string name="watch_tab_send">发送</string>
+    <string name="watch_tab_activity">活动</string>
+
+    <!-- Home / onboarding -->
+    <string name="watch_empty_btc_wallet">尚未导入 Bitcoin 钱包。点击下方按钮粘贴地址或扫码导入。</string>
+    <string name="watch_onboarding_connect">连接你的冷端</string>
+    <string name="watch_onboarding_desc">观察端只保存公钥与地址。签名始终在离线设备完成。</string>
+    <string name="watch_point_scan_title">导入冷端钱包</string>
+    <string name="watch_point_scan_desc">扫描冷端导出的 GVW1 二维码，一次导入多个钱包与链账户；也可在手动添加中按网络填写地址</string>
+    <string name="watch_point_watch_title">只读观察</string>
+    <string name="watch_point_watch_desc">余额、交易与 dApp 请求由联网设备处理</string>
+    <string name="watch_point_sign_title">离线签名</string>
+    <string name="watch_point_sign_desc">每条请求都由冷端逐字段核对后签名</string>
+    <string name="watch_import_cold_wallet">扫码导入冷端钱包</string>
+    <string name="watch_create_watch_wallet">手动创建多签观察钱包</string>
+    <string name="watch_manual_add">手动添加观察地址</string>
+
+    <!-- Wallet hero -->
+    <string name="watch_watch_wallet">观察钱包</string>
+    <string name="watch_available_balance">可用余额</string>
+    <string name="watch_syncing">同步中</string>
+    <string name="watch_sync">同步</string>
+    <string name="watch_not_synced">尚未同步</string>
+    <string name="watch_last_sync_time">最后同步时间</string>
+
+    <!-- Overview tab -->
+    <string name="watch_overview_subtitle">只读余额与收款入口</string>
+    <string name="watch_current_receive_address">当前收款地址</string>
+    <string name="watch_deriving_address">正在派生地址…</string>
+    <string name="watch_address_index_local">地址 #%1$d · 仅本机保存</string>
+    <string name="watch_show_receive_qr">显示收款二维码</string>
+    <string name="watch_onchain_balance">链上余额</string>
+    <string name="watch_tx_records">交易记录</string>
+    <string name="watch_tx_count">%1$d 笔</string>
+    <string name="watch_suggested_fee_rate">建议费率</string>
+    <string name="watch_not_fetched">尚未获取</string>
+    <string name="watch_quick_actions">快捷操作</string>
+    <string name="watch_refresh">刷新</string>
+    <string name="watch_fetch_fee_rate">获取费率</string>
+
+    <!-- Receive tab -->
+    <string name="watch_receive_qr_title">收款地址 #%1$d</string>
+    <string name="watch_receive_subtitle">当前地址 #%1$d</string>
+    <string name="watch_address_n">地址 #%1$d</string>
+    <string name="watch_qr_code">二维码</string>
+    <string name="watch_new_address">换新地址</string>
+    <string name="watch_receive_banner">收款地址按顺序派生，旧地址仍可继续收款。更换后请在冷端核对地址标签。</string>
+
+    <!-- Send tab -->
+    <string name="watch_send_subtitle">构造 PSBT，由冷端离线签名</string>
+    <string name="watch_tx_params">交易参数</string>
+    <string name="watch_recipient_address">收款地址</string>
+    <string name="watch_amount_btc">金额（BTC）</string>
+    <string name="watch_fee_rate">费率 sat/vB</string>
+    <string name="watch_build_psbt">生成待签 PSBT</string>
+    <string name="watch_change_note">找零将自动回到本钱包的找零链；手续费由费率与交易大小决定。</string>
+    <string name="watch_unsigned_psbt">待签 PSBT</string>
+    <string name="watch_pending_sign">待签名</string>
+    <string name="watch_show_qr">显示二维码</string>
+    <string name="watch_scan_signature">扫描签名</string>
+    <string name="watch_clear_psbt">清除当前 PSBT</string>
+    <string name="watch_sign_complete">签名完成</string>
+    <string name="watch_signed">已签名</string>
+    <string name="watch_tx_id">交易 ID</string>
+    <string name="watch_broadcast">广播交易</string>
+    <string name="watch_psbt_dialog_hint">在冷端选择扫码签名，完成后回到此处扫描签名结果。</string>
+    <string name="watch_close">关闭</string>
+    <string name="watch_broadcast_warning">广播后交易将进入内存池，无法撤销。请确认收款地址、金额与费率无误。</string>
+    <string name="watch_confirm_broadcast">确认广播</string>
+    <string name="watch_cancel">取消</string>
+    <string name="watch_tx_generated_title">交易已生成</string>
+    <string name="watch_tx_generated_message">已构建转账 %1$s BTC 至 %2$s 的未签名交易。</string>
+    <string name="watch_tx_generated_hint">点击下方按钮显示二维码，由冷端扫码签名。</string>
+    <string name="watch_wc_project_id">WalletConnect Project ID</string>
+    <string name="watch_wc_project_hint">填写 WalletConnect Cloud 的 Project ID，保存后重启应用生效。</string>
+    <string name="watch_save_wc_project">保存 Project ID</string>
+    <string name="watch_tron_resources">TRON 资源与治理</string>
+    <string name="watch_tron_bandwidth">可用带宽</string>
+    <string name="watch_tron_energy">可用能量</string>
+    <string name="watch_tron_frozen_bw">已质押带宽</string>
+    <string name="watch_tron_frozen_energy">已质押能量</string>
+    <string name="watch_tron_rewards">投票奖励</string>
+    <string name="watch_tron_votes">投票总数</string>
+    <string name="watch_tron_stake_title">质押 / 解押</string>
+    <string name="watch_tron_stake">质押</string>
+    <string name="watch_tron_unstake">解押</string>
+    <string name="watch_tron_delegate_title">代理资源</string>
+    <string name="watch_tron_receiver">接收地址</string>
+    <string name="watch_tron_lock">锁定代理</string>
+    <string name="watch_tron_lock_days">锁定天数（最少 3 天）</string>
+    <string name="watch_tron_lock_hint">锁定期间不能回收，到期后可回收。</string>
+    <string name="watch_tron_delegate">代理</string>
+    <string name="watch_tron_undelegate">取消代理</string>
+    <string name="watch_tron_vote_title">投票</string>
+    <string name="watch_tron_witness">超级代表地址</string>
+    <string name="watch_tron_vote_count">票数</string>
+    <string name="watch_tron_vote">投票</string>
+    <string name="watch_tron_claim">领取投票奖励</string>
+    <string name="watch_tron_withdraw_expire">提取到期解押</string>
+    <string name="watch_tron_cancel_unfreeze">取消全部解押</string>
+    <string name="watch_tron_permission_owner">Owner 权限 %1$s</string>
+    <string name="watch_tron_permission_active">Active 权限 %1$s</string>
+    <string name="watch_tron_multisig">多签</string>
+    <string name="watch_tron_fetch_title">链上待签交易</string>
+    <string name="watch_tron_txid">交易 ID</string>
+    <string name="watch_tron_fetch">获取</string>
+    <string name="watch_tron_import_title">多签签名</string>
+    <string name="watch_tron_import_hint">也可在 dApp 页扫描 GVT1 二维码导入。</string>
+    <string name="watch_tron_signed_json">已签名交易 JSON</string>
+    <string name="watch_tron_import">导入已签名交易</string>
+    <string name="watch_tron_multisig_title">多签交易</string>
+    <string name="watch_tron_weight">签名权重 %1$d / %2$d</string>
+    <string name="watch_tron_approved">已批准地址：%1$d</string>
+    <string name="watch_tron_ready">签名权重已满足，可以广播</string>
+    <string name="watch_tron_waiting">签名权重不足，请将二维码交给下一位签名者</string>
+    <string name="watch_tron_broadcast">广播</string>
+    <string name="watch_tron_signed_qr_hint">其他签名者在 dApp 页扫描此二维码后继续。</string>
+    <string name="watch_tron_delegation_list">已代理给</string>
+    <string name="watch_tron_no_delegations">本账户暂无对外代理的资源。</string>
+    <string name="watch_tron_reclaim_bandwidth">带宽</string>
+    <string name="watch_tron_reclaim_energy">能量</string>
+    <string name="watch_tron_reclaim">回收</string>
+    <string name="watch_tron_locked_until">锁定至 %1$s</string>
+    <string name="watch_tron_unlockable">已解锁，可立即回收</string>
+    <string name="watch_tron_vote_hint">按预估年化收益率排序的前十超级代表，点击选择。</string>
+    <string name="watch_tron_witness_loading">正在加载超级代表…</string>
+    <string name="watch_tron_witness_empty">暂无超级代表，可点刷新重试。</string>
+    <string name="watch_tron_witness_selected">已选</string>
+    <string name="watch_tron_witness_meta">年化 %1$s%% · %2$d 票</string>
+    <string name="watch_tron_pending_fetch">拉取待签交易</string>
+    <string name="watch_tron_pending_count">本账户有 %1$d 笔待签交易</string>
+    <string name="watch_tron_api_key">TronGrid API Key（可选）</string>
+    <string name="watch_scan_paste">或粘贴二维码内容</string>
+    <string name="watch_scan_apply">使用</string>
+
+    <!-- Activity tab -->
+    <string name="watch_activity_subtitle">来自节点同步的交易记录</string>
+    <string name="watch_empty_tx">暂无交易记录。完成一次同步后显示。</string>
+    <string name="watch_tx_in">收</string>
+    <string name="watch_tx_out">发</string>
+    <string name="watch_block_height"> · 区块 %1$d</string>
+    <string name="watch_confirmed">已确认</string>
+    <string name="watch_unconfirmed">待确认</string>
+
+    <!-- Settings -->
+    <string name="watch_network_nodes">网络节点</string>
+    <string name="watch_nodes_subtitle">观察端通过节点读取链上数据并广播</string>
+    <string name="watch_save_node">保存节点地址</string>
+    <string name="watch_save_evm_node">保存 EVM 节点</string>
+    <string name="watch_save_tron_node">保存 TRON 节点</string>
+    <string name="watch_save_solana_node">保存 Solana 节点</string>
+    <string name="watch_save_cosmos_node">保存 Cosmos 节点</string>
+    <string name="watch_save_xrp_node">保存 XRP 节点</string>
+    <string name="watch_save_ton_node">保存 TON 节点</string>
+    <string name="watch_chain_accounts">链账户</string>
+    <string name="watch_chain_accounts_subtitle">由冷端导出或独立导入</string>
+    <string name="watch_no_chain_accounts">冷端导出的钱包尚未附带链账户。</string>
+    <string name="watch_delete_chain_account">删除链账户</string>
+    <string name="watch_wallets_subtitle">只读描述符与本地区块链数据</string>
+    <string name="watch_no_wallets">尚未创建观察钱包。</string>
+    <string name="watch_delete_watch_wallet">删除观察钱包</string>
+    <string name="watch_delete_wallet_msg">将删除“%1$s”的本地同步数据与描述符配置。链上资产不受影响。</string>
+    <string name="watch_delete">删除</string>
+
+    <!-- Import / export dialogs -->
+    <string name="watch_scan_import">扫码导入</string>
+    <string name="watch_import_wallet_title">导入冷端钱包</string>
+    <string name="watch_import_paste_label">GVW1 导入文本</string>
+    <string name="watch_import_paste_hint">粘贴冷端导出的 GVW1 文本，或使用扫码</string>
+    <string name="watch_paste_required">请先粘贴导入文本</string>
+    <string name="watch_manual_add_title">手动添加观察地址</string>
+    <string name="watch_select_network">选择网络</string>
+    <string name="watch_address_label">地址</string>
+    <string name="watch_manual_address_hint">使用 %1$s 地址观察；可构造交易，由冷端签名后广播。</string>
+    <string name="watch_address_only_banner">该钱包由粘贴地址导入，可构造交易并由冷端签名后广播。</string>
+    <string name="watch_address_only_tag">仅观察地址</string>
+    <string name="watch_address_manual">手动导入的地址</string>
+    <string name="watch_import_accounts_title">导入 %1$d 个链账户</string>
+    <string name="watch_import_wallets_title">导入 %1$d 个钱包</string>
+    <string name="watch_wallet_name">钱包名称</string>
+    <string name="watch_standalone_accounts">另有 %1$d 个独立导入账户：%2$s</string>
+    <string name="watch_list_separator">、</string>
+    <string name="watch_import">导入</string>
+
+    <!-- Create wallet dialog -->
+    <string name="watch_new_wallet">新建观察钱包</string>
+    <string name="watch_addr_derivation">地址类型与派生路径</string>
+    <string name="watch_threshold">阈值 m</string>
+    <string name="watch_cosigner_keys">共同签名方公钥</string>
+    <string name="watch_keys_hint">每行一份公钥，格式 [主指纹/派生路径]xpub…；可从冷端钱包详情逐个扫码添加。</string>
+    <string name="watch_create">创建</string>
+
+    <!-- Chain account panel -->
+    <string name="watch_import_account">导入账户</string>
+    <string name="watch_chain_not_exported">冷端尚未导出 %1$s 账户。请在冷端导入私钥或重新导出。</string>
+    <string name="watch_awaiting_cold_sign">待冷端签名</string>
+    <string name="watch_forward_hint">显示二维码由冷端扫描，核对后签名，再扫描冷端返回的 GVS1 结果。</string>
+    <string name="watch_request_qr">请求二维码</string>
+    <string name="watch_fetch_signature">取回签名</string>
+    <string name="watch_tokens">代币</string>
+    <string name="watch_add">添加</string>
+    <string name="watch_balance_value">余额 %1$s</string>
+    <string name="watch_delete_token">删除代币</string>
+    <string name="watch_no_tokens">尚未添加代币。添加后可在发送页选择 ERC-20 / TRC-20。</string>
+    <string name="watch_readonly_banner">%1$s 当前为只读地址展示，离线签名尚未接入。</string>
+    <string name="watch_records_subtitle">本地保存的签名与广播结果</string>
+    <string name="watch_cold_sign_request">冷端签名请求</string>
+    <string name="watch_scan_cold_signature">扫描冷端签名结果</string>
+
+    <!-- Chain account card -->
+    <string name="watch_cardano_note">Cardano 企业地址，不含质押部分</string>
+    <string name="watch_substrate_note">Substrate Ed25519 账户，SS58 前缀 42</string>
+    <string name="watch_address_qr">地址二维码</string>
+    <string name="watch_chain_address">%1$s 地址</string>
+
+    <!-- Chain balance / send / transfer -->
+    <string name="watch_querying">查询中…</string>
+    <string name="watch_native">原生</string>
+    <string name="watch_contract_address">合约地址</string>
+    <string name="watch_trc20_contract">TRC-20 合约地址</string>
+    <string name="watch_decimals">精度</string>
+    <string name="watch_erc1155_amount">id:数量</string>
+    <string name="watch_amount">金额</string>
+    <string name="watch_build_sign_request">生成签名请求</string>
+    <string name="watch_add_token">添加代币</string>
+    <string name="watch_evm_fee_note">手续费按节点返回的 baseFee 与优先费估算；冷端会显示 gas 与费用字段。</string>
+    <string name="watch_tron_fee_note">TRC-20 手续费上限 30 TRX；冷端会显示 raw_data 与 fee_limit。</string>
+    <string name="watch_send_symbol">发送 %1$s</string>
+    <string name="watch_amount_symbol">金额（%1$s）</string>
+    <string name="watch_memo_optional">Memo（可选）</string>
+    <string name="watch_dest_tag_optional">目的标签（可选）</string>
+    <string name="watch_solana_fee_note">手续费固定 5000 lamports；节点提供最近区块哈希。</string>
+    <string name="watch_cosmos_fee_note">手续费 0.005 ATOM，gas 200000；chainId 由节点返回。</string>
+    <string name="watch_xrp_fee_note">LastLedgerSequence 取当前账本 + 20；目的标签可选。</string>
+    <string name="watch_ton_fee_note">首次转账（seqno 0）会附带 StateInit 部署 V4R2 钱包，有效期 90 秒。</string>
+    <string name="watch_add_chain_token">添加 %1$s 代币</string>
+    <string name="watch_symbol">符号</string>
+
+    <!-- dApp -->
+    <string name="watch_dapp">dApp 请求</string>
+    <string name="watch_dapp_subtitle">扫描、核对并由冷端签名</string>
+    <string name="watch_scan_protocol">扫码协议</string>
+    <string name="watch_scan_request">扫描请求</string>
+    <string name="watch_pending">待处理</string>
+    <string name="watch_pending_subtitle">本地保留最近 20 条</string>
+    <string name="watch_dapp_empty">扫描 dApp 或 WalletConnect 请求后在此核对。</string>
+    <string name="watch_forward_cold">转发冷端</string>
+    <string name="watch_forward_cold_desc">冷端扫码核对后签名；签名结果由观察端取回。</string>
+    <string name="watch_wc_desc">连接桌面浏览器与移动端 dApp</string>
+    <string name="watch_wc_connected">已连接</string>
+    <string name="watch_wc_connecting">连接中</string>
+    <string name="watch_wc_error">错误</string>
+    <string name="watch_wc_disconnected">未连接</string>
+    <string name="watch_no_wc_session">未连接 dApp</string>
+    <string name="watch_disconnect">断开</string>
+    <string name="watch_connect_wc">连接 WalletConnect dApp</string>
+    <string name="watch_connect_name">连接 %1$s</string>
+    <string name="watch_chains_label">链：%1$s</string>
+    <string name="watch_account_label">账户：%1$s</string>
+    <string name="watch_no_evm_address">无 EVM 地址</string>
+    <string name="watch_approve">批准</string>
+    <string name="watch_reject">拒绝</string>
+    <string name="watch_unknown_source">未知来源</string>
+    <string name="watch_forbidden_sign">禁止签名</string>
+    <string name="watch_risk_count">风险 %1$d</string>
+    <string name="watch_raw_request">原始请求</string>
+    <string name="watch_has_risks">存在风险</string>
+    <string name="watch_signature_result">签名结果</string>
+    <string name="watch_clear">清除</string>
+    <string name="watch_scan_dapp_request">扫描 dApp 请求</string>
+    <string name="watch_tc_desc">扫描 TON Connect tc:// 链接，或从浏览器直接拉起</string>
+    <string name="watch_no_tc_session">未连接 TON Connect dApp</string>
+    <string name="watch_tc_proof_warning">该 dApp 请求 ton_proof。GapVault 会返回该项不支持，连接仍可继续。</string>
+    <string name="watch_tc_manifest_label">dApp：%1$s</string>
+
+    <!-- PSBT scan dialog -->
+    <string name="watch_scan_signed_psbt">扫描已签名 PSBT</string>
+    <string name="watch_received">已接收 %1$d%%</string>
+    <string name="watch_qr_align_hint">对准冷端屏幕，多帧二维码会自动拼接。</string>
+    <string name="watch_not_confirmed">待确认</string>
+    <string name="watch_usdt_estimate">≈ %1$s USDT</string>
+</resources>
