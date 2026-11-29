@@ -25,6 +25,8 @@
     <string name="core_private_key_export_failed">导出私钥失败</string>
     <string name="core_seed_export_failed">导出助记词失败</string>
     <string name="core_message_title">提示</string>
+    <string name="core_message_show_details">查看技术详情</string>
+    <string name="core_message_hide_details">收起详情</string>
     <string name="core_message_ok">确定</string>
     <string name="core_address_delete_failed">删除地址失败</string>
     <string name="core_rename_failed">重命名失败</string>

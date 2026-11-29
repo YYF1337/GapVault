@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -196,10 +198,30 @@ internal fun SensitiveActionGate(
 @Composable
 internal fun MessageDialog(vm: ColdViewModel) {
     val text = vm.message ?: return
+    // 长错误信息两段式展示：先给一句话结论，技术细节默认折叠，可展开查看。
+    val lengthy = text.length > 160 || text.contains('\n')
+    var expanded by remember(text) { mutableStateOf(!lengthy) }
     AlertDialog(
         onDismissRequest = vm::clearMessage,
         title = { Text(stringResource(R.string.core_message_title)) },
-        text = { Text(text) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    if (expanded) text else text.lineSequence().first().take(160),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (lengthy) {
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(
+                            stringResource(
+                                if (expanded) R.string.core_message_hide_details
+                                else R.string.core_message_show_details
+                            )
+                        )
+                    }
+                }
+            }
+        },
         confirmButton = {
             TextButton(onClick = vm::clearMessage) {
                 Text(stringResource(R.string.core_message_ok))

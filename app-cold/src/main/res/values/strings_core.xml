@@ -25,6 +25,8 @@
     <string name="core_private_key_export_failed">Failed to export private key</string>
     <string name="core_seed_export_failed">Failed to export recovery phrase</string>
     <string name="core_message_title">Notice</string>
+    <string name="core_message_show_details">Technical details</string>
+    <string name="core_message_hide_details">Hide details</string>
     <string name="core_message_ok">OK</string>
     <string name="core_address_delete_failed">Failed to delete address</string>
     <string name="core_rename_failed">Rename failed</string>
