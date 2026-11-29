@@ -1003,6 +1003,26 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 观察端总资产（USDT 估算）。
+     *
+     * 仅统计已知价格且有余额的链；任一价格缺失时跳过该链，宁少不多。
+     */
+    fun totalUsdtValue(): String? {
+        val chains = (listOf(Chain.BTC) + allChainAccounts.map { it.second.chain }).distinct()
+        var total = 0.0
+        var counted = false
+        chains.forEach { chain ->
+            val price = FiatPrice.cached(chain) ?: return@forEach
+            val amount = balanceDecimal(chain)
+            if (amount <= 0.0) return@forEach
+            total += amount * price
+            counted = true
+        }
+        if (!counted) return null
+        return String.format(java.util.Locale.US, "%,.2f", total)
+    }
+
     fun endpointFor(chain: Chain): String = when (chain) {
         Chain.EVM -> evmRpc
         Chain.TRON -> tronApi

@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- UX: watch home shows an estimated total portfolio value (USDT) across the chains whose prices and balances are known, skipping unknown prices instead of guessing.
 - UX: cold wallet detail gains a direct "view addresses & QR" entry for seed and multisig wallets, so receiving no longer requires backing out to the wallet list.
 - UX: Monero card now shows fiat value, watch-only badge, scan progress, "updated at" timestamp and a stale-data warning when the LWS query fails; an info sheet explains view-key trust boundaries and the key-image limitation.
 - UX: sensitive QR sheets (mnemonic, private key, view key) enable `FLAG_SECURE` while visible; address QR sheets gain one-tap copy.
