@@ -22,7 +22,10 @@ object FiatPrice {
         Chain.LTC to "litecoin",
         Chain.DOGE to "dogecoin",
         Chain.BCH to "bitcoin-cash",
-        Chain.ZEC to "zcash"
+        Chain.ZEC to "zcash",
+        Chain.NEAR to "near",
+        Chain.SUI to "sui",
+        Chain.APTOS to "aptos"
     )
 
     private const val REFRESH_MILLIS = 5 * 60_000L

@@ -77,9 +77,9 @@ data class TxIntent(
 | XRP | 是 | hex/WIF | 是 | Payment（XRP） | 是 | 冷端按字段重建，DER 签名 |
 | Solana | 是 | 32/64 字节、Base58、JSON 数组 | 是 | System 转账 | 是 | 仅单签名单指令 |
 | TON | 是 | 32/64 字节 | 是 | V4R2 外部消息 | 是 | 首次转账附带 StateInit |
-| NEAR | 是 | 32/64 字节 | 否 | 否 | 否 | 仅地址 |
-| Sui | 是 | 32/64 字节 | 否 | 否 | 否 | 仅地址 |
-| Aptos | 是 | 32/64 字节 | 否 | 否 | 否 | 仅地址 |
+| NEAR | 是 | 32/64 字节 | 是 | 否 | 否 | 余额只读，view_account |
+| Sui | 是 | 32/64 字节 | 是 | 否 | 否 | 余额只读，suix_getBalance |
+| Aptos | 是 | 32/64 字节 | 是 | 否 | 否 | 余额只读，CoinStore 资源 |
 | Filecoin | 是 | hex/WIF | 否 | 否 | 否 | f1 地址 |
 | CKB | 是 | hex/WIF | 否 | 否 | 否 | bech32m |
 | Cardano | 否 | 32/64 字节 | 否 | 否 | 否 | 企业地址 |

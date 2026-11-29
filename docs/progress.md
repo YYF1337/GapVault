@@ -26,9 +26,9 @@
 | XRP | 是 | hex / WIF | 是 | XRP | XRP | 是 | 可用（Payment） |
 | Solana | 是 | 32/64 字节 hex、Base58、JSON 数组 | 是 | SOL | SOL | 是 | 可用（System 转账） |
 | TON | 是 | 32/64 字节 hex / Base58 | 是 | TON | TON | 是 | 可用（V4R2） |
-| NEAR | 是 | 32/64 字节 | 是 | 否 | 否 | 否 | 地址与只读 |
-| Sui | 是 | 32/64 字节 | 是 | 否 | 否 | 否 | 地址与只读 |
-| Aptos | 是 | 32/64 字节 | 是 | 否 | 否 | 否 | 地址与只读 |
+| NEAR | 是 | 32/64 字节 | 是 | 是 | 否 | 否 | 余额只读；未入金账户显示 0 |
+| Sui | 是 | 32/64 字节 | 是 | 是 | 否 | 否 | 余额只读 |
+| Aptos | 是 | 32/64 字节 | 是 | 是 | 否 | 否 | 余额只读；未入金账户显示 0 |
 | Filecoin | 是 | hex / WIF | 是 | 否 | 否 | 否 | f1 地址与只读 |
 | CKB | 是 | hex / WIF | 是 | 否 | 否 | 否 | bech32m 地址与只读 |
 | Cardano | 否 | 32/64 字节种子 | 是 | 否 | 否 | 否 | 企业地址；非 CIP-1852 |
@@ -87,7 +87,7 @@
 ### P1
 
 1. TRON TronLink 实时会话（当前仅扫码导入与转发）。
-2. NEAR、Sui、Aptos、Filecoin、CKB 的余额与转账。
+2. NEAR、Sui、Aptos 的转账与冷端签名（余额查询已接入）；Filecoin、CKB 的余额与转账。
 3. Cardano：CIP-1852 派生、质押地址、交易签名。
 4. Substrate：sr25519 与 SS58 网络前缀配置。
 
@@ -132,6 +132,9 @@ WALLETCONNECT_PROJECT_ID=你的项目ID ./gradlew :app-watch:assembleDebug
 | Cosmos REST | `https://cosmos-rest.publicnode.com` | Cosmos 余额、账户与广播 |
 | XRP RPC | `https://xrpl.ws` | XRP 账户、手续费与提交 |
 | TON API | `https://toncenter.com/api/v2` | TON 钱包状态与 BOC 广播 |
+| NEAR RPC | `https://rpc.mainnet.near.org` | NEAR 余额（view_account） |
+| Sui RPC | `https://fullnode.mainnet.sui.io:443` | Sui 余额（suix_getBalance） |
+| Aptos REST | `https://fullnode.mainnet.aptoslabs.com/v1` | Aptos 余额（CoinStore 资源） |
 
 节点地址仅允许 `https://`，可在设置页修改并持久化。
 
