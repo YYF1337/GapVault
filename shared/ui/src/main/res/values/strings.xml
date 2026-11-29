@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qr_data_qr_cd">Data QR code</string>
+    <string name="qr_psbt_qr_cd">PSBT QR code</string>
+    <string name="qr_ur_frame">UR frame %1$d/%2$d</string>
+    <string name="qr_camera_permission_required">Camera permission is required</string>
+    <string name="qr_scan_input">Scan</string>
+    <string name="qr_scan_hint">Place the QR code inside the viewfinder.</string>
+    <string name="qr_cancel">Cancel</string>
+    <string name="qr_show_qr">Show QR code</string>
+    <string name="qr_sensitive_data_warning">This data contains public keys and derivation paths, which may be linked to all addresses of the account.</string>
+    <string name="qr_show_title">Show %1$s</string>
+    <string name="qr_qr_code_title">%1$s QR code</string>
+    <string name="qr_close">Close</string>
+    <string name="qr_confirm_show">I confirm, show it</string>
+    <string name="qr_privacy_notice">Confirm that no one is around, no camera is pointing at you, and the device is not screen-recording. Screenshots, photos, and copying to the clipboard are prohibited.</string>
+    <string name="qr_pending_confirmation">Pending confirmation</string>
+    <string name="qr_rate_unknown">Cannot estimate</string>
+    <string name="qr_warning_missing_prevout">Missing previous output info for an input; amounts and fee cannot be verified</string>
+    <string name="qr_warning_foreign_input">Contains an input that does not belong to this wallet</string>
+    <string name="qr_warning_non_standard_sighash">Signature hash type is not SIGHASH_ALL</string>
+    <string name="qr_warning_invalid_fee">Outputs exceed inputs; fee is negative</string>
+    <string name="qr_warning_rbf">Transaction is RBF-enabled and may still be replaced after signing</string>
+<string name="qr_network_mainnet">Mainnet</string>
+<string name="qr_network_testnet">Testnet</string>
+<string name="qr_script_p2wsh">P2WSH (bc1q)</string>
+<string name="qr_script_p2sh_p2wsh">P2SH-P2WSH (3…)</string>
+<string name="qr_script_p2sh">P2SH (3…)</string>
+</resources>

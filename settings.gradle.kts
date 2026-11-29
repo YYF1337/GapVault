@@ -11,10 +11,13 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         google()
+        maven("https://jitpack.io")
     }
 }
 
 rootProject.name = "GapVault"
 
-include(":core")
+include(":shared:core")
+include(":shared:ui")
 include(":app-cold")
+include(":app-watch")
