@@ -969,7 +969,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         Chain.BCH -> "https://api.blockchair.com/bitcoin-cash"
         Chain.ZEC -> "https://api.blockchair.com/zcash"
         Chain.NEAR -> "https://rpc.mainnet.near.org"
-        Chain.SUI -> "https://fullnode.mainnet.sui.io:443"
+        Chain.SUI -> "https://graphql.mainnet.sui.io/graphql"
         Chain.APTOS -> "https://fullnode.mainnet.aptoslabs.com/v1"
         else -> ""
     }
