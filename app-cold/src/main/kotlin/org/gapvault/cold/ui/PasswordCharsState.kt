@@ -1,7 +1,10 @@
 package org.gapvault.cold.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import org.gapvault.shared.ui.QrInputField
 
@@ -12,7 +15,9 @@ import org.gapvault.shared.ui.QrInputField
  * 输入回调产生的中间 String 由 Compose 框架持有，无法抹除，属平台限制。
  */
 internal class PasswordCharsState {
-    private var chars: CharArray = CharArray(0)
+    // 必须是 Compose 可观察状态：明文不落 String，但变更要触发重组，
+    // 否则输入框不刷新、确认匹配与按钮可用性都会停留在旧值。
+    private var chars by mutableStateOf(CharArray(0))
 
     val length: Int
         get() = chars.size
@@ -25,7 +30,6 @@ internal class PasswordCharsState {
         chars.fill('\u0000')
         chars = text.toCharArray()
     }
-
     /** 提交给业务层的副本；由调用方在用完后清零。 */
     fun copy(): CharArray = chars.copyOf()
 
