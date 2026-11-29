@@ -74,6 +74,8 @@
     <string name="watch_broadcast_warning">广播后交易将进入内存池，无法撤销。请确认收款地址、金额与费率无误。</string>
     <string name="watch_confirm_broadcast">确认广播</string>
     <string name="watch_cancel">取消</string>
+    <string name="watch_rename_address">重命名地址</string>
+    <string name="watch_rename_save">保存</string>
     <string name="watch_tx_generated_title">交易已生成</string>
     <string name="watch_tx_generated_message">已构建转账 %1$s BTC 至 %2$s 的未签名交易。</string>
     <string name="watch_tx_generated_hint">点击下方按钮显示二维码，由冷端扫码签名。</string>
@@ -211,7 +213,17 @@
     <string name="watch_readonly_banner">%1$s 当前为只读地址展示，离线签名尚未接入。</string>
     <string name="watch_zec_transparent_only">Zcash：完整支持 t1 透明地址。屏蔽地址（z 开头）无法在线下观察或签名；统一地址（u 开头）仅能向其透明接收者付款。</string>
     <string name="watch_monero_watch_title">Monero 余额（view-only）</string>
+    <string name="watch_monero_watchonly_tag">watch-only</string>
+    <string name="watch_monero_cold_sign_note">转账必须由冷端签名，本机只能观察。</string>
+    <string name="watch_monero_syncing">同步中 %1$d%%</string>
+    <string name="watch_monero_updated_at">更新于 %1$s</string>
+    <string name="watch_monero_never_updated">尚未查询</string>
+    <string name="watch_monero_stale">上次查询失败，上方余额可能已过期。</string>
+    <string name="watch_monero_info_title">view-only 门罗如何工作</string>
+    <string name="watch_monero_info_body">冷端导出 view key 后，本机可以读取全部收支记录，但无法动用资金——花费始终需要冷端的 spend key。\n\n查询会发送到设置中配置的轻钱包服务，该服务因此可见你的完整交易历史；需要完整隐私请自建 monero-lws。\n\n观察钱包无法计算 key image，已花输出只能估算，因此余额是“仍可花费”的上界。</string>
+    <string name="watch_monero_info_close">知道了</string>
     <string name="watch_chain_address_only">仅地址</string>
+    <string name="watch_section_connect">连接</string>
     <string name="watch_chain_address_only_hint">%1$s 目前仅保存观察地址，余额与交易查询尚未接入。</string>
     <string name="watch_monero_watch_hint">在冷端钱包详情导出 view key 后粘贴到这里。spend key 永不离开冷端设备，本端只能观察。</string>
     <string name="watch_monero_viewkey_label">View key（64 位十六进制）</string>
@@ -220,6 +232,8 @@
     <string name="watch_monero_available">可用余额（估算）</string>
     <string name="watch_monero_received">累计收到</string>
     <string name="watch_monero_sent">疑似已花</string>
+    <string name="watch_monero_locked">锁定中</string>
+    <string name="watch_pending_confirmation">等待确认</string>
     <string name="watch_monero_height">扫描高度 %1$s / %2$s</string>
     <string name="watch_monero_remove">删除 view key</string>
     <string name="watch_monero_history">Monero 交易</string>

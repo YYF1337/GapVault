@@ -28,6 +28,8 @@ internal object AppSettings {
     private const val KEY_THEME = "theme_mode"
     private const val KEY_AUTO_LOCK = "auto_lock_seconds"
     private const val KEY_LANGUAGE = "language_mode"
+    private const val KEY_MONERO_SUB_MAJOR = "monero_sub_major"
+    private const val KEY_MONERO_SUB_MINOR = "monero_sub_minor"
 
     private var prefs: SharedPreferences? = null
 
@@ -39,6 +41,12 @@ internal object AppSettings {
         private set
 
     var languageMode by mutableStateOf(LanguageMode.SYSTEM)
+        private set
+
+    /** 上次生成门罗子地址使用的账户/索引；非敏感，仅用于免重复输入。 */
+    var moneroSubMajor by mutableStateOf(0)
+        private set
+    var moneroSubMinor by mutableStateOf(0)
         private set
 
     /** 锁定策略变化后的通知，用于立即重排计时。 */
@@ -54,6 +62,8 @@ internal object AppSettings {
         languageMode = runCatching {
             LanguageMode.valueOf(store.getString(KEY_LANGUAGE, LanguageMode.SYSTEM.name)!!)
         }.getOrDefault(LanguageMode.SYSTEM)
+        moneroSubMajor = store.getInt(KEY_MONERO_SUB_MAJOR, 0).coerceIn(0, 100_000)
+        moneroSubMinor = store.getInt(KEY_MONERO_SUB_MINOR, 0).coerceIn(0, 100_000)
     }
 
     fun updateTheme(mode: ThemeMode) {
@@ -71,5 +81,14 @@ internal object AppSettings {
     fun updateLanguage(mode: LanguageMode) {
         languageMode = mode
         prefs?.edit()?.putString(KEY_LANGUAGE, mode.name)?.apply()
+    }
+
+    fun updateMoneroSubaddress(major: Int, minor: Int) {
+        moneroSubMajor = major.coerceIn(0, 100_000)
+        moneroSubMinor = minor.coerceIn(0, 100_000)
+        prefs?.edit()
+            ?.putInt(KEY_MONERO_SUB_MAJOR, moneroSubMajor)
+            ?.putInt(KEY_MONERO_SUB_MINOR, moneroSubMinor)
+            ?.apply()
     }
 }

@@ -25,7 +25,8 @@ object FiatPrice {
         Chain.ZEC to "zcash",
         Chain.NEAR to "near",
         Chain.SUI to "sui",
-        Chain.APTOS to "aptos"
+        Chain.APTOS to "aptos",
+        Chain.XMR to "monero"
     )
 
     private const val REFRESH_MILLIS = 5 * 60_000L

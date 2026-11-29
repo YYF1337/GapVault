@@ -162,6 +162,12 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var moneroLoading by mutableStateOf(false)
         private set
+    /** 最近一次成功查询时间；失败时保留旧值用于「可能过期」提示。 */
+    var moneroUpdatedAt by mutableStateOf(0L)
+        private set
+    /** 最近一次查询失败原因；成功后清空。 */
+    var moneroError by mutableStateOf<String?>(null)
+        private set
     /** view key 存储变更计数；用于触发界面刷新。 */
     var moneroKeyVersion by mutableIntStateOf(0)
         private set
@@ -327,6 +333,17 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun removeStandaloneAccount(id: String) {
         standaloneAccounts = standaloneAccounts.filterNot { it.id == id }
         store.accounts = standaloneAccounts
+    }
+
+    /** 重命名观察地址；空白输入保持原名，避免出现无标题条目。 */
+    fun renameStandaloneAccount(id: String, label: String) {
+        val trimmed = label.trim().take(40)
+        if (trimmed.isEmpty()) return
+        standaloneAccounts = standaloneAccounts.map {
+            if (it.id == id) it.copy(label = trimmed) else it
+        }
+        store.accounts = standaloneAccounts
+        message = str(R.string.wvm_account_renamed)
     }
 
     fun selectChain(chain: Chain) {
@@ -926,6 +943,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 余额整单位数值；USDT 换算用。 */
     fun balanceDecimal(chain: Chain): Double {
+        if (chain == Chain.XMR) {
+            val info = moneroInfo ?: return 0.0
+            return java.math.BigDecimal(info.balance, 12).toDouble()
+        }
         val decimals = DECIMALS[chain] ?: return 0.0
         val raw = if (chain == Chain.BTC) BigInteger.valueOf(balanceSat) else balanceFor(chain)
         return java.math.BigDecimal(raw, decimals).toDouble()
@@ -1009,7 +1030,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             Chain.TON -> refreshTon()
             Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC -> refreshUtxo(chain)
             Chain.NEAR, Chain.SUI, Chain.APTOS -> refreshAccountChain(chain)
-            Chain.XMR -> refreshMonero()
+            Chain.XMR -> {
+                refreshMonero()
+                refreshPrices()
+            }
             else -> Unit
         }
     }
@@ -1042,6 +1066,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
         moneroKeyVersion++
         refreshMonero()
+        refreshPrices()
         onResult(true)
     }
 
@@ -1049,6 +1074,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         accountsFor(Chain.XMR).firstOrNull()?.let { moneroKeys.remove(it.second.address) }
         moneroInfo = null
         moneroTxs = emptyList()
+        moneroUpdatedAt = 0L
+        moneroError = null
         moneroKeyVersion++
     }
 
@@ -1073,8 +1100,12 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             result.onSuccess {
                 moneroInfo = it.first
                 moneroTxs = it.second
+                moneroUpdatedAt = System.currentTimeMillis()
+                moneroError = null
             }.onFailure {
-                message = it.message ?: str(R.string.wvm_monero_lws_failed, "")
+                val text = it.message ?: str(R.string.wvm_monero_lws_failed, "")
+                moneroError = text
+                message = text
             }
         }
     }

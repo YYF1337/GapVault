@@ -7,6 +7,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- UX: cold wallet detail gains a direct "view addresses & QR" entry for seed and multisig wallets, so receiving no longer requires backing out to the wallet list.
+- UX: Monero card now shows fiat value, watch-only badge, scan progress, "updated at" timestamp and a stale-data warning when the LWS query fails; an info sheet explains view-key trust boundaries and the key-image limitation.
+- UX: sensitive QR sheets (mnemonic, private key, view key) enable `FLAG_SECURE` while visible; address QR sheets gain one-tap copy.
+- UX: address book entries can be renamed; cold wallet picker gains search when there are more than four wallets; Monero subaddress dialog remembers the last account/index.
 - Monero: consensus transaction parser (version 1/2, RingCT up to CLSAG) extracting inputs/ring size, key images, output keys, fee, tx public key and payment id; validated field by field against a real mainnet transaction and monerod's decoded JSON. Internal foundation for cold-side review and signing.
 - Monero: subaddress receive UI in the cold app (account/index selection, derived address QR), backed by the verified derivation code; index 0/0 shows the primary address.
 - Monero: view-only balance and transaction history via a monero-lws / MyMonero-compatible light wallet server (default community endpoint, configurable, with a connection test). The view key is exported from the cold app, stored with Android Keystore AES-256-GCM on the watch device, and sent over HTTPS to the configured server — the UI states this privacy trade-off explicitly.
