@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Monero: consensus transaction parser (version 1/2, RingCT up to CLSAG) extracting inputs/ring size, key images, output keys, fee, tx public key and payment id; validated field by field against a real mainnet transaction and monerod's decoded JSON. Internal foundation for cold-side review and signing.
 - Monero: subaddress receive UI in the cold app (account/index selection, derived address QR), backed by the verified derivation code; index 0/0 shows the primary address.
 - Monero: view-only balance and transaction history via a monero-lws / MyMonero-compatible light wallet server (default community endpoint, configurable, with a connection test). The view key is exported from the cold app, stored with Android Keystore AES-256-GCM on the watch device, and sent over HTTPS to the configured server — the UI states this privacy trade-off explicitly.
 - Zcash: ZIP-316 unified address decoding (Bech32m + F4Jumble + TLV, validated against the librustzcash vector) with Sapling/Orchard/transparent receiver extraction; payments can be sent to a unified address's transparent receiver with an explicit "funds arrive transparently" notice.
