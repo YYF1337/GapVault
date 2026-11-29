@@ -54,6 +54,14 @@
     <string name="wvm_zec_p2sh_unsupported">Transparent P2SH Zcash addresses (t3…) are not supported; use a t1 address.</string>
     <string name="wvm_zec_recipient_unsupported">This Zcash address cannot be paid by this wallet: use t1, or a unified address that contains a transparent receiver.</string>
     <string name="wvm_zec_unified_transparent">Paid the transparent receiver %1$s of this unified address — funds arrive in the transparent pool, not shielded.</string>
+    <string name="wvm_monero_viewkey_invalid">View key must be 64 hex characters.</string>
+    <string name="wvm_monero_viewkey_store_failed">Could not store the view key on this device.</string>
+    <string name="wvm_monero_lws_https">Light wallet server URL must start with https://</string>
+    <string name="wvm_monero_lws_saved">Monero light wallet server saved.</string>
+    <string name="wvm_monero_lws_forbidden">The light wallet server rejected this view key (403). Check that the address and view key belong to the same wallet, or that the server allows new accounts.</string>
+    <string name="wvm_monero_lws_busy">The light wallet server is busy (503); try again later.</string>
+    <string name="wvm_monero_lws_failed">Monero LWS error: %1$s</string>
+    <string name="wvm_monero_lws_ok">Monero light wallet server reachable (%1$s).</string>
     <string name="wvm_ton_missing_pubkey">TON account has no public key</string>
     <string name="wvm_no_evm_account">No EVM account found</string>
     <string name="wvm_invalid_evm_address">Invalid recipient address</string>

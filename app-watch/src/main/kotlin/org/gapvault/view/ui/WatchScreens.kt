@@ -803,6 +803,8 @@ internal fun WatchSettings(vm: WatchViewModel) {
     var cosmosUrl by remember(vm.cosmosRest) { mutableStateOf(vm.cosmosRest) }
     var xrpUrl by remember(vm.xrpRpc) { mutableStateOf(vm.xrpRpc) }
     var tonUrl by remember(vm.tonApi) { mutableStateOf(vm.tonApi) }
+    var moneroUrl by remember(vm.moneroLwsUrl) { mutableStateOf(vm.moneroLwsUrl) }
+    val moneroHttpsError = stringResource(R.string.wvm_monero_lws_https)
     var wcProjectId by remember(vm.walletConnectProjectId) { mutableStateOf(vm.walletConnectProjectId) }
     var deleting by remember { mutableStateOf<WatchWalletConfig?>(null) }
     var creating by remember { mutableStateOf(false) }
@@ -1002,6 +1004,46 @@ internal fun WatchSettings(vm: WatchViewModel) {
                 onClick = { vm.updateTonApi(tonUrl) },
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+
+        GvCard {
+            Text(
+                stringResource(R.string.watch_monero_lws_title),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.watch_monero_lws_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = moneroUrl,
+                onValueChange = { moneroUrl = it },
+                label = { Text("monero-lws") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GvPrimaryButton(
+                    text = stringResource(R.string.watch_monero_save_lws),
+                    onClick = { vm.updateMoneroLws(moneroUrl) },
+                    modifier = Modifier.weight(1f)
+                )
+                GvSecondaryButton(
+                    text = stringResource(R.string.watch_monero_test_lws),
+                    onClick = {
+                        if (!moneroUrl.trim().startsWith("https://")) {
+                            vm.showMessage(moneroHttpsError)
+                        } else {
+                            vm.testMoneroLws(moneroUrl)
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
         GvCard {
@@ -1797,6 +1839,8 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
             // 只读账户链：展示链上余额与 USDT 换算，不提供转账入口。
             ChainBalanceCard(vm, chain)
             GvBanner(stringResource(R.string.watch_readonly_banner, chain.displayName))
+        } else if (chain == Chain.XMR) {
+            MoneroWatchCard(vm)
         } else {
             GvBanner(stringResource(R.string.watch_readonly_banner, chain.displayName))
         }
@@ -1908,8 +1952,7 @@ private fun ChainAccountCard(label: String, account: ChainAccount) {
 }
 
 @Composable
-private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {
-    val main = when (chain) {
+private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {    val main = when (chain) {
         Chain.EVM -> EvmRpc.formatUnits(vm.evmBalance, 18) + " ETH"
         Chain.TRON -> TronRpc.formatSun(vm.tronBalance) + " TRX"
         Chain.SOLANA -> SolanaRpc.formatUnits(vm.solanaBalance, 9) + " SOL"
@@ -1973,6 +2016,160 @@ private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@Composable
+private fun MoneroWatchCard(vm: WatchViewModel) {
+    val keyVersion = vm.moneroKeyVersion
+    val hasKey = remember(keyVersion) { vm.hasMoneroViewKey() }
+    var viewKey by remember { mutableStateOf("") }
+
+    if (!hasKey) {
+        GvCard {
+            Text(
+                stringResource(R.string.watch_monero_watch_title),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.watch_monero_watch_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = viewKey,
+                onValueChange = { viewKey = it.trim() },
+                label = { Text(stringResource(R.string.watch_monero_viewkey_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.watch_monero_privacy_notice, vm.moneroLwsUrl),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_monero_enable),
+                enabled = viewKey.length >= 64,
+                onClick = {
+                    vm.importMoneroViewKey(viewKey) { ok -> if (ok) viewKey = "" }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        return
+    }
+
+    val info = vm.moneroInfo
+    GvCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.watch_monero_available),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            StatusTag("XMR")
+            IconButton(
+                onClick = vm::refreshMonero,
+                enabled = !vm.moneroLoading,
+                modifier = Modifier.size(30.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.Refresh,
+                    contentDescription = stringResource(R.string.watch_refresh),
+                    modifier = Modifier.size(17.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            when {
+                vm.moneroLoading -> stringResource(R.string.watch_querying)
+                info == null -> "—"
+                else -> SolanaRpc.formatUnits(info.balance, 12) + " XMR"
+            },
+            style = MaterialTheme.typography.headlineSmall
+        )
+        info?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.watch_monero_received) + ": " +
+                    SolanaRpc.formatUnits(it.totalReceived, 12),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                stringResource(R.string.watch_monero_sent) + ": " +
+                    SolanaRpc.formatUnits(it.totalSent, 12),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                stringResource(
+                    R.string.watch_monero_height,
+                    it.scannedHeight.toString(),
+                    it.blockchainHeight.toString()
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.watch_monero_estimate_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            vm.moneroLwsUrl,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(8.dp))
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_monero_remove),
+            onClick = vm::removeMoneroViewKey,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    if (vm.moneroTxs.isNotEmpty()) {
+        SectionHeader(stringResource(R.string.watch_monero_history))
+        vm.moneroTxs.take(20).forEach { tx ->
+            GvCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            if (tx.mempool) stringResource(R.string.watch_pending_sign)
+                            else "#" + tx.height,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        MonoText(tx.hash)
+                    }
+                    val incoming = tx.totalReceived > java.math.BigInteger.ZERO
+                    Text(
+                        (if (incoming) "+" else "-") + SolanaRpc.formatUnits(
+                            if (incoming) tx.totalReceived else tx.totalSent,
+                            12
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (incoming) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    } else if (!vm.moneroLoading && info != null) {
+        EmptyHint(stringResource(R.string.watch_monero_no_txs))
     }
 }
 

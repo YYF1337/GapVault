@@ -46,6 +46,7 @@ import org.gapvault.view.dapp.AptosRpc
 import org.gapvault.view.dapp.CosmosRpc
 import org.gapvault.view.dapp.EvmRpc
 import org.gapvault.view.dapp.FiatPrice
+import org.gapvault.view.dapp.MoneroLws
 import org.gapvault.view.dapp.NearRpc
 import org.gapvault.view.dapp.SolanaRpc
 import org.gapvault.view.dapp.SuiRpc
@@ -57,6 +58,7 @@ import org.gapvault.view.dapp.UtxoRpc
 import org.gapvault.view.dapp.RpcStrings
 import org.gapvault.view.dapp.WalletConnectManager
 import org.gapvault.view.watch.EsploraAddress
+import org.gapvault.view.watch.MoneroViewKeyStore
 import org.gapvault.view.watch.WatchAddressParser
 import org.gapvault.view.watch.WatchStore
 import org.gapvault.view.watch.WatchToken
@@ -102,6 +104,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     var xrpRpc by mutableStateOf(store.xrpRpc)
         private set
     var tonApi by mutableStateOf(store.tonApi)
+    var moneroLwsUrl by mutableStateOf(store.moneroLwsUrl)
         private set
     var walletConnectProjectId by mutableStateOf(store.walletConnectProjectId)
         private set
@@ -149,6 +152,18 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         private set
     /** 只读账户链（NEAR/Sui/Aptos）的余额缓存，键为链。 */
     var accountBalances by mutableStateOf<Map<Chain, BigInteger>>(emptyMap())
+        private set
+
+    // ---- Monero watch-only（view key + 公共 LWS）----
+    private val moneroKeys = MoneroViewKeyStore(application)
+    var moneroInfo by mutableStateOf<MoneroLws.AddressInfo?>(null)
+        private set
+    var moneroTxs by mutableStateOf<List<MoneroLws.Tx>>(emptyList())
+        private set
+    var moneroLoading by mutableStateOf(false)
+        private set
+    /** view key 存储变更计数；用于触发界面刷新。 */
+    var moneroKeyVersion by mutableIntStateOf(0)
         private set
     var chainLoading by mutableStateOf(false)
         private set
@@ -994,7 +1009,73 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             Chain.TON -> refreshTon()
             Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC -> refreshUtxo(chain)
             Chain.NEAR, Chain.SUI, Chain.APTOS -> refreshAccountChain(chain)
+            Chain.XMR -> refreshMonero()
             else -> Unit
+        }
+    }
+
+    /** Monero 账户是否有已保存的 view key（仅影响余额观察，不涉及花费权限）。 */
+    fun hasMoneroViewKey(): Boolean {
+        val account = accountsFor(Chain.XMR).firstOrNull()?.second ?: return false
+        return moneroKeys.has(account.address)
+    }
+
+    /** 导入 view key 并立即查询；view key 经 Keystore AES-GCM 加密后落盘。 */
+    fun importMoneroViewKey(viewKeyHex: String, onResult: (Boolean) -> Unit) {
+        val account = accountsFor(Chain.XMR).firstOrNull()?.second ?: run {
+            message = str(R.string.wvm_account_not_found_chain, Chain.XMR.displayName)
+            onResult(false)
+            return
+        }
+        val normalized = viewKeyHex.trim().lowercase().removePrefix("0x")
+        if (!normalized.matches(Regex("[0-9a-f]{64}"))) {
+            message = str(R.string.wvm_monero_viewkey_invalid)
+            onResult(false)
+            return
+        }
+        moneroKeys.put(account.address, normalized).let { stored ->
+            if (!stored) {
+                message = str(R.string.wvm_monero_viewkey_store_failed)
+                onResult(false)
+                return
+            }
+        }
+        moneroKeyVersion++
+        refreshMonero()
+        onResult(true)
+    }
+
+    fun removeMoneroViewKey() {
+        accountsFor(Chain.XMR).firstOrNull()?.let { moneroKeys.remove(it.second.address) }
+        moneroInfo = null
+        moneroTxs = emptyList()
+        moneroKeyVersion++
+    }
+
+    /** 公共 LWS 只读查询余额与历史；view key 通过请求体发送，需在 UI 明示。 */
+    fun refreshMonero() {
+        val account = accountsFor(Chain.XMR).firstOrNull()?.second ?: return
+        val viewKey = moneroKeys.get(account.address) ?: return
+        if (moneroLoading) return
+        moneroLoading = true
+        val endpoint = moneroLwsUrl
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val info = MoneroLws.addressInfo(endpoint, account.address, viewKey)
+                    val txs = runCatching {
+                        MoneroLws.addressTxs(endpoint, account.address, viewKey)
+                    }.getOrDefault(emptyList())
+                    info to txs
+                }
+            }
+            moneroLoading = false
+            result.onSuccess {
+                moneroInfo = it.first
+                moneroTxs = it.second
+            }.onFailure {
+                message = it.message ?: str(R.string.wvm_monero_lws_failed, "")
+            }
         }
     }
 
@@ -2705,6 +2786,35 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         tonApi = normalized
         store.tonApi = normalized
         message = str(R.string.wvm_ton_url_saved)
+    }
+
+    fun updateMoneroLws(value: String) {
+        val normalized = value.trim().trimEnd('/')
+        if (!normalized.startsWith("https://")) {
+            message = str(R.string.wvm_monero_lws_https)
+            return
+        }
+        moneroLwsUrl = normalized
+        store.moneroLwsUrl = normalized
+        message = str(R.string.wvm_monero_lws_saved)
+    }
+
+    /** 探测 LWS 是否可达；只读，不发送 view key。 */
+    fun testMoneroLws(value: String) {
+        val endpoint = value.trim().trimEnd('/')
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { MoneroLws.version(endpoint) }
+            }
+            result.onSuccess { version ->
+                message = str(
+                    R.string.wvm_monero_lws_ok,
+                    version.ifBlank { "OK" }
+                )
+            }.onFailure {
+                message = str(R.string.wvm_monero_lws_failed, it.message ?: "")
+            }
+        }
     }
 
     fun updateWalletConnectProjectId(value: String) {

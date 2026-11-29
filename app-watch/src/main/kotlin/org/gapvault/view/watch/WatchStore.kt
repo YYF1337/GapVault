@@ -287,6 +287,18 @@ class WatchStore(context: Context) {
             prefs.edit().putString(KEY_TON_API, value.trim().trimEnd('/')).apply()
         }
 
+    /**
+     * Monero 轻钱包服务（monero-lws / MyMonero 兼容）地址。
+     *
+     * 默认公共实例仅供试用；view key 会发送给该节点，建议自建后替换。
+     */
+    var moneroLwsUrl: String
+        get() = prefs.getString(KEY_MONERO_LWS, DEFAULT_MONERO_LWS).orEmpty()
+            .ifBlank { DEFAULT_MONERO_LWS }
+        set(value) {
+            prefs.edit().putString(KEY_MONERO_LWS, value.trim().trimEnd('/')).apply()
+        }
+
     /** WalletConnect Project ID；优先使用设置页保存的值。 */
     var walletConnectProjectId: String
         get() = prefs.getString(KEY_WC_PROJECT, null).orEmpty().ifBlank {
@@ -366,6 +378,7 @@ class WatchStore(context: Context) {
         const val KEY_COSMOS_REST = "cosmos_rest"
         const val KEY_XRP_RPC = "xrp_rpc"
         const val KEY_TON_API = "ton_api"
+        const val KEY_MONERO_LWS = "monero_lws"
         const val KEY_WC_PROJECT = "wc_project"
         const val KEY_TOKENS = "tokens"
         const val KEY_TXS = "transactions"
@@ -378,5 +391,6 @@ class WatchStore(context: Context) {
         const val DEFAULT_COSMOS_REST = "https://cosmos-rest.publicnode.com"
         const val DEFAULT_XRP_RPC = "https://xrpl.ws"
         const val DEFAULT_TON_API = "https://toncenter.com/api/v2"
+        const val DEFAULT_MONERO_LWS = "https://lws.monero.stackwallet.com"
     }
 }
