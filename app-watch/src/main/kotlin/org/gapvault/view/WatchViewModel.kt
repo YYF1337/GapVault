@@ -40,10 +40,14 @@ import org.gapvault.core.watch.ExportedWallet
 import org.gapvault.core.watch.WatchExport
 import org.gapvault.core.xrp.XrpPayment
 import org.gapvault.core.xrp.XrpTransaction
+import org.gapvault.view.dapp.AccountChainRpcSupport
+import org.gapvault.view.dapp.AptosRpc
 import org.gapvault.view.dapp.CosmosRpc
 import org.gapvault.view.dapp.EvmRpc
 import org.gapvault.view.dapp.FiatPrice
+import org.gapvault.view.dapp.NearRpc
 import org.gapvault.view.dapp.SolanaRpc
+import org.gapvault.view.dapp.SuiRpc
 import org.gapvault.view.dapp.TonRpc
 import org.gapvault.view.dapp.TonConnectManager
 import org.gapvault.view.dapp.TronRpc
@@ -141,6 +145,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     var utxoBalance by mutableStateOf(0L)
         private set
     var tonBalance by mutableStateOf(BigInteger.ZERO)
+        private set
+    /** 只读账户链（NEAR/Sui/Aptos）的余额缓存，键为链。 */
+    var accountBalances by mutableStateOf<Map<Chain, BigInteger>>(emptyMap())
         private set
     var chainLoading by mutableStateOf(false)
         private set
@@ -880,6 +887,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         Chain.COSMOS -> cosmosBalance
         Chain.XRP -> xrpBalance
         Chain.TON -> tonBalance
+        Chain.NEAR, Chain.SUI, Chain.APTOS -> accountBalances[chain] ?: BigInteger.ZERO
         else -> BigInteger.ZERO
     }
 
@@ -887,7 +895,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     private val DECIMALS = mapOf(
         Chain.BTC to 8, Chain.EVM to 18, Chain.TRON to 6, Chain.SOLANA to 9,
         Chain.COSMOS to 6, Chain.XRP to 6, Chain.TON to 9,
-        Chain.LTC to 8, Chain.DOGE to 8, Chain.BCH to 8, Chain.ZEC to 8
+        Chain.LTC to 8, Chain.DOGE to 8, Chain.BCH to 8, Chain.ZEC to 8,
+        Chain.NEAR to 24, Chain.SUI to 9, Chain.APTOS to 8
     )
 
     /** 余额整单位数值；USDT 换算用。 */
@@ -959,6 +968,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         Chain.DOGE -> "https://api.blockcypher.com/v1/doge/main"
         Chain.BCH -> "https://api.blockchair.com/bitcoin-cash"
         Chain.ZEC -> "https://api.blockchair.com/zcash"
+        Chain.NEAR -> "https://rpc.mainnet.near.org"
+        Chain.SUI -> "https://fullnode.mainnet.sui.io:443"
+        Chain.APTOS -> "https://fullnode.mainnet.aptoslabs.com/v1"
         else -> ""
     }
 
@@ -971,7 +983,37 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             Chain.XRP -> refreshXrp()
             Chain.TON -> refreshTon()
             Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC -> refreshUtxo(chain)
+            Chain.NEAR, Chain.SUI, Chain.APTOS -> refreshAccountChain(chain)
             else -> Unit
+        }
+    }
+
+    /** 只读账户链余额查询（NEAR/Sui/Aptos）；仅展示余额，不提供转账入口。 */
+    fun refreshAccountChain(chain: Chain) {
+        val account = accountsFor(chain).firstOrNull()?.second ?: run {
+            message = str(R.string.wvm_account_not_found_chain, chain.displayName)
+            return
+        }
+        if (chainLoading) return
+        chainLoading = true
+        val endpoint = endpointFor(chain)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    when (chain) {
+                        Chain.NEAR -> NearRpc.balance(endpoint, account.address)
+                        Chain.SUI -> SuiRpc.balance(endpoint, account.address)
+                        Chain.APTOS -> AptosRpc.balance(endpoint, account.address)
+                        else -> error("Chain $chain has no account balance query")
+                    }
+                }
+            }
+            chainLoading = false
+            result.onSuccess {
+                accountBalances = accountBalances + (chain to it)
+            }.onFailure {
+                message = str(R.string.wvm_query_failed_chain, chain.displayName, it.message ?: "")
+            }
         }
     }
 

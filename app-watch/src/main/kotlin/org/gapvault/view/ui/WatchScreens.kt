@@ -81,6 +81,7 @@ import org.gapvault.core.watch.WatchExport
 import org.gapvault.core.network.NetworkCatalog
 import org.gapvault.view.R
 import org.gapvault.view.WatchViewModel
+import org.gapvault.view.dapp.AccountChainRpcSupport
 import org.gapvault.view.dapp.CosmosRpc
 import org.gapvault.view.dapp.EvmRpc
 import org.gapvault.view.dapp.SolanaRpc
@@ -1789,6 +1790,10 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
             ) {
                 EmptyHint(stringResource(R.string.watch_no_tokens))
             }
+        } else if (chain in AccountChainRpcSupport.chains) {
+            // 只读账户链：展示链上余额与 USDT 换算，不提供转账入口。
+            ChainBalanceCard(vm, chain)
+            GvBanner(stringResource(R.string.watch_readonly_banner, chain.displayName))
         } else {
             GvBanner(stringResource(R.string.watch_readonly_banner, chain.displayName))
         }
@@ -1912,6 +1917,11 @@ private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {
         Chain.DOGE -> UtxoRpc.formatUnits(vm.utxoBalance) + " DOGE"
         Chain.BCH -> UtxoRpc.formatUnits(vm.utxoBalance) + " BCH"
         Chain.ZEC -> UtxoRpc.formatUnits(vm.utxoBalance) + " ZEC"
+        Chain.NEAR, Chain.SUI, Chain.APTOS ->
+            SolanaRpc.formatUnits(
+                vm.balanceFor(chain),
+                AccountChainRpcSupport.decimals(chain)
+            ) + " " + chain.symbol
         else -> ""
     }
     GvCard {
