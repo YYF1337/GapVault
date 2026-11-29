@@ -1631,6 +1631,18 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
             if (chain == Chain.TRON) {
                 TronActionsCard(vm)
             }
+            if (chain == Chain.COSMOS) {
+                CosmosActionsCard(vm)
+            }
+            if (chain == Chain.SOLANA) {
+                SolanaActionsCard(vm)
+            }
+            if (chain == Chain.TON) {
+                TonActionsCard(vm)
+            }
+            if (chain == Chain.XRP) {
+                XrpActionsCard(vm)
+            }
 
             if (vm.forwarding != null) {
                 GvCard {
@@ -2613,4 +2625,581 @@ private fun AddTokenDialog(vm: WatchViewModel, chain: Chain, onDismiss: () -> Un
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_cancel)) } }
     )
+}
+
+/** Cosmos 质押、治理与 IBC 操作；请求统一由冷端核对并签名。 */
+@Composable
+private fun CosmosActionsCard(vm: WatchViewModel) {
+    var validator by remember { mutableStateOf("") }
+    var newValidator by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var proposal by remember { mutableStateOf("") }
+    var voteIndex by remember { mutableIntStateOf(0) }
+    var port by remember { mutableStateOf("transfer") }
+    var channel by remember { mutableStateOf("channel-0") }
+    var receiver by remember { mutableStateOf("") }
+    val voteOptions = listOf(
+        "YES" to stringResource(R.string.watch_cosmos_vote_yes),
+        "NO" to stringResource(R.string.watch_cosmos_vote_no),
+        "ABSTAIN" to stringResource(R.string.watch_cosmos_vote_abstain),
+        "NO_WITH_VETO" to stringResource(R.string.watch_cosmos_vote_veto)
+    )
+
+    GvCard {
+        Text(
+            stringResource(R.string.watch_cosmos_actions),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(Modifier.height(10.dp))
+        QrInputField(
+            value = validator,
+            onValueChange = { validator = it },
+            label = stringResource(R.string.watch_cosmos_validator),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = amount,
+            onValueChange = { amount = it },
+            label = stringResource(R.string.watch_amount_symbol, "ATOM"),
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_cosmos_delegate),
+                enabled = !vm.busy && validator.isNotBlank() && amount.isNotBlank(),
+                onClick = {
+                    vm.buildCosmosMessage(
+                        kind = "delegate", validator = validator, dstValidator = "",
+                        proposalIdText = "", voteOption = "", sourcePort = "",
+                        sourceChannel = "", receiver = "", amountText = amount, memo = ""
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_cosmos_undelegate),
+                enabled = !vm.busy && validator.isNotBlank() && amount.isNotBlank(),
+                onClick = {
+                    vm.buildCosmosMessage(
+                        kind = "undelegate", validator = validator, dstValidator = "",
+                        proposalIdText = "", voteOption = "", sourcePort = "",
+                        sourceChannel = "", receiver = "", amountText = amount, memo = ""
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = newValidator,
+            onValueChange = { newValidator = it },
+            label = stringResource(R.string.watch_cosmos_new_validator),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_cosmos_redelegate),
+                enabled = !vm.busy && validator.isNotBlank() &&
+                    newValidator.isNotBlank() && amount.isNotBlank(),
+                onClick = {
+                    vm.buildCosmosMessage(
+                        kind = "redelegate", validator = validator, dstValidator = newValidator,
+                        proposalIdText = "", voteOption = "", sourcePort = "",
+                        sourceChannel = "", receiver = "", amountText = amount, memo = ""
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_cosmos_claim),
+                enabled = !vm.busy && validator.isNotBlank(),
+                onClick = {
+                    vm.buildCosmosMessage(
+                        kind = "withdraw_reward", validator = validator, dstValidator = "",
+                        proposalIdText = "", voteOption = "", sourcePort = "",
+                        sourceChannel = "", receiver = "", amountText = "", memo = ""
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        QrInputField(
+            value = proposal,
+            onValueChange = { proposal = it.filter(Char::isDigit).take(9) },
+            label = stringResource(R.string.watch_cosmos_proposal),
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvSegmented(
+            options = voteOptions.map { it.second },
+            selected = voteIndex,
+            onSelect = { voteIndex = it }
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_cosmos_vote),
+                enabled = !vm.busy && proposal.isNotBlank(),
+                onClick = {
+                    vm.buildCosmosMessage(
+                        kind = "vote", validator = "", dstValidator = "",
+                        proposalIdText = proposal, voteOption = voteOptions[voteIndex].first,
+                        sourcePort = "", sourceChannel = "", receiver = "",
+                        amountText = "", memo = ""
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_cosmos_deposit),
+                enabled = !vm.busy && proposal.isNotBlank() && amount.isNotBlank(),
+                onClick = {
+                    vm.buildCosmosMessage(
+                        kind = "deposit", validator = "", dstValidator = "",
+                        proposalIdText = proposal, voteOption = "", sourcePort = "",
+                        sourceChannel = "", receiver = "", amountText = amount, memo = ""
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.watch_cosmos_ibc_title),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = port,
+                onValueChange = { port = it.trim() },
+                label = { Text(stringResource(R.string.watch_cosmos_port)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = channel,
+                onValueChange = { channel = it.trim() },
+                label = { Text(stringResource(R.string.watch_cosmos_channel)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = receiver,
+            onValueChange = { receiver = it },
+            label = stringResource(R.string.watch_cosmos_receiver),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_cosmos_ibc_send),
+            enabled = !vm.busy && receiver.isNotBlank() && amount.isNotBlank() &&
+                port.isNotBlank() && channel.isNotBlank(),
+            onClick = {
+                vm.buildCosmosMessage(
+                    kind = "ibc_transfer", validator = "", dstValidator = "",
+                    proposalIdText = "", voteOption = "", sourcePort = port,
+                    sourceChannel = channel, receiver = receiver,
+                    amountText = amount, memo = ""
+                ) {}
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/** Solana SPL 代币与 Stake Program 操作。 */
+@Composable
+private fun SolanaActionsCard(vm: WatchViewModel) {
+    var mint by remember { mutableStateOf("") }
+    var source by remember { mutableStateOf("") }
+    var dest by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var decimals by remember { mutableStateOf("") }
+    var stakeAccount by remember { mutableStateOf("") }
+    var validatorVote by remember { mutableStateOf("") }
+    var solAmount by remember { mutableStateOf("") }
+    var checked by remember { mutableStateOf(true) }
+
+    GvCard {
+        Text(
+            stringResource(R.string.watch_solana_token_title),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(Modifier.height(10.dp))
+        QrInputField(
+            value = mint,
+            onValueChange = { mint = it },
+            label = stringResource(R.string.watch_solana_mint),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = source,
+            onValueChange = { source = it },
+            label = stringResource(R.string.watch_solana_source),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = dest,
+            onValueChange = { dest = it },
+            label = stringResource(R.string.watch_solana_dest),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = amount,
+                onValueChange = { amount = it.filter(Char::isDigit) },
+                label = { Text(stringResource(R.string.watch_solana_raw_amount)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = decimals,
+                onValueChange = { decimals = it.filter(Char::isDigit).take(2) },
+                label = { Text(stringResource(R.string.watch_solana_decimals)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_solana_send_token),
+                enabled = !vm.busy && source.isNotBlank() && dest.isNotBlank() &&
+                    amount.isNotBlank() && decimals.isNotBlank(),
+                onClick = {
+                    vm.buildSolanaSplTransfer(
+                        mint = mint, source = source, destination = dest,
+                        amountText = amount, decimalsText = decimals, checked = checked
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_solana_checked) + if (checked) " ✓" else "",
+                onClick = { checked = !checked },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.watch_solana_stake_title),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = stakeAccount,
+            onValueChange = { stakeAccount = it },
+            label = stringResource(R.string.watch_solana_stake_account),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = validatorVote,
+            onValueChange = { validatorVote = it },
+            label = stringResource(R.string.watch_solana_validator_vote),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_solana_delegate),
+            enabled = !vm.busy && stakeAccount.isNotBlank() && validatorVote.isNotBlank(),
+            onClick = {
+                vm.buildSolanaStake(
+                    action = "delegate", stakeAccount = stakeAccount,
+                    validator = validatorVote, amountText = ""
+                ) {}
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_solana_deactivate),
+                enabled = !vm.busy && stakeAccount.isNotBlank(),
+                onClick = {
+                    vm.buildSolanaStake(
+                        action = "deactivate", stakeAccount = stakeAccount,
+                        validator = "", amountText = ""
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_solana_withdraw),
+                enabled = !vm.busy && stakeAccount.isNotBlank() && solAmount.isNotBlank(),
+                onClick = {
+                    vm.buildSolanaStake(
+                        action = "withdraw", stakeAccount = stakeAccount,
+                        validator = "", amountText = solAmount
+                    ) {}
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = solAmount,
+            onValueChange = { solAmount = it },
+            label = stringResource(R.string.watch_amount_symbol, "SOL"),
+            showQr = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/** TON Jetton 代币转账。 */
+@Composable
+private fun TonActionsCard(vm: WatchViewModel) {
+    var master by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+
+    GvCard {
+        Text(
+            stringResource(R.string.watch_ton_jetton_title),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(Modifier.height(10.dp))
+        QrInputField(
+            value = master,
+            onValueChange = { master = it },
+            label = stringResource(R.string.watch_ton_jetton_master),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = to,
+            onValueChange = { to = it },
+            label = stringResource(R.string.watch_recipient_address),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = amount,
+            onValueChange = { amount = it.filter(Char::isDigit) },
+            label = { Text(stringResource(R.string.watch_ton_jetton_amount)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_ton_jetton_send),
+            enabled = !vm.busy && master.isNotBlank() && to.isNotBlank() && amount.isNotBlank(),
+            onClick = {
+                vm.buildTonJettonTransfer(
+                    jettonMaster = master, to = to, jettonAmountText = amount
+                ) {}
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/** XRP 信任线、NFT 报价与托管。 */
+@Composable
+private fun XrpActionsCard(vm: WatchViewModel) {
+    var currency by remember { mutableStateOf("") }
+    var issuer by remember { mutableStateOf("") }
+    var limit by remember { mutableStateOf("") }
+    var offer by remember { mutableStateOf("") }
+    var escrowOwner by remember { mutableStateOf("") }
+    var escrowSeq by remember { mutableStateOf("") }
+    var finishAfter by remember { mutableStateOf("") }
+    var destination by remember { mutableStateOf("") }
+    var escrowAmount by remember { mutableStateOf("") }
+
+    GvCard {
+        Text(
+            stringResource(R.string.watch_xrp_actions),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            stringResource(R.string.watch_xrp_trust_title),
+            style = MaterialTheme.typography.labelMedium
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = currency,
+                onValueChange = { currency = it.trim().uppercase().take(3) },
+                label = { Text(stringResource(R.string.watch_xrp_currency)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = limit,
+                onValueChange = { limit = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                label = { Text(stringResource(R.string.watch_xrp_limit)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = issuer,
+            onValueChange = { issuer = it },
+            label = stringResource(R.string.watch_xrp_issuer),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_xrp_trust_set),
+            enabled = !vm.busy && currency.length == 3 && issuer.isNotBlank() && limit.isNotBlank(),
+            onClick = {
+                vm.buildXrpTx(
+                    type = "TrustSet", onResult = {},
+                    limitCurrency = currency, limitIssuer = issuer, limitValue = limit
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.watch_xrp_nft_title),
+            style = MaterialTheme.typography.labelMedium
+        )
+        Spacer(Modifier.height(6.dp))
+        QrInputField(
+            value = offer,
+            onValueChange = { offer = it },
+            label = stringResource(R.string.watch_xrp_offer_index),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_xrp_accept_buy),
+                enabled = !vm.busy && offer.isNotBlank(),
+                onClick = {
+                    vm.buildXrpTx(
+                        type = "NFTokenAcceptOffer", onResult = {},
+                        offerIndex = offer, sellOffer = false
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_xrp_accept_sell),
+                enabled = !vm.busy && offer.isNotBlank(),
+                onClick = {
+                    vm.buildXrpTx(
+                        type = "NFTokenAcceptOffer", onResult = {},
+                        offerIndex = offer, sellOffer = true
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.watch_xrp_escrow_title),
+            style = MaterialTheme.typography.labelMedium
+        )
+        Spacer(Modifier.height(6.dp))
+        QrInputField(
+            value = destination,
+            onValueChange = { destination = it },
+            label = stringResource(R.string.watch_recipient_address),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = escrowAmount,
+                onValueChange = { escrowAmount = it },
+                label = { Text(stringResource(R.string.watch_amount_symbol, "XRP")) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = finishAfter,
+                onValueChange = { finishAfter = it.filter(Char::isDigit) },
+                label = { Text(stringResource(R.string.watch_xrp_finish_after)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        GvPrimaryButton(
+            text = stringResource(R.string.watch_xrp_escrow_create),
+            enabled = !vm.busy && destination.isNotBlank() &&
+                escrowAmount.isNotBlank() && finishAfter.isNotBlank(),
+            onClick = {
+                vm.buildXrpTx(
+                    type = "EscrowCreate", onResult = {},
+                    destination = destination, amountText = escrowAmount,
+                    finishAfterText = finishAfter
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        QrInputField(
+            value = escrowOwner,
+            onValueChange = { escrowOwner = it },
+            label = stringResource(R.string.watch_xrp_escrow_owner),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = escrowSeq,
+            onValueChange = { escrowSeq = it.filter(Char::isDigit) },
+            label = { Text(stringResource(R.string.watch_xrp_escrow_seq)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_xrp_escrow_finish),
+                enabled = !vm.busy && escrowOwner.isNotBlank() && escrowSeq.isNotBlank(),
+                onClick = {
+                    vm.buildXrpTx(
+                        type = "EscrowFinish", onResult = {},
+                        escrowOwner = escrowOwner, escrowSequence = escrowSeq
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_xrp_escrow_cancel),
+                enabled = !vm.busy && escrowOwner.isNotBlank() && escrowSeq.isNotBlank(),
+                onClick = {
+                    vm.buildXrpTx(
+                        type = "EscrowCancel", onResult = {},
+                        escrowOwner = escrowOwner, escrowSequence = escrowSeq
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
 }
