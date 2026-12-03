@@ -66,7 +66,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 观察端展示地址与余额，同样禁止截屏与最近任务预览。
-        // 观察端展示地址与余额，同样禁止截屏与最近任务预览。
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         dispatchIntent(intent)
         setContent {
