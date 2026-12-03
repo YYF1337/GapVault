@@ -19,10 +19,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # ubuntu-latest 自带完整 Android SDK 与 sdkmanager；不再使用 setup-android，
+      # ubuntu-latest 自带完整 Android SDK；不再使用 setup-android，
       # 其固定版本会对已下线的 `tools` 包执行 sdkmanager 而失败。
+      # sdkmanager 不在默认 PATH，用 $ANDROID_HOME 下的完整路径调用。
       - name: Install SDK packages
-        run: sdkmanager --yes "platforms;android-34" "build-tools;34.0.0"
+        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --yes "platforms;android-34" "build-tools;34.0.0"
 
       - name: Core tests
         run: ./gradlew :shared:core:test :app-cold:testDebugUnitTest :app-watch:testDebugUnitTest --no-daemon
