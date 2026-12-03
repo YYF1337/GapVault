@@ -59,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -125,6 +126,8 @@ internal fun WatchHome(vm: WatchViewModel) {
     var openNetworkKey by rememberSaveable { mutableStateOf<String?>(null) }
     var openWalletId by rememberSaveable { mutableStateOf<String?>(null) }
     var openChainOps by rememberSaveable { mutableStateOf(false) }
+    // BTC 独立地址详情（label to account）；进程重建后回退到列表页即可。
+    var openAddress by remember { mutableStateOf<Pair<String, ChainAccount>?>(null) }
 
     val openNetwork = openNetworkKey?.let { key ->
         NetworkCatalog.all.firstOrNull { it.networkKey == key }
@@ -141,14 +144,21 @@ internal fun WatchHome(vm: WatchViewModel) {
             onCreateMultisig = { creating = true }
         )
     } else {
-        BackHandler(enabled = openNetwork != null) {
+        BackHandler(enabled = openNetwork != null || openAddress != null) {
             when {
+                openAddress != null -> openAddress = null
                 detailWallet != null -> openWalletId = null
                 openChainOps -> openChainOps = false
                 else -> openNetworkKey = null
             }
         }
+        val addressEntry = openAddress
         when {
+            addressEntry != null -> BtcAddressDetailPage(
+                vm,
+                addressEntry.first,
+                addressEntry.second
+            ) { openAddress = null }
             detailWallet != null -> WalletDetailPage(vm, detailWallet) { openWalletId = null }
             openChainOps -> ChainOpsPage(vm) { openChainOps = false }
             openNetwork != null -> NetworkWalletsPage(
@@ -164,6 +174,7 @@ internal fun WatchHome(vm: WatchViewModel) {
                     openWalletId = null
                     openChainOps = true
                 },
+                onOpenAddress = { openAddress = it },
                 onAdd = { addingAddress = true },
                 onCreate = { creating = true }
             )
@@ -369,6 +380,7 @@ private fun NetworkWalletsPage(
     onBack: () -> Unit,
     onOpenWallet: (String) -> Unit,
     onOpenOps: () -> Unit,
+    onOpenAddress: (Pair<String, ChainAccount>) -> Unit,
     onAdd: () -> Unit,
     onCreate: () -> Unit
 ) {
@@ -388,9 +400,14 @@ private fun NetworkWalletsPage(
                 BtcWalletRow(vm, wallet) { onOpenWallet(wallet.id) }
             }
             if (accounts.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.watch_seed_addresses))
+                SectionHeader(
+                    stringResource(R.string.watch_seed_addresses),
+                    subtitle = stringResource(R.string.watch_address_detail_hint)
+                )
                 accounts.forEach { (label, account) ->
-                    ChainAccountCard(label, account)
+                    ChainAccountCard(label, account, network = network) {
+                        onOpenAddress(label to account)
+                    }
                 }
             }
             GvSecondaryButton(
@@ -418,7 +435,7 @@ private fun NetworkWalletsPage(
                     subtitle = stringResource(R.string.watch_ops_hint)
                 )
                 accounts.forEach { (label, account) ->
-                    ChainAccountCard(label, account, onClick = onOpenOps)
+                    ChainAccountCard(label, account, network = network, onClick = onOpenOps)
                 }
             }
             GvSecondaryButton(
@@ -539,6 +556,136 @@ private fun ChainOpsPage(vm: WatchViewModel, onBack: () -> Unit) {
     ) {
         WatchBackHeader(network.displayName, onBack)
         ChainAccountPanel(vm)
+    }
+}
+
+/** 三级页（BTC 独立地址）：与钱包详情同构的标签页；余额/收款/活动来自 Esplora 单地址查询。 */
+@Composable
+private fun BtcAddressDetailPage(
+    vm: WatchViewModel,
+    label: String,
+    account: ChainAccount,
+    onBack: () -> Unit
+) {
+    var tab by remember(account.address) { mutableIntStateOf(0) }
+    var showQr by remember(account.address) { mutableStateOf(false) }
+    LaunchedEffect(account.address) { vm.syncAddress(account.address) }
+    DisposableEffect(account.address) {
+        onDispose { vm.clearAddressSnapshot() }
+    }
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        WatchBackHeader(label, onBack)
+
+        GvSegmented(
+            options = listOf(
+                stringResource(R.string.watch_tab_overview),
+                stringResource(R.string.watch_tab_receive),
+                stringResource(R.string.watch_tab_send),
+                stringResource(R.string.watch_tab_activity)
+            ),
+            selected = tab,
+            onSelect = { tab = it }
+        )
+        when (tab) {
+            0 -> {
+                GvCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.watch_onchain_balance),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatusTag("BTC")
+                        IconButton(
+                            onClick = { vm.syncAddress(account.address) },
+                            enabled = !vm.addressSyncing,
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Refresh,
+                                contentDescription = stringResource(R.string.watch_refresh),
+                                modifier = Modifier.size(17.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        when {
+                            vm.addressSyncing -> stringResource(R.string.watch_querying)
+                            vm.addressBalanceSat != null ->
+                                formatBtcCompact(vm.addressBalanceSat ?: 0L)
+                            else -> "—"
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    vm.addressUsdtValue()?.let { usdt ->
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            stringResource(R.string.watch_usdt_estimate, usdt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                ChainAccountCard(label, account)
+                GvBanner(stringResource(R.string.watch_address_readonly_hint))
+            }
+            1 -> {
+                GvCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                stringResource(R.string.watch_current_receive_address),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            MonoText(account.address)
+                        }
+                        IconButton(onClick = { showQr = true }) {
+                            Icon(
+                                Icons.Outlined.QrCode2,
+                                contentDescription = stringResource(R.string.watch_show_receive_qr),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+                GvBanner(stringResource(R.string.watch_address_readonly_hint))
+            }
+            2 -> {
+                GvBanner(stringResource(R.string.watch_address_send_hint))
+                GvCard {
+                    Text(
+                        stringResource(R.string.watch_address_readonly_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            else -> {
+                if (vm.addressTxs.isEmpty()) {
+                    EmptyHint(stringResource(R.string.watch_activity_empty))
+                } else {
+                    SectionHeader(
+                        stringResource(R.string.watch_tx_records),
+                        subtitle = stringResource(R.string.watch_records_subtitle)
+                    )
+                    vm.addressTxs.forEach { tx -> TransactionCard(tx) }
+                }
+            }
+        }
+    }
+    if (showQr) {
+        QrImageDialog(
+            stringResource(R.string.watch_chain_address, Chain.BTC.displayName),
+            account.address
+        ) { showQr = false }
     }
 }
 
@@ -2359,16 +2506,36 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
 private fun ChainAccountCard(
     label: String,
     account: ChainAccount,
+    network: NetworkDescriptor? = null,
     onClick: (() -> Unit)? = null
 ) {
     var showQr by remember { mutableStateOf(false) }
+    // EVM 家族一条账户对应多个网络：在具体网络页内按该网络显示名称与图标。
+    val onNetwork = network?.takeIf { it.chain == account.chain }
+    val displayLabel = onNetwork?.let { net ->
+        val chainName = account.chain.displayName
+        when {
+            chainName.isNotEmpty() && label.contains(chainName) ->
+                label.replace(chainName, net.displayName)
+            // 裸链名 / 链 ID（如 "EVM"）也直接换成具体网络名。
+            label == account.chain.id || label == chainName -> net.displayName
+            else -> label
+        }
+    } ?: label
+    val qrTitle = onNetwork?.let {
+        stringResource(R.string.watch_chain_address, it.displayName)
+    } ?: stringResource(R.string.watch_chain_address, account.chain.displayName)
     GvCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ChainIcon(account.chain, chainIconRes(account.chain), size = 20.dp)
+                    if (onNetwork != null) {
+                        NetworkIcon(onNetwork, networkIconRes(onNetwork), size = 20.dp)
+                    } else {
+                        ChainIcon(account.chain, chainIconRes(account.chain), size = 20.dp)
+                    }
                     Spacer(Modifier.width(8.dp))
-                    Text(label, style = MaterialTheme.typography.titleSmall)
+                    Text(displayLabel, style = MaterialTheme.typography.titleSmall)
                 }
                 MonoText(account.address, maxLines = 2)
                 Text(
@@ -2399,7 +2566,7 @@ private fun ChainAccountCard(
         }
     }
     if (showQr) {
-        QrImageDialog(stringResource(R.string.watch_chain_address, account.chain.displayName), account.address) { showQr = false }
+        QrImageDialog(qrTitle, account.address) { showQr = false }
     }
 }
 

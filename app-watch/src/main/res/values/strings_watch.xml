@@ -409,4 +409,8 @@
     <string name="watch_hot_network">Hot</string>
     <string name="watch_watch_addresses">Watch addresses</string>
     <string name="watch_ops_hint">Tap an address to open its operations page</string>
+    <string name="watch_address_detail_hint">Tap an address for balance, receive and history</string>
+    <string name="watch_address_readonly_hint">This BTC address is watch-only; sending goes through the multisig/single-sig wallet flow.</string>
+    <string name="watch_address_send_hint">BTC sends start on the cold device: build and sign the PSBT there, then scan the signature back on the matching wallet page.</string>
+    <string name="watch_activity_empty">No transactions for this address yet</string>
 </resources>
