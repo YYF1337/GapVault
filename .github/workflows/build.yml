@@ -24,7 +24,7 @@ jobs:
       # sdkmanager 不在默认 PATH，用 $ANDROID_HOME 下的完整路径调用。
       - name: Install SDK packages
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --yes \
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-34" "build-tools;34.0.0"
 
       - name: Core tests
