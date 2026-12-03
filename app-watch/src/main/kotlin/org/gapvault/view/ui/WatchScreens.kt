@@ -3,7 +3,6 @@ package org.gapvault.view.ui
 import org.gapvault.shared.ui.*
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -64,8 +63,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -1484,12 +1481,7 @@ private fun ManualAddressDialog(
                         onClick = { expanded = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Image(
-                            painter = painterResource(chainIconRes(network.chain) ?: R.drawable.ic_chain_evm),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            contentScale = ContentScale.Fit
-                        )
+                        ChainIcon(network.chain, chainIconRes(network.chain), size = 20.dp)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "${network.displayName} (${network.symbol})",
@@ -1506,14 +1498,7 @@ private fun ManualAddressDialog(
                             DropdownMenuItem(
                                 text = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Image(
-                                            painter = painterResource(
-                                                chainIconRes(item.chain) ?: R.drawable.ic_chain_evm
-                                            ),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp),
-                                            contentScale = ContentScale.Fit
-                                        )
+                                        ChainIcon(item.chain, chainIconRes(item.chain), size = 20.dp)
                                         Spacer(Modifier.width(10.dp))
                                         Text(
                                             "${item.displayName} (${item.symbol})" +
@@ -1775,12 +1760,7 @@ private fun ChainSelector(vm: WatchViewModel) {
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Image(
-                painter = painterResource(chainIconRes(vm.selectedChain) ?: R.drawable.ic_chain_evm),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                contentScale = ContentScale.Fit
-            )
+            ChainIcon(vm.selectedChain, chainIconRes(vm.selectedChain), size = 20.dp)
             Spacer(Modifier.width(8.dp))
             Text(vm.selectedChain.displayName, modifier = Modifier.weight(1f))
             Text("▾")
@@ -1790,14 +1770,7 @@ private fun ChainSelector(vm: WatchViewModel) {
                 DropdownMenuItem(
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                painter = painterResource(
-                                    chainIconRes(chain) ?: R.drawable.ic_chain_evm
-                                ),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                contentScale = ContentScale.Fit
-                            )
+                            ChainIcon(chain, chainIconRes(chain), size = 20.dp)
                             Spacer(Modifier.width(10.dp))
                             Text(chain.displayName)
                         }
@@ -1814,24 +1787,12 @@ private fun ChainSelector(vm: WatchViewModel) {
 
 @Composable
 private fun ChainChip(chain: Chain, selected: Boolean, onClick: () -> Unit) {
-    val icon = chainIconRes(chain)
-    if (icon != null) {
-        GvChip(
-            text = chain.displayName,
-            selected = selected,
-            onClick = onClick,
-            leading = {
-                Image(
-                    painterResource(icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
-        )
-    } else {
-        GvChip(text = chain.displayName, selected = selected, onClick = onClick)
-    }
+    GvChip(
+        text = chain.displayName,
+        selected = selected,
+        onClick = onClick,
+        leading = { ChainIcon(chain, chainIconRes(chain), size = 18.dp) }
+    )
 }
 
 private fun chainIconRes(chain: Chain): Int? = when (chain) {
@@ -1849,6 +1810,12 @@ private fun chainIconRes(chain: Chain): Int? = when (chain) {
     Chain.APTOS -> R.drawable.ic_chain_aptos
     Chain.CARDANO -> R.drawable.ic_chain_cardano
     Chain.SUBSTRATE -> R.drawable.ic_chain_substrate
+    Chain.LTC -> R.drawable.ic_chain_litecoin
+    Chain.DOGE -> R.drawable.ic_chain_dogecoin
+    Chain.BCH -> R.drawable.ic_chain_bitcoincash
+    Chain.ZEC -> R.drawable.ic_chain_zcash
+    Chain.XLM -> R.drawable.ic_chain_stellar
+    Chain.XMR -> R.drawable.ic_chain_monero
     else -> null
 }
 
@@ -2082,15 +2049,8 @@ private fun ChainAccountCard(label: String, account: ChainAccount) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    chainIconRes(account.chain)?.let { icon ->
-                        Image(
-                            painterResource(icon),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            contentScale = ContentScale.Fit
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
+                    ChainIcon(account.chain, chainIconRes(account.chain), size = 20.dp)
+                    Spacer(Modifier.width(8.dp))
                     Text(label, style = MaterialTheme.typography.titleSmall)
                 }
                 MonoText(account.address, maxLines = 2)

@@ -512,20 +512,7 @@ private fun WalletCard(wallet: WalletProfile, onDetail: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.size(46.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_chain_btc),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
+            ChainIcon(Chain.BTC, R.drawable.ic_chain_btc, size = 46.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(wallet.label, style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1404,8 +1391,8 @@ private fun ExportWalletsDialog(
     )
 }
 
-/** Chain → 图标资源映射；未配置图标的链返回 0，界面降级为文字。 */
-internal fun chainIconRes(chain: Chain): Int = when (chain) {
+/** Chain → 图标资源映射；未配置图标的链返回 null，界面用代号圆形徽标兜底。 */
+internal fun chainIconRes(chain: Chain): Int? = when (chain) {
     Chain.BTC -> R.drawable.ic_chain_btc
     Chain.EVM -> R.drawable.ic_chain_evm
     Chain.TRON -> R.drawable.ic_chain_tron
@@ -1426,7 +1413,7 @@ internal fun chainIconRes(chain: Chain): Int = when (chain) {
     Chain.CKB -> R.drawable.ic_chain_ckb
     Chain.FILECOIN -> R.drawable.ic_chain_fil
     Chain.NEAR -> R.drawable.ic_chain_near
-    else -> 0
+    else -> null
 }
 
 @Composable
@@ -1452,23 +1439,11 @@ private fun ImportKeyDialog(vm: ColdViewModel, onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     chains.forEach { option ->
-                        val icon = chainIconRes(option)
                         GvChip(
                             text = option.displayName,
                             selected = chain == option,
                             onClick = { chain = option },
-                            leading = if (icon != 0) {
-                                {
-                                    androidx.compose.foundation.Image(
-                                        androidx.compose.ui.res.painterResource(icon),
-                                        contentDescription = option.displayName,
-                                        modifier = Modifier.size(18.dp),
-                                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                                    )
-                                }
-                            } else {
-                                null
-                            }
+                            leading = { ChainIcon(option, chainIconRes(option), size = 18.dp) }
                         )
                     }
                 }

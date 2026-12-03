@@ -3,7 +3,6 @@ package org.gapvault.cold.ui
 import org.gapvault.shared.ui.*
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
@@ -52,10 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,33 +76,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
-
-/** 网络图标；暂无图标的链使用文字回退。 */
-private fun networkIconRes(network: NetworkDescriptor): Int = when {
-    network.isEvm -> R.drawable.ic_chain_evm
-    else -> when (network.chain) {
-        Chain.BTC -> R.drawable.ic_chain_btc
-        Chain.TRON -> R.drawable.ic_chain_tron
-        Chain.COSMOS -> R.drawable.ic_chain_cosmos
-        Chain.SOLANA -> R.drawable.ic_chain_solana
-        Chain.XRP -> R.drawable.ic_chain_xrp
-        Chain.TON -> R.drawable.ic_chain_ton
-        Chain.LTC -> R.drawable.ic_chain_litecoin
-        Chain.DOGE -> R.drawable.ic_chain_dogecoin
-        Chain.BCH -> R.drawable.ic_chain_bitcoincash
-        Chain.ZEC -> R.drawable.ic_chain_zcash
-        Chain.XLM -> R.drawable.ic_chain_stellar
-        Chain.SUBSTRATE -> R.drawable.ic_chain_substrate
-        Chain.CARDANO -> R.drawable.ic_chain_cardano
-        Chain.SUI -> R.drawable.ic_chain_sui
-        Chain.APTOS -> R.drawable.ic_chain_aptos
-        Chain.CKB -> R.drawable.ic_chain_ckb
-        Chain.FILECOIN -> R.drawable.ic_chain_fil
-        Chain.NEAR -> R.drawable.ic_chain_near
-        Chain.XMR -> R.drawable.ic_chain_monero
-        else -> 0
-    }
-}
 
 private enum class WalletKind(val labelRes: Int) {
     MNEMONIC(R.string.hubsc_kind_mnemonic),
@@ -580,16 +550,8 @@ private fun NetworkSelectorDropdown(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth()
         ) {
-            val icon = networkIconRes(network)
-            if (icon != 0) {
-                Image(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    contentScale = ContentScale.Fit
-                )
-                Spacer(Modifier.width(8.dp))
-            }
+            ChainIcon(network.chain, chainIconRes(network.chain), size = 20.dp)
+            Spacer(Modifier.width(8.dp))
             Text(
                 "${network.displayName} (${network.symbol})",
                 modifier = Modifier.weight(1f)
@@ -605,16 +567,8 @@ private fun NetworkSelectorDropdown(
                 DropdownMenuItem(
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            val icon = networkIconRes(item)
-                            if (icon != 0) {
-                                Image(
-                                    painter = painterResource(icon),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    contentScale = ContentScale.Fit
-                                )
-                                Spacer(Modifier.width(10.dp))
-                            }
+                            ChainIcon(item.chain, chainIconRes(item.chain), size = 20.dp)
+                            Spacer(Modifier.width(10.dp))
                             Text("${item.displayName} (${item.symbol})")
                         }
                     },
@@ -1565,21 +1519,7 @@ private fun BackHeader(title: String, onBack: () -> Unit) {
 
 @Composable
 private fun NetworkIcon(network: NetworkDescriptor, size: androidx.compose.ui.unit.Dp) {
-    val iconRes = networkIconRes(network)
-    if (iconRes != 0) {
-        Image(
-            painterResource(iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(size),
-            contentScale = ContentScale.Fit
-        )
-    } else {
-        Text(
-            network.symbol.take(3),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-    }
+    ChainIcon(network.chain, chainIconRes(network.chain), size = size)
 }
 
 private fun formatTimestamp(value: Long, unknown: String): String {
