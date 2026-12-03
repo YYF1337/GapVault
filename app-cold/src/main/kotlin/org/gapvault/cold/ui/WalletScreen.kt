@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -81,8 +84,6 @@ internal fun WalletScreen(vm: ColdViewModel) {
     var showCreateSeed by remember { mutableStateOf(false) }
     var showImport by remember { mutableStateOf(false) }
     var showWizard by remember { mutableStateOf(false) }
-    var showExport by remember { mutableStateOf(false) }
-    var exportPayload by remember { mutableStateOf<String?>(null) }
     var detailWallet by remember { mutableStateOf<WalletProfile?>(null) }
     var showImportKey by remember { mutableStateOf(false) }
     var deletingKey by remember { mutableStateOf<ImportedAccount?>(null) }
@@ -154,13 +155,6 @@ internal fun WalletScreen(vm: ColdViewModel) {
             icon = Icons.Outlined.Add,
             modifier = Modifier.fillMaxWidth()
         )
-        GvSecondaryButton(
-            text = stringResource(R.string.walletsc_export_to_watcher),
-            onClick = { showExport = true },
-            enabled = vm.wallets.isNotEmpty() || vm.importedKeys.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth()
-        )
-
         SectionHeader(
             stringResource(R.string.walletsc_import_key_section_title),
             subtitle = stringResource(R.string.walletsc_import_key_section_subtitle)
@@ -332,34 +326,27 @@ internal fun WalletScreen(vm: ColdViewModel) {
     detailKey?.let { entry ->
         KeyDetailDialog(vm, entry, onDismiss = { detailKey = null })
     }
-    if (showExport) {
-        ExportWalletsDialog(
-            vm = vm,
-            onDismiss = { showExport = false },
-            onExported = {
-                showExport = false
-                exportPayload = it
+}
+
+/** 导出载荷的滚动二维码展示；冷端主页与管理页共用。 */
+@Composable
+internal fun ExportPayloadQrDialog(payload: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.walletsc_export_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedQr(payload)
+                Text(
+                    stringResource(R.string.walletsc_export_hint),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
-        )
-    }
-    exportPayload?.let { payload ->
-        AlertDialog(
-            onDismissRequest = { exportPayload = null },
-            title = { Text(stringResource(R.string.walletsc_export_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AnimatedQr(payload)
-                    Text(
-                        stringResource(R.string.walletsc_export_hint),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { exportPayload = null }) { Text(stringResource(R.string.walletsc_done)) }
-            }
-        )
-    }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.walletsc_done)) }
+        }
+    )
 }
 
 @Composable
@@ -1168,10 +1155,13 @@ internal fun WalletWizardDialog(vm: ColdViewModel, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     var label by remember { mutableStateOf("") }
     val network = BtcNetwork.MAINNET
+    // 极简表单：脚本固定 P2WSH 原生多签、阈值默认 2、单种子自动选中；
+    // 脚本类型 / 阈值 / 种子选择收进「高级选项」。
     var scriptType by remember { mutableStateOf(ScriptType.P2WSH) }
     var threshold by remember { mutableStateOf("2") }
     var seedId by remember { mutableStateOf(vm.seeds.firstOrNull()?.id ?: "") }
     var otherKeys by remember { mutableStateOf("") }
+    var showAdvanced by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     val localKey = remember(seedId, network, scriptType) {
@@ -1198,57 +1188,24 @@ internal fun WalletWizardDialog(vm: ColdViewModel, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text(stringResource(R.string.walletsc_script_and_path), style = MaterialTheme.typography.labelMedium)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ScriptType.values().forEach { option ->
-                        GvChip(
-                            text = "${option.displayName(LocalContext.current)} · " +
-                                BtcDerivation.accountPath(network, option),
-                            selected = scriptType == option,
-                            onClick = { scriptType = option },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
                 Text(
-                    stringResource(R.string.walletsc_path_fixed_note),
+                    stringResource(R.string.walletsc_default_p2wsh_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QrInputField(
-                        value = threshold,
-                        onValueChange = { threshold = it.filter(Char::isDigit).take(2) },
-                        label = stringResource(R.string.walletsc_threshold_m),
-                        showQr = false,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Text(stringResource(R.string.walletsc_local_seeds), style = MaterialTheme.typography.labelMedium)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    vm.seeds.forEach { seed ->
-                        GvChip(
-                            text = stringResource(R.string.walletsc_seed_chip_label, seed.label, seed.wordCount),
-                            selected = seedId == seed.id,
-                            onClick = { seedId = seed.id },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                if (vm.seeds.size > 1) {
+                    Text(stringResource(R.string.walletsc_local_seeds), style = MaterialTheme.typography.labelMedium)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        vm.seeds.forEach { seed ->
+                            GvChip(
+                                text = stringResource(R.string.walletsc_seed_chip_label, seed.label, seed.wordCount),
+                                selected = seedId == seed.id,
+                                onClick = { seedId = seed.id },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
-                }
-
-                localKey?.let { key ->
-                    QrDataField(
-                        label = stringResource(R.string.walletsc_local_pubkey),
-                        value = key.publicExpression,
-                        secondary = stringResource(
-                            R.string.walletsc_pubkey_secondary,
-                            key.derivationPath,
-                            key.fingerprint
-                        ),
-                        maxLines = 3
-                    )
                 }
 
                 QrInputField(
@@ -1265,7 +1222,48 @@ internal fun WalletWizardDialog(vm: ColdViewModel, onDismiss: () -> Unit) {
                     stringResource(R.string.walletsc_cosigner_format_hint),
                     style = MaterialTheme.typography.labelSmall
                 )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
+                TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                    Icon(
+                        if (showAdvanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.walletsc_advanced_options))
+                }
+                if (showAdvanced) {
+                    Text(
+                        stringResource(R.string.walletsc_script_and_path),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ScriptType.values().forEach { option ->
+                            GvChip(
+                                text = "${option.displayName(LocalContext.current)} · " +
+                                    BtcDerivation.accountPath(network, option),
+                                selected = scriptType == option,
+                                onClick = { scriptType = option },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.walletsc_path_fixed_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    QrInputField(
+                        value = threshold,
+                        onValueChange = { threshold = it.filter(Char::isDigit).take(2) },
+                        label = stringResource(R.string.walletsc_threshold_m),
+                        showQr = false,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = {
@@ -1289,7 +1287,7 @@ internal fun WalletWizardDialog(vm: ColdViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ExportWalletsDialog(
+internal fun ExportWalletsDialog(
     vm: ColdViewModel,
     onDismiss: () -> Unit,
     onExported: (String) -> Unit

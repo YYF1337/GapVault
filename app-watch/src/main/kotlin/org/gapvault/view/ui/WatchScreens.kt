@@ -1004,7 +1004,7 @@ internal fun WatchSettings(vm: WatchViewModel) {
             Text("EVM JSON-RPC", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(6.dp))
             Text(
-                "留空则每个 EVM 网络使用各自的公共节点；填写后所有 EVM 网络都走该节点。",
+                stringResource(R.string.watch_evm_node_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

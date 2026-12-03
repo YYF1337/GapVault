@@ -10,7 +10,9 @@
     <string name="walletsc_wallet_section_subtitle">BTC native multisig · offline descriptor derivation</string>
     <string name="walletsc_wallet_empty_hint">No multisig wallets yet. Prepare at least one seed and co-signer public keys first.</string>
     <string name="walletsc_create_multisig_wallet">New multisig wallet</string>
-    <string name="walletsc_export_to_watcher">Export wallets to watcher</string>
+    <string name="walletsc_default_p2wsh_note">Defaults to native SegWit multisig (P2WSH), 2-of-N with the keys below. Advanced options can change script type and threshold.</string>
+    <string name="walletsc_advanced_options">Advanced options</string>
+    <string name="walletsc_export_to_watcher">Export wallets to viewer</string>
     <string name="walletsc_import_key_section_title">Imported private keys</string>
     <string name="walletsc_import_key_section_subtitle">Imported per chain, stored encrypted on the cold device, only addresses exported</string>
     <string name="walletsc_import_key_empty_hint">No private keys imported yet. Supports hex, WIF, Base58 and Solana 64-byte formats.</string>
@@ -28,7 +30,7 @@
     <string name="walletsc_delete_key_title">Delete imported private key</string>
     <string name="walletsc_delete_key_message">Will delete the cold-device private key of \"%1$s\". On-chain assets are not affected.</string>
     <string name="walletsc_export_title">Wallet export</string>
-    <string name="walletsc_export_hint">Scan with the watcher app to import; only the wallet name needs to be filled in.</string>
+    <string name="walletsc_export_hint">Scan with the viewer app to import; only the wallet name needs to be filled in.</string>
     <string name="walletsc_done">Done</string>
 
     <!-- Hero -->
@@ -95,12 +97,12 @@
     <string name="walletsc_local_pubkey">Local public key (give to the coordinator)</string>
     <string name="walletsc_pubkey_secondary">Derivation path %1$s · fingerprint %2$s</string>
     <string name="walletsc_other_cosigners_hint">Other co-signer public keys, one per line</string>
-    <string name="walletsc_cosigner_format_hint">Format: starts with [master fingerprint/path], e.g. [73c5da0a/48\'/0\'/0\'/2\']xpub…; exportable from watcher apps such as Sparrow or Nunchuk.</string>
+    <string name="walletsc_cosigner_format_hint">Format: starts with [master fingerprint/path], e.g. [73c5da0a/48\'/0\'/0\'/2\']xpub…; exportable from wallet apps such as Sparrow or Nunchuk.</string>
     <string name="walletsc_create_failed">Creation failed</string>
     <string name="walletsc_create">Create</string>
 
     <!-- Export dialog -->
-    <string name="walletsc_export_to_watcher_title">Export to watcher</string>
+    <string name="walletsc_export_to_watcher_title">Export to viewer</string>
     <string name="walletsc_export_pubkeys_only">Only public keys are exported; no private keys or seeds.</string>
     <string name="walletsc_export_keys_only_note">When no wallets are selected, only the addresses of %1$d imported private-key accounts are exported.</string>
     <string name="walletsc_export_failed">Export failed</string>

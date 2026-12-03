@@ -10,7 +10,9 @@
     <string name="walletsc_wallet_section_subtitle">BTC 原生多签 · 描述符离线派生</string>
     <string name="walletsc_wallet_empty_hint">尚未创建多签钱包。先准备至少一套种子与共同签名方公钥。</string>
     <string name="walletsc_create_multisig_wallet">新建多签钱包</string>
-    <string name="walletsc_export_to_watcher">导出钱包到观察端</string>
+    <string name="walletsc_default_p2wsh_note">默认创建原生隔离见证多签（P2WSH），按下方的公钥做 2-of-N；高级选项里可改脚本类型与阈值。</string>
+    <string name="walletsc_advanced_options">高级选项</string>
+    <string name="walletsc_export_to_watcher">导出钱包到查看端</string>
     <string name="walletsc_import_key_section_title">导入私钥</string>
     <string name="walletsc_import_key_section_subtitle">按链导入，加密保存在冷端，仅导出地址</string>
     <string name="walletsc_import_key_empty_hint">尚未导入私钥。支持 hex、WIF、Base58 与 Solana 64 字节格式。</string>
@@ -98,7 +100,7 @@
     <string name="walletsc_create">创建</string>
 
     <!-- Export dialog -->
-    <string name="walletsc_export_to_watcher_title">导出到观察端</string>
+    <string name="walletsc_export_to_watcher_title">导出到查看端</string>
     <string name="walletsc_export_pubkeys_only">仅导出公钥，不含私钥与种子。</string>
     <string name="walletsc_export_keys_only_note">未选择钱包时，仅导出 %1$d 个导入私钥账户的地址。</string>
     <string name="walletsc_export_failed">导出失败</string>

@@ -17,6 +17,9 @@
     <string name="hubsc_create">Create</string>
     <string name="hubsc_wallet_management_title">Wallet &amp; backup management</string>
     <string name="hubsc_signing_records">Signing records</string>
+    <string name="hubsc_export_wallets">Export QR</string>
+    <string name="hubsc_btn_manage">Manage</string>
+    <string name="hubsc_btn_records">Records</string>
     <string name="hubsc_wallet_deleted_msg">Wallet deleted</string>
     <string name="hubsc_wallets">Wallets</string>
     <string name="hubsc_flow_hint">Select network → Select wallet → Select address</string>

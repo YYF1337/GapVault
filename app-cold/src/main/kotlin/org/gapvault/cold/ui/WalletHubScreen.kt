@@ -175,6 +175,8 @@ private fun NetworkListScreen(
     onManagement: () -> Unit,
     onRecords: () -> Unit
 ) {
+    var showExport by remember { mutableStateOf(false) }
+    var exportPayload by remember { mutableStateOf<String?>(null) }
     val density = LocalDensity.current
     val rowHeight = 86.dp
     val rowHeightPx = with(density) { rowHeight.toPx() }
@@ -192,12 +194,17 @@ private fun NetworkListScreen(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GvSecondaryButton(
-                text = stringResource(R.string.hubsc_wallet_management_title),
+                text = stringResource(R.string.hubsc_btn_manage),
                 onClick = onManagement,
                 modifier = Modifier.weight(1f)
             )
             GvSecondaryButton(
-                text = stringResource(R.string.hubsc_signing_records),
+                text = stringResource(R.string.hubsc_export_wallets),
+                onClick = { showExport = true },
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.hubsc_btn_records),
                 onClick = onRecords,
                 modifier = Modifier.weight(1f)
             )
@@ -325,6 +332,19 @@ private fun NetworkListScreen(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+    if (showExport) {
+        ExportWalletsDialog(
+            vm = vm,
+            onDismiss = { showExport = false },
+            onExported = {
+                showExport = false
+                exportPayload = it
+            }
+        )
+    }
+    exportPayload?.let { payload ->
+        ExportPayloadQrDialog(payload) { exportPayload = null }
     }
 }
 

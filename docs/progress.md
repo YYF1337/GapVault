@@ -175,3 +175,4 @@ org.gapvault.cold.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 - WalletConnect 与 TON Connect 尚未完成完整实机联调。
 - TRON 观察端已支持待打包池交易拉取、按 APY 排序的前十超级代表与 TronScan 名称、TRX 代理金额、按链上代理记录一键回收；dApp 页合并为单一扫码入口。
 - 观察端网络层启用 gzip、连接复用与 429 退避；TRON 待签交易改为账户接口一次取回并与待打包池求交；EVM/TRON 代币余额、代理明细与 Esplora 查询并行化。
+- 2026-12-04：链图标统一为圆形徽标并补齐全部链与 20 条 EVM 网络（`docs/chain-icons.md`）；观察端选择器从链改为网络，EVM 各网络独立 RPC/符号/代币/chainId；钱包选择改为卡片并移除冷端钱包页重复网络下拉；BTC 种子派生（BIP84）；主页新增一键导出二维码（Viewer 措辞统一）；多签创建向导极简化；CI 修复（移除 setup-android、gradlew 可执行位）。
