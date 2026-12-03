@@ -21,7 +21,9 @@ enum class Chain(
     val defaultPath: String?,
     val supportsSigning: Boolean = false
 ) {
-    BTC("BTC", "Bitcoin", "BTC", ChainFamily.SECP256K1, null),
+    // BTC 走 BIP84 原生隔离见证（bc1q）；转账仍由多签/单签钱包的 PSBT 流负责，
+    // supportsSigning 保持 false 表示种子账户不参与通用请求签名。
+    BTC("BTC", "Bitcoin", "BTC", ChainFamily.SECP256K1, "m/84'/0'/0'/0/0"),
     LTC("LTC", "Litecoin", "LTC", ChainFamily.SECP256K1, "m/84'/2'/0'/0/0", true),
     DOGE("DOGE", "Dogecoin", "DOGE", ChainFamily.SECP256K1, "m/44'/3'/0'/0/0", true),
     BCH("BCH", "Bitcoin Cash", "BCH", ChainFamily.SECP256K1, "m/44'/145'/0'/0/0", true),

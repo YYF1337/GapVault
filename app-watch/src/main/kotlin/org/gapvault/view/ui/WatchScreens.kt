@@ -163,6 +163,13 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
                 } else {
                     WalletSelector(vm)
                     WalletHero(vm, wallet)
+                    val btcSeedAccounts = wallet.chainAccounts.filter { it.chain == Chain.BTC }
+                    if (btcSeedAccounts.isNotEmpty()) {
+                        SectionHeader(stringResource(R.string.watch_seed_addresses))
+                        btcSeedAccounts.forEach { account ->
+                            ChainAccountCard(wallet.label, account)
+                        }
+                    }
                     GvSegmented(
                         options = listOf(
                             stringResource(R.string.watch_tab_overview),

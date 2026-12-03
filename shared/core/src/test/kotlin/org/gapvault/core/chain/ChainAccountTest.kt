@@ -37,6 +37,28 @@ class ChainAccountTest {
     }
 
     @Test
+    fun `btc derives bip84 native segwit address`() {
+        val words = mnemonic.split(' ')
+
+        val account = ChainAccountDeriver.deriveAtIndex(words, Chain.BTC, 0)
+        assertEquals("m/84'/0'/0'/0/0", account.path)
+        // BIP84 官方向量：abandon…about 的首个接收地址
+        assertEquals("bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu", account.address)
+
+        val fifth = ChainAccountDeriver.deriveAtIndex(words, Chain.BTC, 5)
+        assertEquals("m/84'/0'/0'/0/5", fifth.path)
+        assertTrue(fifth.address.startsWith("bc1q"))
+        assertNotEquals(account.address, fifth.address)
+
+        val secret = ChainAccountDeriver.derivePrivateKeyAtIndex(words, Chain.BTC, 0)
+        try {
+            assertEquals(32, secret.size)
+        } finally {
+            secret.fill(0)
+        }
+    }
+
+    @Test
     fun `indexed private key matches derived address`() {
         val words = mnemonic.split(' ')
         val index = 5
