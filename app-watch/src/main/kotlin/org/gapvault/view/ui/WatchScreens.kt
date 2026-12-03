@@ -158,33 +158,43 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
                 }
             }
             if (vm.selectedNetwork.chain == Chain.BTC) {
-                if (wallet == null) {
+                // 导出载荷里以独立账户形式带过来的 BTC 种子地址，没有钱包时也必须能看
+                val standaloneBtc = vm.accountsFor(vm.selectedNetwork)
+                if (wallet == null && standaloneBtc.isEmpty()) {
                     EmptyHint(stringResource(R.string.watch_empty_btc_wallet))
                 } else {
-                    WalletSelector(vm)
-                    WalletHero(vm, wallet)
-                    val btcSeedAccounts = wallet.chainAccounts.filter { it.chain == Chain.BTC }
-                    if (btcSeedAccounts.isNotEmpty()) {
-                        SectionHeader(stringResource(R.string.watch_seed_addresses))
-                        btcSeedAccounts.forEach { account ->
-                            ChainAccountCard(wallet.label, account)
+                    wallet?.let { current ->
+                        WalletSelector(vm)
+                        WalletHero(vm, current)
+                        val btcSeedAccounts = current.chainAccounts.filter { it.chain == Chain.BTC }
+                        if (btcSeedAccounts.isNotEmpty()) {
+                            SectionHeader(stringResource(R.string.watch_seed_addresses))
+                            btcSeedAccounts.forEach { account ->
+                                ChainAccountCard(current.label, account)
+                            }
+                        }
+                        GvSegmented(
+                            options = listOf(
+                                stringResource(R.string.watch_tab_overview),
+                                stringResource(R.string.watch_tab_receive),
+                                stringResource(R.string.watch_tab_send),
+                                stringResource(R.string.watch_tab_activity)
+                            ),
+                            selected = tab,
+                            onSelect = { tab = it }
+                        )
+                        when (tab) {
+                            0 -> OverviewTab(vm)
+                            1 -> ReceiveTab(vm)
+                            2 -> SendTab(vm)
+                            else -> ActivityTab(vm)
                         }
                     }
-                    GvSegmented(
-                        options = listOf(
-                            stringResource(R.string.watch_tab_overview),
-                            stringResource(R.string.watch_tab_receive),
-                            stringResource(R.string.watch_tab_send),
-                            stringResource(R.string.watch_tab_activity)
-                        ),
-                        selected = tab,
-                        onSelect = { tab = it }
-                    )
-                    when (tab) {
-                        0 -> OverviewTab(vm)
-                        1 -> ReceiveTab(vm)
-                        2 -> SendTab(vm)
-                        else -> ActivityTab(vm)
+                    if (standaloneBtc.isNotEmpty()) {
+                        SectionHeader(stringResource(R.string.watch_seed_addresses))
+                        standaloneBtc.forEach { (label, account) ->
+                            ChainAccountCard(label, account)
+                        }
                     }
                 }
             } else {

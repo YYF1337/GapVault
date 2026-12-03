@@ -335,7 +335,22 @@ class VaultSession(private val context: Context) : AutoCloseable {
             passphrase = passphraseBytes(passphrase)
             )
             seedRecords += record
-            save()
+            // 导入即派生各链默认地址（index 0），钱包列表与导出立即可用。
+            val created = mutableListOf<SeedAccountEntry>()
+            val nextKeys = mutableListOf<String>()
+            try {
+                Chain.derivableChains.forEach { chain ->
+                    created += deriveAndStoreSeedAccount(record, chain, forcedIndex = 0)
+                    nextKeys += "${record.id}|${chain.id}"
+                }
+                save()
+            } catch (error: Throwable) {
+                created.forEach { seedAccounts.remove(it.storageKey()) }
+                nextKeys.forEach { seedAccountNext.remove(it) }
+                seedRecords.remove(record)
+                record.zeroize()
+                throw error
+            }
             return record
         } finally {
             material.close()
@@ -725,23 +740,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
         val seed = seedRecords.firstOrNull { it.id == seedId } ?: error(context.getString(R.string.sess_seed_not_found))
         require(chain.derivable) { context.getString(R.string.sess_chain_derive_unsupported, chain.displayName) }
         val nextKey = "$seedId|${chain.id}"
-        val savedNext = seedAccounts.values
-            .filter { it.seedId == seedId && it.chain == chain }
-            .maxOfOrNull { it.index }?.plus(1) ?: 0
-        val nextIndex = maxOf(seedAccountNext[nextKey] ?: 0, savedNext)
-        require(nextIndex <= 100_000) { context.getString(R.string.sess_address_index_limit) }
-        val account = ChainAccountDeriver.deriveAtIndex(seed.wordList(), chain, nextIndex, seed.passphraseText())
-        val entry = SeedAccountEntry(
-            seedId,
-            chain,
-            nextIndex,
-            account.address,
-            "",
-            createdAt = System.currentTimeMillis()
-        )
         val previousNext = seedAccountNext[nextKey]
-        seedAccounts[entry.storageKey()] = entry
-        seedAccountNext[nextKey] = nextIndex + 1
+        val entry = deriveAndStoreSeedAccount(seed, chain)
         try {
             save()
         } catch (error: Throwable) {
@@ -749,6 +749,34 @@ class VaultSession(private val context: Context) : AutoCloseable {
             if (previousNext == null) seedAccountNext.remove(nextKey) else seedAccountNext[nextKey] = previousNext
             throw error
         }
+        return entry
+    }
+
+    /** 派生并暂存一条种子账户；[forcedIndex] 用于导入时的默认地址 0，落盘由调用方负责。 */
+    private fun deriveAndStoreSeedAccount(
+        seed: SeedRecord,
+        chain: Chain,
+        forcedIndex: Int? = null
+    ): SeedAccountEntry {
+        val nextKey = "${seed.id}|${chain.id}"
+        val savedNext = seedAccounts.values
+            .filter { it.seedId == seed.id && it.chain == chain }
+            .maxOfOrNull { it.index }?.plus(1) ?: 0
+        val nextIndex = forcedIndex ?: maxOf(seedAccountNext[nextKey] ?: 0, savedNext)
+        require(nextIndex <= 100_000) { context.getString(R.string.sess_address_index_limit) }
+        val account = ChainAccountDeriver.deriveAtIndex(
+            seed.wordList(), chain, nextIndex, seed.passphraseText()
+        )
+        val entry = SeedAccountEntry(
+            seed.id,
+            chain,
+            nextIndex,
+            account.address,
+            "",
+            createdAt = System.currentTimeMillis()
+        )
+        seedAccounts[entry.storageKey()] = entry
+        seedAccountNext[nextKey] = nextIndex + 1
         return entry
     }
 

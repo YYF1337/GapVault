@@ -103,6 +103,7 @@
 
     <!-- Export dialog -->
     <string name="walletsc_export_to_watcher_title">Export to viewer</string>
+        <string name="walletsc_export_seed_addresses">Seed addresses (export to viewer)</string>
     <string name="walletsc_export_pubkeys_only">Only public keys are exported; no private keys or seeds.</string>
     <string name="walletsc_export_keys_only_note">When no wallets are selected, only the addresses of %1$d imported private-key accounts are exported.</string>
     <string name="walletsc_export_failed">Export failed</string>

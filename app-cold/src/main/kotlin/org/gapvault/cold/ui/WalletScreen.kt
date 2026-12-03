@@ -1296,7 +1296,18 @@ internal fun ExportWalletsDialog(
     val selected = remember {
         mutableStateOf((vm.wallets.map { it.id } + vm.singleSigWallets.map { it.id }).toSet())
     }
+    var selectedAddresses by remember { mutableStateOf(emptySet<String>()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val seedAddresses = vm.seedAccountMap.flatMap { (seedId, entries) ->
+        val seedLabel = vm.seeds.firstOrNull { it.id == seedId }?.label.orEmpty().ifBlank { "Seed" }
+        entries.map { entry ->
+            Triple(
+                "$seedLabel · ${entry.chain.displayName} #${entry.index}",
+                entry.address,
+                "${entry.address.take(12)}…${entry.address.takeLast(6)}"
+            )
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1366,7 +1377,46 @@ internal fun ExportWalletsDialog(
                         }
                     }
                 }
-                if (vm.wallets.isEmpty() && vm.singleSigWallets.isEmpty()) {
+                if (seedAddresses.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.walletsc_export_seed_addresses),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    seedAddresses.forEach { (label, address, shortAddress) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                selectedAddresses = if (address in selectedAddresses) {
+                                    selectedAddresses - address
+                                } else {
+                                    selectedAddresses + address
+                                }
+                            },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = address in selectedAddresses,
+                                onCheckedChange = { checked ->
+                                    selectedAddresses = if (checked) {
+                                        selectedAddresses + address
+                                    } else {
+                                        selectedAddresses - address
+                                    }
+                                }
+                            )
+                            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                                Text(label, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    shortAddress,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                    }
+                }
+                if (vm.wallets.isEmpty() && vm.singleSigWallets.isEmpty() && seedAddresses.isEmpty()) {
                     Text(
                         stringResource(R.string.walletsc_export_keys_only_note, vm.importedKeys.size),
                         style = MaterialTheme.typography.labelSmall,
@@ -1378,9 +1428,10 @@ internal fun ExportWalletsDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = selected.value.isNotEmpty() || vm.importedKeys.isNotEmpty(),
+                enabled = selected.value.isNotEmpty() || vm.importedKeys.isNotEmpty() ||
+                    selectedAddresses.isNotEmpty(),
                 onClick = {
-                    runCatching { vm.exportWallets(selected.value) }
+                    runCatching { vm.exportWallets(selected.value, selectedAddresses) }
                         .onSuccess(onExported)
                         .onFailure { error = it.message ?: ctx.getString(R.string.walletsc_export_failed) }
                 }

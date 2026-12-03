@@ -668,10 +668,28 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** 导出所选钱包的公钥配置与全部导入账户，供观察端扫码导入。 */
-    fun exportWallets(ids: Collection<String>): String {
+    fun exportWallets(
+        ids: Collection<String>,
+        selectedSeedAddresses: Set<String> = emptySet()
+    ): String {
         val selected = wallets.filter { it.id in ids }
         val selectedSingle = singleSigWallets.filter { it.id in ids }
-        val accounts = runCatching { session.importedAccounts() }.getOrDefault(emptyList())
+        val imported = runCatching { session.importedAccounts() }.getOrDefault(emptyList())
+        // 勾选的种子地址作为独立账户随载荷导出，查看端按地址展示。
+        val seedAccounts = seedAccountMap.flatMap { (seedId, entries) ->
+            val seedLabel = seeds.firstOrNull { it.id == seedId }?.label.orEmpty().ifBlank { "Seed" }
+            entries.filter { it.address in selectedSeedAddresses }.mapNotNull { entry ->
+                val account = runCatching {
+                    session.deriveSeedAccount(seedId, entry.chain, entry.index)
+                }.getOrNull() ?: return@mapNotNull null
+                ImportedAccount(
+                    id = "seed-$seedId-${entry.chain.id}-${entry.index}",
+                    label = "$seedLabel · ${entry.chain.displayName} #${entry.index}",
+                    account = account
+                )
+            }
+        }
+        val accounts = imported + seedAccounts
         require(selected.isNotEmpty() || selectedSingle.isNotEmpty() || accounts.isNotEmpty()) {
             getApplication<Application>().getString(R.string.core_select_wallet_required)
         }

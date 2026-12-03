@@ -3,7 +3,6 @@ package org.gapvault.cold.vault
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import android.content.Context
-import org.gapvault.core.chain.Chain
 import org.gapvault.core.vault.SeedMaterial
 import org.gapvault.cold.auth.AuthGrant
 import org.gapvault.cold.auth.SensitiveAction
@@ -41,8 +40,7 @@ class DemoVaultSetupInstrumentedTest {
             try {
                 val text = material.words().joinToString(" ")
                 val record = session.importSeed("Seed 1", text)
-                // 直接派生 BTC 首地址，保证 Bitcoin 网络页立即有内容可看
-                runCatching { session.addSeedAccount(record.id, Chain.BTC) }
+                // importSeed 现在会为每条可派生链自动派生地址 0
                 record.id
             } finally {
                 material.close()
