@@ -42,6 +42,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.gapvault.view.R
 import org.gapvault.core.chain.Chain
+import org.gapvault.core.network.NetworkCatalog
 import org.gapvault.core.dapp.DappEnvelope
 import org.gapvault.core.dapp.DappRequest
 import org.gapvault.core.ton.connect.TonConnectLinks
@@ -214,7 +215,11 @@ private fun WalletConnectCard(vm: WatchViewModel, onConnect: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(session.name, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            session.chains.joinToString { it.removePrefix("eip155:") },
+                            session.chains.joinToString { ref ->
+                                val chainId = ref.removePrefix("eip155:").toLongOrNull()
+                                NetworkCatalog.all
+                                    .firstOrNull { it.evmChainId == chainId }?.displayName ?: ref
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

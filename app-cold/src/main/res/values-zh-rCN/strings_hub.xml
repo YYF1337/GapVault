@@ -17,6 +17,9 @@
     <string name="hubsc_create">创建</string>
     <string name="hubsc_wallet_management_title">钱包与备份管理</string>
     <string name="hubsc_signing_records">签名记录</string>
+    <string name="hubsc_export_wallets">导出二维码</string>
+    <string name="hubsc_btn_manage">管理</string>
+    <string name="hubsc_btn_records">记录</string>
     <string name="hubsc_wallet_deleted_msg">钱包已删除</string>
     <string name="hubsc_wallets">钱包</string>
     <string name="hubsc_flow_hint">选择网络 → 选择钱包 → 选择地址</string>

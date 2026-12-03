@@ -22,6 +22,7 @@
     <string name="watch_manual_add">手动添加观察地址</string>
 
     <!-- Wallet hero -->
+        <string name="watch_evm_node_hint">留空则每个 EVM 网络使用各自的公共节点；填写后所有 EVM 网络都走该节点。</string>
     <string name="watch_watch_wallet">观察钱包</string>
     <string name="watch_seed_addresses">种子地址</string>
     <string name="watch_available_balance">可用余额</string>

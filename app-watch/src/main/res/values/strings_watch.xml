@@ -22,6 +22,7 @@
     <string name="watch_manual_add">Add watch address manually</string>
 
     <!-- Wallet hero -->
+        <string name="watch_evm_node_hint">Leave empty to use each EVM network\'s own default node; when set, every EVM network uses this node.</string>
     <string name="watch_watch_wallet">Watch wallet</string>
     <string name="watch_seed_addresses">Seed addresses</string>
     <string name="watch_available_balance">Available balance</string>
