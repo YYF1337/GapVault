@@ -4,6 +4,7 @@ import org.gapvault.shared.ui.*
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -158,9 +161,7 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
                 if (wallet == null) {
                     EmptyHint(stringResource(R.string.watch_empty_btc_wallet))
                 } else {
-                    if (vm.wallets.size > 1) {
-                        WalletSelector(vm)
-                    }
+                    WalletSelector(vm)
                     WalletHero(vm, wallet)
                     GvSegmented(
                         options = listOf(
@@ -278,18 +279,59 @@ private fun OnboardingPoint(title: String, detail: String) {
     }
 }
 
+/** 钱包选择卡片：一钱包一张，选中高亮；风格与冷端钱包详情卡一致。 */
 @Composable
 private fun WalletSelector(vm: WatchViewModel) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         vm.wallets.forEach { wallet ->
-            GvChip(
-                text = wallet.label,
-                selected = wallet.id == vm.selectedId,
+            val selected = wallet.id == vm.selectedId
+            val kind = when {
+                wallet.isAddressOnly -> stringResource(R.string.watch_address_only_tag)
+                wallet.isSingleSig -> stringResource(R.string.watch_single_sig_tag)
+                else -> "${wallet.threshold}-of-${wallet.publicKeys.size}"
+            }
+            val addressCount = wallet.chainAccounts.size +
+                if (wallet.watchedAddress != null) 1 else 0
+            GvCard(
+                modifier = if (selected) {
+                    Modifier.border(
+                        2.dp,
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.shapes.large
+                    )
+                } else {
+                    Modifier
+                },
+                padding = PaddingValues(14.dp),
                 onClick = { vm.selectWallet(wallet.id) }
-            )
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            wallet.label,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            stringResource(R.string.watch_watch_wallet),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    StatusTag(
+                        kind,
+                        container = MaterialTheme.colorScheme.primaryContainer,
+                        content = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    pluralStringResource(R.plurals.watch_wallet_address_count, addressCount, addressCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

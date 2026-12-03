@@ -30,10 +30,7 @@ import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -146,8 +143,6 @@ internal fun WalletHubScreen(vm: ColdViewModel) {
         WalletListScreen(
             vm = vm,
             network = descriptor,
-            networks = networks,
-            onNetworkChange = { network = it },
             onBack = { network = null },
             onOpen = { walletRef = it },
             onDetail = { detailRef = it },
@@ -347,8 +342,6 @@ private fun walletCount(vm: ColdViewModel, network: NetworkDescriptor): Int {
 private fun WalletListScreen(
     vm: ColdViewModel,
     network: NetworkDescriptor,
-    networks: List<NetworkDescriptor>,
-    onNetworkChange: (NetworkDescriptor) -> Unit,
     onBack: () -> Unit,
     onOpen: (WalletRef) -> Unit,
     onDetail: (WalletRef) -> Unit,
@@ -395,9 +388,7 @@ private fun WalletListScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         BackHeader(stringResource(R.string.hubsc_select_wallet)) { onBack() }
-        // 顶端网络选择：与观察端 ChainSelector 同布局（图标 + 名称 + 下拉）。
-        NetworkSelectorDropdown(networks, network, onNetworkChange)
-        // 钱包选择：与观察端 WalletSelector 同布局（横向 chips，选中高亮）。
+        // 网络已在上一级选过，这里直接选钱包，不再重复一次网络选择。
         if (walletRefs.isEmpty()) {
             EmptyHint(stringResource(R.string.hubsc_empty_wallets))
             GvSecondaryButton(
@@ -533,51 +524,6 @@ private fun WalletListScreen(
                     editing = null
                 }
             )
-        }
-    }
-}
-
-/** 顶端网络选择下拉；布局与观察端 ChainSelector 一致。 */
-@Composable
-private fun NetworkSelectorDropdown(
-    networks: List<NetworkDescriptor>,
-    network: NetworkDescriptor,
-    onSelect: (NetworkDescriptor) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            NetworkIcon(network, networkIconRes(network), size = 20.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "${network.displayName} (${network.symbol})",
-                modifier = Modifier.weight(1f)
-            )
-            Text("▾")
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.heightIn(max = 420.dp)
-        ) {
-            networks.forEach { item ->
-                DropdownMenuItem(
-                    text = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            NetworkIcon(item, networkIconRes(item), size = 20.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Text("${item.displayName} (${item.symbol})")
-                        }
-                    },
-                    onClick = {
-                        onSelect(item)
-                        expanded = false
-                    }
-                )
-            }
         }
     }
 }
