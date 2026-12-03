@@ -44,6 +44,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - UX: status bar and navigation bar now follow the theme (light theme no longer keeps a black status bar with white icons).
 - Monero import: the private-key hint explains that only the official 25-word mnemonic is accepted; README no longer advertises spend-key import (deliberately removed earlier).
 
+### Fixed
+- TON Connect: the wallet now honours the `bridgeUrl` carried in the connect request instead of a hard-coded `connect.ton.org`. The dApp posts to the bridge it named, so ignoring it put both sides on different queues and the connect event could never be delivered; the default fallback is `bridge.tonapi.io`.
+- TON Connect: `sendTransaction` returns the signed BOC to the dApp, as the protocol specifies. The wallet previously broadcast the external message itself and only returned the signature when that broadcast succeeded, so an unfunded or unreachable RPC turned a successful signature into an error, and a dApp re-broadcasting the same message would be rejected on seqno.
+- TON Connect: a cold-signing result for a request received over TON Connect was displayed locally but never sent back — the response branch was armed only for transfers built inside the watch app. Sessions therefore hung until timeout.
+- TON: a request for an undeployed wallet (seqno 0) now forces `valid_until = 0xFFFFFFFF` instead of passing the dApp's expiry through. V4R2 requires the all-ones expiry on first deployment, so the cold side and the decoder both rejected such requests.
+- dApp approval: when the bound account is missing (no EVM account for WalletConnect, no TON public key) the proposal dialog now says so inline and disables "Approve"; previously the reason was written to the page banner behind the dialog, so tapping through appeared to do nothing.
+- WalletConnect: the proposal dialog falls back to the optional namespaces when a dApp declares no required chains, so "Chains:" is no longer blank.
+
 ## [0.1.0] - 2026-11-29
 
 First pre-release. **Not audited by a third party — do not use for large amounts.**

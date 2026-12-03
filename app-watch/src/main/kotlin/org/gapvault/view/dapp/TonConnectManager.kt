@@ -24,7 +24,13 @@ import kotlin.concurrent.thread
  */
 object TonConnectManager {
 
-    private const val BRIDGE_URL = "https://connect.ton.org/bridge"
+    /**
+     * dApp 未在连接请求里指定 bridge 时使用的默认值。
+     *
+     * TON Connect 默认 bridge 有多个等价部署；这里选用 Cloudflare 前端的
+     * `bridge.tonapi.io`，可达性优于仅 AWS 单一区域的 `connect.ton.org`。
+     */
+    private const val DEFAULT_BRIDGE_URL = "https://bridge.tonapi.io/bridge"
     private const val TTL = "300"
     private const val PROTOCOL_VERSION = 2
 
@@ -54,7 +60,8 @@ object TonConnectManager {
         val publicKey: String,
         val name: String,
         val url: String,
-        val address: String
+        val address: String,
+        val bridgeUrl: String
     ) {
         @Volatile
         var active = true
@@ -105,6 +112,7 @@ object TonConnectManager {
     ) {
         thread(name = "ton-connect-approve") {
             runCatching {
+                val bridgeUrl = proposal.link.bridgeUrl ?: DEFAULT_BRIDGE_URL
                 val (privateKey, publicKey) = NaclBox.generateKeyPair()
                 val publicKeyHexOwn = publicKey.toHex()
                 val event = buildConnectEvent(
@@ -113,14 +121,15 @@ object TonConnectManager {
                     publicKeyHex,
                     walletStateInit
                 )
-                post(proposal.link.clientId, publicKeyHexOwn, privateKey, event, "connect")
+                post(bridgeUrl, proposal.link.clientId, publicKeyHexOwn, privateKey, event, "connect")
                 val session = Session(
                     dappClientId = proposal.link.clientId,
                     privateKey = privateKey,
                     publicKey = publicKeyHexOwn,
                     name = proposal.manifest.name,
                     url = proposal.manifest.url,
-                    address = addressRaw
+                    address = addressRaw,
+                    bridgeUrl = bridgeUrl
                 )
                 sessions[session.dappClientId] = session
                 listen(session)
@@ -154,6 +163,7 @@ object TonConnectManager {
                             .put("message", rpcString(R.string.wvm_tc_declined))
                     )
                 post(
+                    proposal.link.bridgeUrl ?: DEFAULT_BRIDGE_URL,
                     proposal.link.clientId,
                     publicKey.toHex(),
                     privateKey,
@@ -207,7 +217,14 @@ object TonConnectManager {
         }
         thread(name = "ton-connect-respond") {
             runCatching {
-                post(session.dappClientId, session.publicKey, session.privateKey, response.toString(), "response")
+                post(
+                    session.bridgeUrl,
+                    session.dappClientId,
+                    session.publicKey,
+                    session.privateKey,
+                    response.toString(),
+                    "response"
+                )
             }.onSuccess {
                 main.post { onResult(true, null) }
             }.onFailure { error ->
@@ -231,7 +248,14 @@ object TonConnectManager {
                     )
                     .put("id", 2)
                     .put("payload", JSONObject())
-                post(session.dappClientId, session.publicKey, session.privateKey, event.toString(), "disconnect")
+                post(
+                    session.bridgeUrl,
+                    session.dappClientId,
+                    session.publicKey,
+                    session.privateKey,
+                    event.toString(),
+                    "disconnect"
+                )
             }
             session.privateKey.fill(0)
         }
@@ -253,7 +277,7 @@ object TonConnectManager {
             var attempt = 0
             while (session.active) {
                 try {
-                    val connection = (URL("$BRIDGE_URL/events?client_id=${session.publicKey}")
+                    val connection = (URL("${session.bridgeUrl}/events?client_id=${session.publicKey}")
                         .openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
                         connectTimeout = 15_000
@@ -380,6 +404,7 @@ object TonConnectManager {
     }
 
     private fun post(
+        bridgeUrl: String,
         receiver: String,
         senderPublicKey: String,
         senderPrivateKey: ByteArray,
@@ -392,7 +417,7 @@ object TonConnectManager {
             senderPrivateKey
         )
         val body = Base64.encodeToString(cipher, Base64.NO_WRAP)
-        val url = "$BRIDGE_URL/message?client_id=$senderPublicKey&to=$receiver&ttl=$TTL&topic=$topic"
+        val url = "$bridgeUrl/message?client_id=$senderPublicKey&to=$receiver&ttl=$TTL&topic=$topic"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true

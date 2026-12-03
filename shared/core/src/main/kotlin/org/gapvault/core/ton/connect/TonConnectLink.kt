@@ -18,7 +18,14 @@ data class TonConnectLink(
     val items: List<TonConnectItem>,
     val traceId: String?,
     val returnStrategy: String?,
-    val raw: String
+    val raw: String,
+    /**
+     * dApp 指定的 bridge 地址（`ConnectRequest.bridgeUrl`）。
+     *
+     * 协议要求钱包与 dApp 使用同一 bridge：忽略该字段会让双方落在不同
+     * 队列上，连接事件永远无法送达。为空时才回退到默认 bridge。
+     */
+    val bridgeUrl: String? = null
 ) {
     val requestsProof: Boolean
         get() = items.any { it is TonConnectItem.Proof }
@@ -107,7 +114,16 @@ object TonConnectLinks {
             items = items,
             traceId = params["trace_id"],
             returnStrategy = params["ret"],
-            raw = trimmed
+            raw = trimmed,
+            bridgeUrl = request.string("bridgeUrl")
+                ?.trim()
+                ?.trimEnd('/')
+                ?.takeIf { it.isNotEmpty() }
+                ?.also {
+                    if (!it.startsWith("https://")) {
+                        throw TonConnectLinkException("bridgeUrl 必须为 https")
+                    }
+                }
         )
     }
 
