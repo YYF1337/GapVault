@@ -2938,6 +2938,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         awaitingWc = request.takeIf { it.raw.contains("\"wcTopic\"") }
         awaitingTonConnect = tonPendingOf(request)
         awaitingTronTx = tronTxOf(request)
+        // TON Connect 请求必须同时进入 TON 回执分支，否则冷端回执只会本地展示，
+        // 不会回传给 dApp（会话挂起直到超时）。
+        awaitingTon = awaitingTonConnect != null
         return DappEnvelope.encode(request)
     }
 
@@ -2998,7 +3001,15 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             awaitingTon = false
             val pending = awaitingTonConnect
             awaitingTonConnect = null
-            broadcastTonSignature(result.signature, waitingBroadcastValue.orEmpty(), pending)
+            if (pending != null) {
+                // TON Connect 约定：钱包只回传已签名 BOC，由 dApp 负责广播。
+                // 若在此处广播，一旦广播失败就会把「签名成功」误报为错误，
+                // 且 dApp 再广播同一外部消息会因 seqno 被拒。
+                respondTonConnect(pending, result.signature)
+                onResult(true)
+                return
+            }
+            broadcastTonSignature(result.signature, waitingBroadcastValue.orEmpty(), null)
             onResult(true)
             return
         }
@@ -3550,12 +3561,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         error(str(R.string.wvm_tc_wrong_account))
                     }
                     val state = TonRpc.wallet(tonApi, ownAddress)
-                    val expiry = validUntil?.coerceAtMost(0xFFFFFFFFL)
-                        ?: if (state.seqno == 0L) {
-                            0xFFFFFFFFL
-                        } else {
-                            (System.currentTimeMillis() / 1000 + 90).coerceAtMost(0xFFFFFFFFL)
-                        }
+                    // 首次部署（seqno 为 0）时 V4R2 约定 valid_until 为全 1，
+                    // dApp 给的有效期在此场景下必须被覆盖，否则冷端会拒绝签名。
+                    val expiry = if (state.seqno == 0L) {
+                        0xFFFFFFFFL
+                    } else {
+                        validUntil?.coerceAtMost(0xFFFFFFFFL)
+                            ?: (System.currentTimeMillis() / 1000 + 90).coerceAtMost(0xFFFFFFFFL)
+                    }
                     val param = JSONObject()
                         .put("from", ownAddress)
                         .put("to", address)

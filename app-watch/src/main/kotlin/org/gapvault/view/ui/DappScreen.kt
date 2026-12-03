@@ -241,7 +241,10 @@ private fun WalletConnectCard(vm: WatchViewModel, onConnect: () -> Unit) {
 
 @Composable
 private fun WcProposalDialog(vm: WatchViewModel, proposal: com.walletconnect.web3.wallet.client.Wallet.Model.SessionProposal) {
-    val chains = proposal.requiredNamespaces["eip155"]?.chains.orEmpty()
+    // dApp 只用 optionalNamespaces 时 required 为空，回落到可选链，避免「Chains:」空白。
+    val required = proposal.requiredNamespaces["eip155"]?.chains.orEmpty()
+    val optional = proposal.optionalNamespaces["eip155"]?.chains.orEmpty()
+    val chains = required.ifEmpty { optional }
     val wallet = vm.selectedWallet?.takeIf { it.evmAddress != null }
         ?: vm.wallets.firstOrNull { it.evmAddress != null }
     AlertDialog(
@@ -263,6 +266,14 @@ private fun WcProposalDialog(vm: WatchViewModel, proposal: com.walletconnect.web
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.labelSmall
                 )
+                if (wallet?.evmAddress == null) {
+                    // 没有 EVM 账户时批准必然失败；直接给出原因，避免用户点了没反应。
+                    Text(
+                        stringResource(R.string.wvm_reexport_for_evm),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 if (vm.wcProposalBusy) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
@@ -327,6 +338,8 @@ private fun TonConnectCard(vm: WatchViewModel) {
 @Composable
 private fun TonProposalDialog(vm: WatchViewModel, proposal: TonConnectManager.Proposal) {
     val account = vm.accountsFor(Chain.TON).firstOrNull()?.second
+    // TON Connect 需要账户公钥来推导 v4r2 地址与 stateInit；缺失时批准必然失败。
+    val canApprove = !account?.publicKeyHex.isNullOrBlank()
     AlertDialog(
         onDismissRequest = vm::rejectTonConnect,
         title = { Text(stringResource(R.string.watch_connect_name, proposal.manifest.name)) },
@@ -349,6 +362,20 @@ private fun TonProposalDialog(vm: WatchViewModel, proposal: TonConnectManager.Pr
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.labelSmall
                 )
+                if (account == null) {
+                    Text(
+                        stringResource(R.string.wvm_no_ton_account),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (!canApprove) {
+                    // 旧版本导入的账户没有公钥；提示重新导出，而不是让批准静默失败。
+                    Text(
+                        stringResource(R.string.wvm_ton_missing_pubkey),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 if (proposal.link.requestsProof) {
                     Text(
                         stringResource(R.string.watch_tc_proof_warning),
@@ -364,7 +391,7 @@ private fun TonProposalDialog(vm: WatchViewModel, proposal: TonConnectManager.Pr
         confirmButton = {
             Button(
                 onClick = vm::approveTonConnect,
-                enabled = !vm.tonProposalBusy && account != null
+                enabled = !vm.tonProposalBusy && canApprove
             ) { Text(stringResource(R.string.watch_approve)) }
         },
         dismissButton = {
