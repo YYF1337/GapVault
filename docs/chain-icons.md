@@ -20,5 +20,11 @@
 
 ## EVM 网络
 
-`Chain` 把 EVM 视作单链，`NetworkCatalog` 里的各 EVM 网络（BNB、Polygon、Arbitrum、Base、
-Avalanche、Hyperliquid…）共用链级图标。若要逐网络区分，需要各网络的官方素材，属设计资源补齐项。
+`Chain` 把 EVM 视作单链，但网络列表里的每条 EVM 网络有独立徽标：
+`res/drawable-nodpi/ic_net_<chainId>.png`（如 `ic_net_56.png` 为 BNB Smart Chain），
+由两端各自的 `networkIconRes(network)` 按 `evmChainId` 查表，未配置时回落到
+`ic_chain_evm`。新增 EVM 网络时补一张 PNG、一条映射，并在 `ChainIcon.kt` 的
+`evmNetworkBrandColor` 里加上它的边缘主色。
+
+素材来源：`trustwallet/assets`（MIT），Ink 与 X Layer 取自 DefiLlama icons；
+商标归各自项目所有，仅用于识别。

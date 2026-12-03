@@ -80,6 +80,7 @@ import org.gapvault.core.watch.ExportedWallet
 import org.gapvault.core.watch.ExportBundle
 import org.gapvault.core.watch.WatchExport
 import org.gapvault.core.network.NetworkCatalog
+import org.gapvault.core.network.NetworkDescriptor
 import org.gapvault.view.R
 import org.gapvault.view.WatchViewModel
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -1481,7 +1482,7 @@ private fun ManualAddressDialog(
                         onClick = { expanded = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        ChainIcon(network.chain, chainIconRes(network.chain), size = 20.dp)
+                        NetworkIcon(network, networkIconRes(network), size = 20.dp)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "${network.displayName} (${network.symbol})",
@@ -1498,7 +1499,7 @@ private fun ManualAddressDialog(
                             DropdownMenuItem(
                                 text = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        ChainIcon(item.chain, chainIconRes(item.chain), size = 20.dp)
+                                        NetworkIcon(item, networkIconRes(item), size = 20.dp)
                                         Spacer(Modifier.width(10.dp))
                                         Text(
                                             "${item.displayName} (${item.symbol})" +
@@ -1817,6 +1818,31 @@ private fun chainIconRes(chain: Chain): Int? = when (chain) {
     Chain.XLM -> R.drawable.ic_chain_stellar
     Chain.XMR -> R.drawable.ic_chain_monero
     else -> null
+}
+
+/** EVM 网络 → 专属图标（按 chainId）；与冷端同名函数保持同步。 */
+private fun networkIconRes(network: NetworkDescriptor): Int? = when (network.evmChainId) {
+    1L -> R.drawable.ic_net_1
+    10L -> R.drawable.ic_net_10
+    25L -> R.drawable.ic_net_25
+    56L -> R.drawable.ic_net_56
+    61L -> R.drawable.ic_net_61
+    137L -> R.drawable.ic_net_137
+    143L -> R.drawable.ic_net_143
+    196L -> R.drawable.ic_net_196
+    204L -> R.drawable.ic_net_204
+    324L -> R.drawable.ic_net_324
+    999L -> R.drawable.ic_net_999
+    5000L -> R.drawable.ic_net_5000
+    8453L -> R.drawable.ic_net_8453
+    9745L -> R.drawable.ic_net_9745
+    42161L -> R.drawable.ic_net_42161
+    43114L -> R.drawable.ic_net_43114
+    57073L -> R.drawable.ic_net_57073
+    59144L -> R.drawable.ic_net_59144
+    81457L -> R.drawable.ic_net_81457
+    534352L -> R.drawable.ic_net_534352
+    else -> chainIconRes(network.chain)
 }
 
 @Composable

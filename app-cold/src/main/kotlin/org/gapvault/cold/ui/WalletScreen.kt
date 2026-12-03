@@ -66,6 +66,7 @@ import org.gapvault.core.backup.bip39.Bip39
 import org.gapvault.core.backup.bip39.Bip39Wordlist
 import org.gapvault.core.btc.ScriptType
 import org.gapvault.core.chain.Chain
+import org.gapvault.core.network.NetworkDescriptor
 import org.gapvault.core.chain.ImportedAccount
 import org.gapvault.core.vault.BtcDerivation
 import org.gapvault.core.vault.WalletProfile
@@ -1414,6 +1415,35 @@ internal fun chainIconRes(chain: Chain): Int? = when (chain) {
     Chain.FILECOIN -> R.drawable.ic_chain_fil
     Chain.NEAR -> R.drawable.ic_chain_near
     else -> null
+}
+
+/**
+ * EVM 网络 → 专属图标（按 chainId）；非 EVM 或未配置时回落到所属链的图标。
+ *
+ * 与观察端同名函数保持同步，资源为 `res/drawable-nodpi/ic_net_<chainId>.png`。
+ */
+internal fun networkIconRes(network: NetworkDescriptor): Int? = when (network.evmChainId) {
+    1L -> R.drawable.ic_net_1
+    10L -> R.drawable.ic_net_10
+    25L -> R.drawable.ic_net_25
+    56L -> R.drawable.ic_net_56
+    61L -> R.drawable.ic_net_61
+    137L -> R.drawable.ic_net_137
+    143L -> R.drawable.ic_net_143
+    196L -> R.drawable.ic_net_196
+    204L -> R.drawable.ic_net_204
+    324L -> R.drawable.ic_net_324
+    999L -> R.drawable.ic_net_999
+    5000L -> R.drawable.ic_net_5000
+    8453L -> R.drawable.ic_net_8453
+    9745L -> R.drawable.ic_net_9745
+    42161L -> R.drawable.ic_net_42161
+    43114L -> R.drawable.ic_net_43114
+    57073L -> R.drawable.ic_net_57073
+    59144L -> R.drawable.ic_net_59144
+    81457L -> R.drawable.ic_net_81457
+    534352L -> R.drawable.ic_net_534352
+    else -> chainIconRes(network.chain)
 }
 
 @Composable
