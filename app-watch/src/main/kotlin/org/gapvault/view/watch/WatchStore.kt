@@ -63,8 +63,14 @@ data class WatchToken(
     val chainId: String,
     val contract: String,
     val symbol: String,
-    val decimals: Int
-)
+    val decimals: Int,
+    /** EVM 代币所属网络（networkKey）；旧数据为空，按 Ethereum 处理。 */
+    val networkKey: String = ""
+) {
+    /** 归一化后的网络键；同一份代币不会出现在别的 EVM 网络上。 */
+    val network: String
+        get() = networkKey.ifBlank { if (chainId == Chain.EVM.id) "EVM:1" else chainId }
+}
 
 /** 观察端本地交易摘要。 */
 data class WatchTxRecord(
@@ -236,14 +242,22 @@ class WatchStore(context: Context) {
             prefs.edit().putString(KEY_SELECTED_CHAIN, value).apply()
         }
 
+    /** 当前选中的网络（networkKey）；空表示尚未选择，按 accounts 推断。 */
+    var selectedNetwork: String
+        get() = prefs.getString(KEY_SELECTED_NETWORK, "").orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_SELECTED_NETWORK, value).apply()
+        }
+
     var esploraUrl: String
         get() = prefs.getString(KEY_ESPLORA, DEFAULT_ESPLORA).orEmpty().ifBlank { DEFAULT_ESPLORA }
         set(value) {
             prefs.edit().putString(KEY_ESPLORA, value.trim().trimEnd('/')).apply()
         }
 
+    /** 可选的全 EVM 覆盖节点；为空时每个网络用自己的默认节点。 */
     var evmRpc: String
-        get() = prefs.getString(KEY_EVM_RPC, DEFAULT_EVM_RPC).orEmpty().ifBlank { DEFAULT_EVM_RPC }
+        get() = prefs.getString(KEY_EVM_RPC, "").orEmpty()
         set(value) {
             prefs.edit().putString(KEY_EVM_RPC, value.trim().trimEnd('/')).apply()
         }
@@ -314,13 +328,19 @@ class WatchStore(context: Context) {
             .mapNotNull { line ->
                 runCatching {
                     val parts = line.split('|').map { URLDecoder.decode(it, "UTF-8") }
-                    require(parts.size == 4)
-                    WatchToken(parts[0], parts[1], parts[2], parts[3].toInt())
+                    require(parts.size >= 4)
+                    WatchToken(
+                        chainId = parts[0],
+                        contract = parts[1],
+                        symbol = parts[2],
+                        decimals = parts[3].toInt(),
+                        networkKey = parts.getOrNull(4).orEmpty()
+                    )
                 }.getOrNull()
             }.toList()
         set(value) {
             val encoded = value.joinToString("\n") {
-                listOf(it.chainId, it.contract, it.symbol, it.decimals.toString())
+                listOf(it.chainId, it.contract, it.symbol, it.decimals.toString(), it.network)
                     .joinToString("|") { part -> URLEncoder.encode(part, "UTF-8") }
             }
             prefs.edit().putString(KEY_TOKENS, encoded).apply()
@@ -370,6 +390,7 @@ class WatchStore(context: Context) {
         const val KEY_ACCOUNTS = "accounts"
         const val KEY_SELECTED = "selected"
         const val KEY_SELECTED_CHAIN = "selected_chain"
+        const val KEY_SELECTED_NETWORK = "selected_network"
         const val KEY_ESPLORA = "esplora"
         const val KEY_EVM_RPC = "evm_rpc"
         const val KEY_TRON_API = "tron_api"
@@ -385,7 +406,6 @@ class WatchStore(context: Context) {
         const val KEY_RECEIVE_INDEX = "receive_index_"
         const val KEY_DAPP = "dapp_requests"
         const val DEFAULT_ESPLORA = "https://blockstream.info/api"
-        const val DEFAULT_EVM_RPC = "https://ethereum-rpc.publicnode.com"
         const val DEFAULT_TRON_API = "https://api.trongrid.io"
         const val DEFAULT_SOLANA_RPC = "https://solana-rpc.publicnode.com"
         const val DEFAULT_COSMOS_REST = "https://cosmos-rest.publicnode.com"

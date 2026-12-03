@@ -28,3 +28,10 @@
 
 素材来源：`trustwallet/assets`（MIT），Ink 与 X Layer 取自 DefiLlama icons；
 商标归各自项目所有，仅用于识别。
+
+## 网络选择器
+
+观察端与冷端使用同一个 `NetworkCatalog`，选择器的按钮与下拉项布局一致：
+圆形网络图标 + `Name (SYMBOL)`，右侧 `▾`。EVM 在选择器里按网络拆开；
+每个网络通过 `NetworkDescriptor.rpcUrl` 查询余额、广播交易并构造
+`eip155:<chainId>` 请求。设置里的 EVM JSON-RPC 是可选的全网覆盖，留空即按网络取默认值。
