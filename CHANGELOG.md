@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Watch: standalone BTC addresses gained a tabbed detail page mirroring the wallet detail — Overview (per-address Esplora balance with USDT estimate and refresh), Receive (address + QR), Send (cold-side PSBT guidance), Activity (per-address transaction history). The page auto-syncs on entry and clears its snapshot on exit so state never leaks across addresses.
+- Cold: every network's wallet list now offers a primary "Add wallet" entry — non-BTC networks route to wallet & backup management (seeds and private keys live there); BTC keeps its multisig and single-sig creation buttons.
 - Feature: BIP-39 passphrase (25th word) end to end — create/import dialogs with a masked field, stored byte-resident inside the encrypted vault, threaded through every derivation (BDK, SLIP-10), shown in backup sheets behind the second-factor gate; official BIP-39 vector covered.
 - Feature: custom dice-roll entropy for seed creation — base-6 rolls are mixed with secure randomness so bias cannot weaken the key (12 words = 50 rolls, 24 words = 99).
 - Feature: backup verification quiz after revealing a recovery phrase — two random "pick word #N" rounds with wordlist distractors confirm the backup was written down correctly.
@@ -30,6 +32,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Repository: issue and pull request templates, Dependabot for Gradle and GitHub Actions, code of conduct.
 
 ### Changed
+- Watch home: the network dropdown is gone — networks render as cards in the same style as the cold app (icon, name, wallet/address count or "nothing imported", hot badge, imported networks first). Tapping a card opens the wallet list (address preview + balance), and tapping a wallet/address opens the detail or operations page; system back walks the stack. The manual-add dialog preselects the current network.
+- Cold: the network wallet list renders one large card per wallet/seed in sequence — name, note/type tag, address count and inline "Select address" / "Wallet detail" entries (tapping the card body selects addresses) — replacing the horizontal chip selector plus a single hero card.
+- Navigation: system back (gesture or button) now pops the in-app stack on both apps instead of exiting. The cold app unwinds management/records → wallet detail → address selection → network list in order; both apps return to the wallet home tab first when backing out of other tabs.
+- Cold: exporting wallets or deriving a seed address no longer pops a success "Notice" dialog — the QR sheet and the appearing address are the feedback; failures still surface.
 - Chain icons: every chain now renders as the same circular badge. The drawable set was normalised to 256×256 badges with transparent corners (Monero's wide wordmark replaced by its circular mark, opaque white/black square backgrounds cropped away), so icons no longer mix squares, bare glyphs and discs; a shared `ChainIcon` composable clips to a circle, keeps one diameter across both apps and falls back to a two-letter badge when a chain has no art.
 - Chain icons: the watch app was missing LTC, DOGE, BCH, ZEC, XLM and XMR in its chain→icon mapping, so those accounts showed no icon at all; both apps now share the same complete mapping and the cold app's duplicate network-icon table was removed.
 - EVM networks: every network in the catalog now has its own circular badge instead of the shared Ethereum mark — BNB, Polygon, Arbitrum, Base, Avalanche, Optimism, Linea, Mantle, Blast, zkSync Era, Scroll, opBNB, Cronos, Ethereum Classic, Monad, Plasma, Ink, X Layer and Hyperliquid. `NetworkIcon` picks the badge by `evmChainId` and falls back to the chain icon for non-EVM networks.
@@ -51,6 +57,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Monero import: the private-key hint explains that only the official 25-word mnemonic is accepted; README no longer advertises spend-key import (deliberately removed earlier).
 
 ### Fixed
+- Watch: EVM-family accounts show the concrete network name and icon on each network page (Ethereum, Base, BNB Smart Chain…) instead of the generic "EVM / L2" chain label or a bare chain-id string; QR sheet titles follow the network too.
+- Watch: four strings (advanced actions, Solana stake creation) had swapped en/zh values; both locales now match.
 - TON Connect: the wallet now honours the `bridgeUrl` carried in the connect request instead of a hard-coded `connect.ton.org`. The dApp posts to the bridge it named, so ignoring it put both sides on different queues and the connect event could never be delivered; the default fallback is `bridge.tonapi.io`.
 - TON Connect: `sendTransaction` returns the signed BOC to the dApp, as the protocol specifies. The wallet previously broadcast the external message itself and only returned the signature when that broadcast succeeded, so an unfunded or unreachable RPC turned a successful signature into an error, and a dApp re-broadcasting the same message would be rejected on seqno.
 - TON Connect: a cold-signing result for a request received over TON Connect was displayed locally but never sent back — the response branch was armed only for transfers built inside the watch app. Sessions therefore hung until timeout.
