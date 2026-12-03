@@ -19,10 +19,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-
+      # ubuntu-latest 自带完整 Android SDK 与 sdkmanager；不再使用 setup-android，
+      # 其固定版本会对已下线的 `tools` 包执行 sdkmanager 而失败。
       - name: Install SDK packages
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: sdkmanager --yes "platforms;android-34" "build-tools;34.0.0"
 
       - name: Core tests
         run: ./gradlew :shared:core:test :app-cold:testDebugUnitTest :app-watch:testDebugUnitTest --no-daemon
