@@ -72,6 +72,7 @@
     <string name="hubsc_receive_address">Receive address</string>
     <string name="hubsc_search_wallets">Search wallets</string>
     <string name="hubsc_open_management">Wallet &amp; backup management</string>
+    <string name="hubsc_add_wallet">Add wallet</string>
     <string name="hubsc_view_addresses">View addresses &amp; QR</string>
     <string name="hubsc_search_no_match">No wallet matches this name.</string>
     <string name="hubsc_monero_subaddress_title">Monero subaddress</string>

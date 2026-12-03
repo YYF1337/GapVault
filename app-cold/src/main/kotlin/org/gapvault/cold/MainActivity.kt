@@ -421,6 +421,10 @@ private fun ChecklistItem(text: String, risky: Boolean = false) {
 private fun MainScaffold(vm: ColdViewModel) {
     var tab by remember { mutableIntStateOf(0) }
 
+    // 底部 Tab 非首页时，系统返回先回到钱包首页；嵌套页面的回退
+    // 由 WalletHubScreen 内层的 BackHandler 优先接管。
+    androidx.activity.compose.BackHandler(enabled = tab != 0) { tab = 0 }
+
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
