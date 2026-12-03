@@ -129,7 +129,7 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
             Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            ChainSelector(vm)
+            NetworkSelector(vm)
             if (vm.allChainAccounts.isNotEmpty() || vm.selectedWallet != null) {
                 vm.totalUsdtValue()?.let { total ->
                     GvCard(
@@ -154,7 +154,7 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
                     }
                 }
             }
-            if (vm.selectedChain == Chain.BTC) {
+            if (vm.selectedNetwork.chain == Chain.BTC) {
                 if (wallet == null) {
                     EmptyHint(stringResource(R.string.watch_empty_btc_wallet))
                 } else {
@@ -953,11 +953,17 @@ internal fun WatchSettings(vm: WatchViewModel) {
 
         GvCard {
             Text("EVM JSON-RPC", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "留空则每个 EVM 网络使用各自的公共节点；填写后所有 EVM 网络都走该节点。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = evmUrl,
                 onValueChange = { evmUrl = it },
-                label = { Text("EVM JSON-RPC") },
+                label = { Text("EVM JSON-RPC（可选）") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1751,49 +1757,42 @@ private fun CreateWalletDialog(vm: WatchViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ChainSelector(vm: WatchViewModel) {
-    val chains = remember(vm.allChainAccounts) {
-        listOf(Chain.BTC) + vm.allChainAccounts.map { it.second.chain }.distinct()
-    }
+private fun NetworkSelector(vm: WatchViewModel) {
+    val networks = remember(vm.allChainAccounts) { vm.availableNetworks }
+    val current = vm.selectedNetwork
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth()
         ) {
-            ChainIcon(vm.selectedChain, chainIconRes(vm.selectedChain), size = 20.dp)
+            NetworkIcon(current, networkIconRes(current), size = 20.dp)
             Spacer(Modifier.width(8.dp))
-            Text(vm.selectedChain.displayName, modifier = Modifier.weight(1f))
+            Text("${current.displayName} (${current.symbol})", modifier = Modifier.weight(1f))
             Text("▾")
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            chains.forEach { chain ->
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.heightIn(max = 420.dp)
+        ) {
+            networks.forEach { item ->
                 DropdownMenuItem(
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            ChainIcon(chain, chainIconRes(chain), size = 20.dp)
+                            NetworkIcon(item, networkIconRes(item), size = 20.dp)
                             Spacer(Modifier.width(10.dp))
-                            Text(chain.displayName)
+                            Text("${item.displayName} (${item.symbol})")
                         }
                     },
                     onClick = {
-                        vm.selectChain(chain)
+                        vm.selectNetwork(item)
                         expanded = false
                     }
                 )
             }
         }
     }
-}
-
-@Composable
-private fun ChainChip(chain: Chain, selected: Boolean, onClick: () -> Unit) {
-    GvChip(
-        text = chain.displayName,
-        selected = selected,
-        onClick = onClick,
-        leading = { ChainIcon(chain, chainIconRes(chain), size = 18.dp) }
-    )
 }
 
 private fun chainIconRes(chain: Chain): Int? = when (chain) {
@@ -1847,17 +1846,18 @@ private fun networkIconRes(network: NetworkDescriptor): Int? = when (network.evm
 
 @Composable
 private fun ChainAccountPanel(vm: WatchViewModel) {
-    val chain = vm.selectedChain
-    val accounts = vm.accountsFor(chain)
+    val network = vm.selectedNetwork
+    val chain = network.chain
+    val accounts = vm.accountsFor(network)
     var showForward by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var addingToken by remember { mutableStateOf(false) }
 
-    LaunchedEffect(chain) { vm.loadChain(chain) }
+    LaunchedEffect(network.networkKey) { vm.loadChain(chain) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(
-            chain.displayName,
+            network.displayName,
             subtitle = chain.defaultPath ?: stringResource(R.string.watch_import_account),
             action = {
                 IconButton(onClick = { vm.loadChain(chain) }, enabled = !vm.chainLoading) {
@@ -1877,12 +1877,12 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
             chain == Chain.LTC || chain == Chain.DOGE || chain == Chain.BCH ||
             chain == Chain.ZEC
         ) {
-            ChainBalanceCard(vm, chain)
+            ChainBalanceCard(vm, network)
             if (chain == Chain.ZEC) {
                 GvBanner(stringResource(R.string.watch_zec_transparent_only))
             }
             if (chain == Chain.EVM || chain == Chain.TRON) {
-                ChainSendCard(vm, chain) { addingToken = true }
+                ChainSendCard(vm, chain, network.symbol) { addingToken = true }
             } else {
                 NativeTransferCard(vm, chain)
             }
@@ -1999,13 +1999,16 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
                 }
             }
             if ((chain == Chain.EVM || chain == Chain.TRON) &&
-                vm.tokens.none { it.chainId == chain.id }
+                vm.tokens.none {
+                    it.chainId == chain.id &&
+                        (chain != Chain.EVM || it.network == network.networkKey)
+                }
             ) {
                 EmptyHint(stringResource(R.string.watch_no_tokens))
             }
         } else if (chain in AccountChainRpcSupport.chains) {
             // 只读账户链：展示链上余额与 USDT 换算，不提供转账入口。
-            ChainBalanceCard(vm, chain)
+            ChainBalanceCard(vm, network)
             GvBanner(stringResource(R.string.watch_readonly_banner, chain.displayName))
         } else if (chain == Chain.XMR) {
             MoneroWatchCard(vm)
@@ -2113,9 +2116,10 @@ private fun ChainAccountCard(label: String, account: ChainAccount) {
 }
 
 @Composable
-private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {
+private fun ChainBalanceCard(vm: WatchViewModel, network: NetworkDescriptor) {
+    val chain = network.chain
     val main = when (chain) {
-        Chain.EVM -> EvmRpc.formatUnits(vm.evmBalance, 18) + " ETH"
+        Chain.EVM -> EvmRpc.formatUnits(vm.evmBalance, 18) + " " + network.symbol
         Chain.TRON -> TronRpc.formatSun(vm.tronBalance) + " TRX"
         Chain.SOLANA -> SolanaRpc.formatUnits(vm.solanaBalance, 9) + " SOL"
         Chain.COSMOS -> CosmosRpc.formatUnits(vm.cosmosBalance, 6) + " ATOM"
@@ -2140,7 +2144,7 @@ private fun ChainBalanceCard(vm: WatchViewModel, chain: Chain) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
-            StatusTag(chain.symbol)
+            StatusTag(network.symbol)
             IconButton(
                 onClick = {
                     vm.loadChain(chain)
@@ -2432,6 +2436,7 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
 private fun ChainSendCard(
     vm: WatchViewModel,
     chain: Chain,
+    symbol: String,
     onAddToken: () -> Unit
 ) {
     var kind by remember(chain) { mutableStateOf("native") }
@@ -2561,7 +2566,7 @@ private fun ChainSendCard(
             available?.let {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    stringResource(R.string.watch_chain_available, it, chain.symbol),
+                    stringResource(R.string.watch_chain_available, it, symbol),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -3199,7 +3204,7 @@ private fun AddTokenDialog(vm: WatchViewModel, chain: Chain, onDismiss: () -> Un
                             scope.launch {
                                 discovered = withContext(Dispatchers.IO) {
                                     runCatching {
-                                        EvmRpc.discoverTokens(vm.evmRpc, account.address)
+                                        EvmRpc.discoverTokens(vm.evmRpcFor(), account.address)
                                     }.getOrDefault(emptyList())
                                 }
                                 discovering = false

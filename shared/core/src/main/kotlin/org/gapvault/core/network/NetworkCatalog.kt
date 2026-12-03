@@ -14,6 +14,8 @@ data class NetworkDescriptor(
     val displayName: String,
     val symbol: String,
     val evmChainId: Long? = null,
+    /** EVM 网络的默认 JSON-RPC；观察端按网络查询余额与广播时使用。 */
+    val rpcUrl: String? = null,
     val hot: Boolean = false,
     val supportsSigning: Boolean = false
 ) {
@@ -23,6 +25,36 @@ data class NetworkDescriptor(
 
 /** 冷端与观察端共用的网络目录；默认顺序为热门优先。 */
 object NetworkCatalog {
+
+
+    /**
+     * 各 EVM 网络的默认公共节点。
+     *
+     * 这些地址在构建时逐个用 `eth_chainId` 校验过；Blast 的官方节点在部分网络不可达，
+     * 查询失败会走既有的「查询失败」提示，不会拿别的网络的余额冒充。
+     */
+    private val EVM_RPC: Map<Long, String> = mapOf(
+        1L to "https://ethereum-rpc.publicnode.com",
+        10L to "https://mainnet.optimism.io",
+        25L to "https://evm.cronos.org",
+        56L to "https://bsc-dataseed.binance.org",
+        61L to "https://etc.etcdesktop.com",
+        137L to "https://polygon-bor-rpc.publicnode.com",
+        143L to "https://rpc.monad.xyz",
+        196L to "https://rpc.xlayer.tech",
+        204L to "https://opbnb-mainnet-rpc.bnbchain.org",
+        324L to "https://mainnet.era.zksync.io",
+        999L to "https://rpc.hyperliquid.xyz/evm",
+        5000L to "https://rpc.mantle.xyz",
+        8453L to "https://mainnet.base.org",
+        9745L to "https://rpc.plasma.to",
+        42161L to "https://arb1.arbitrum.io/rpc",
+        43114L to "https://api.avax.network/ext/bc/C/rpc",
+        57073L to "https://rpc-gel.inkonchain.com",
+        59144L to "https://rpc.linea.build",
+        81457L to "https://rpc.blast.io",
+        534352L to "https://rpc.scroll.io",
+    )
 
     private fun evm(
         chainId: Long,
@@ -35,6 +67,7 @@ object NetworkCatalog {
         displayName = name,
         symbol = symbol,
         evmChainId = chainId,
+        rpcUrl = EVM_RPC[chainId],
         hot = hot,
         supportsSigning = true
     )

@@ -21,6 +21,8 @@ import org.gapvault.core.btc.ScriptType
 import org.gapvault.core.chain.Hashes
 import org.gapvault.core.chain.Chain
 import org.gapvault.core.chain.ChainAccount
+import org.gapvault.core.network.NetworkCatalog
+import org.gapvault.core.network.NetworkDescriptor
 import org.gapvault.core.chain.ImportedAccount
 import org.gapvault.core.cosmos.CosmosTransaction
 import org.gapvault.core.dapp.DappDecoder
@@ -113,10 +115,16 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     /** 链账户页高级操作面板展开状态；切换链时重置。 */
     var showAdvancedActions by mutableStateOf(false)
 
-    var selectedChain by mutableStateOf(
-        Chain.fromId(store.selectedChain) ?: Chain.BTC
+    var selectedNetwork by mutableStateOf(
+        NetworkCatalog.byKey(store.selectedNetwork)
+            ?: NetworkCatalog.all.firstOrNull { it.chain == (Chain.fromId(store.selectedChain) ?: Chain.BTC) }
+            ?: NetworkCatalog.all.first()
     )
         private set
+
+    /** 当前网络所属的链；界面按链聚合的地方仍读它。 */
+    val selectedChain: Chain
+        get() = selectedNetwork.chain
     var tokens by mutableStateOf(store.tokens)
         private set
     var txRecords by mutableStateOf(store.transactions)
@@ -330,6 +338,13 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun accountsFor(chain: Chain): List<Pair<String, ChainAccount>> =
         allChainAccounts.filter { it.second.chain == chain }
 
+    fun accountsFor(network: NetworkDescriptor): List<Pair<String, ChainAccount>> =
+        accountsFor(network.chain)
+
+    /** EVM 各网络共用同一条链的账户；其余链与网络一一对应。 */
+    val availableNetworks: List<NetworkDescriptor>
+        get() = NetworkCatalog.all.filter { accountsFor(it.chain).isNotEmpty() }
+
     fun removeStandaloneAccount(id: String) {
         standaloneAccounts = standaloneAccounts.filterNot { it.id == id }
         store.accounts = standaloneAccounts
@@ -347,10 +362,15 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectChain(chain: Chain) {
-        if (chain == selectedChain) return
-        selectedChain = chain
+        selectNetwork(NetworkCatalog.all.firstOrNull { it.chain == chain } ?: return)
+    }
+
+    fun selectNetwork(network: NetworkDescriptor) {
+        if (network.networkKey == selectedNetwork.networkKey) return
+        selectedNetwork = network
         showAdvancedActions = false
-        store.selectedChain = chain.id
+        store.selectedNetwork = network.networkKey
+        store.selectedChain = network.chain.id
         forwarding = null
         awaitingEvmTx = null
         awaitingTronTx = null
@@ -360,7 +380,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         awaitingTon = false
         awaitingUtxoChain = null
         message = null
-        if (chain != Chain.BTC) loadChain(chain)
+        if (network.chain != Chain.BTC) loadChain(network.chain)
     }
 
     fun clearMessage() {
@@ -1035,8 +1055,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         return String.format(java.util.Locale.US, "%,.2f", total)
     }
 
+    /** 指定网络的 EVM 节点：用户设置过覆盖节点则用它，否则用该网络的默认节点。 */
+    fun evmRpcFor(network: NetworkDescriptor = selectedNetwork): String =
+        evmRpc.ifBlank {
+            network.rpcUrl ?: NetworkCatalog.byKey("EVM:1")?.rpcUrl.orEmpty()
+        }
+
     fun endpointFor(chain: Chain): String = when (chain) {
-        Chain.EVM -> evmRpc
+        Chain.EVM -> evmRpcFor()
         Chain.TRON -> tronApi
         Chain.SOLANA -> solanaRpc
         Chain.COSMOS -> cosmosRest
@@ -1182,7 +1208,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     coroutineScope {
-                        val balance = async { EvmRpc.balance(evmRpc, account.address) }
+                        val balance = async { EvmRpc.balance(evmRpcFor(), account.address) }
                         val tokenBalances = async { evmTokenBalances(account.address) }
                         balance.await() to tokenBalances.await()
                     }
@@ -1199,14 +1225,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun evmTokenBalances(address: String): Map<String, BigInteger> = coroutineScope {
-        val keys = tokens.filter { it.chainId == Chain.EVM.id }
+        val keys = tokens.filter { it.chainId == Chain.EVM.id && it.network == selectedNetwork.networkKey }
         keys.chunked(RPC_PARALLEL).flatMap { chunk ->
             chunk.map { token ->
                 async(Dispatchers.IO) {
                     token.contract to runCatching {
                         val data = "0x70a08231" +
                             address.removePrefix("0x").padStart(64, '0')
-                        val response = EvmRpc.call(evmRpc, token.contract, data)
+                        val response = EvmRpc.call(evmRpcFor(), token.contract, data)
                         EvmRpc.parseQuantity(response.optString("result")) ?: BigInteger.ZERO
                     }.getOrDefault(BigInteger.ZERO)
                 }
@@ -1653,7 +1679,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             onResult(null)
             return
         }
-        val tx = JSONObject().put("from", account.address).put("chainId", "eip155:1")
+        // 交易必须落在当前网络：把网络 chainId 写进请求，冷端与 dApp 都据此核对。
+        val tx = JSONObject()
+            .put("from", account.address)
+            .put("chainId", "eip155:${selectedNetwork.evmChainId ?: 1L}")
         val label: String
         when (kind) {
             "native" -> {
@@ -1739,13 +1768,13 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     coroutineScope {
-                        val priorityAsync = async { EvmRpc.maxPriorityFee(evmRpc) }
-                        val baseAsync = async { EvmRpc.baseFee(evmRpc) }
-                        val nonceAsync = async { EvmRpc.nonce(evmRpc, account.address) }
+                        val priorityAsync = async { EvmRpc.maxPriorityFee(evmRpcFor()) }
+                        val baseAsync = async { EvmRpc.baseFee(evmRpcFor()) }
+                        val nonceAsync = async { EvmRpc.nonce(evmRpcFor(), account.address) }
                         val gasAsync = async {
                             runCatching {
                                 EvmRpc.estimateGas(
-                                    evmRpc,
+                                    evmRpcFor(),
                                     account.address,
                                     tx.getString("to"),
                                     EvmRpc.parseQuantity(tx.optString("value")) ?: BigInteger.ZERO,
@@ -2737,7 +2766,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     ): String = JSONObject()
         .put("method", method)
         .put("params", params)
-        .put("chainId", chainId ?: if (method.startsWith("tron")) "tron:mainnet" else "eip155:1")
+        .put(
+            "chainId",
+            chainId ?: if (method.startsWith("tron")) {
+                "tron:mainnet"
+            } else {
+                "eip155:${selectedNetwork.evmChainId ?: 1L}"
+            }
+        )
         .put("peer", "GapVault View")
         .toString()
 
@@ -2760,9 +2796,15 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             onResult(false)
             return
         }
-        val token = WatchToken(chain.id, address, symbol.trim(), decimals)
+        val token = WatchToken(
+            chainId = chain.id,
+            contract = address,
+            symbol = symbol.trim(),
+            decimals = decimals,
+            networkKey = if (chain == Chain.EVM) selectedNetwork.networkKey else chain.id
+        )
         tokens = (tokens.filterNot {
-            it.chainId == token.chainId && it.contract.equals(token.contract, ignoreCase = true)
+            it.network == token.network && it.contract.equals(token.contract, ignoreCase = true)
         } + token)
         store.tokens = tokens
         message = str(R.string.wvm_token_added, token.symbol)
@@ -3034,7 +3076,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     private fun broadcastEvmSignature(signature: String, label: String) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { EvmRpc.sendRaw(evmRpc, signature) }
+                runCatching { EvmRpc.sendRaw(evmRpcFor(), signature) }
             }
             result.onSuccess { hash ->
                 message = str(R.string.wvm_broadcast_evm_success, hash)
