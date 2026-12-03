@@ -43,6 +43,13 @@ class NativeSigningInstrumentedTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         session = VaultSession(context)
+        // 防呆：真机上已有真实保险库时拒绝自动 wipe，除非显式传 -e wipeAllowed=true
+        val wipeAllowed = androidx.test.platform.app.InstrumentationRegistry
+            .getArguments().getString("wipeAllowed") == "true"
+        check(wipeAllowed || !session.hasVault) {
+            "真机上存在真实保险库；仪器化测试会清空数据。请先手动备份并清除，" +
+                "或以 -e wipeAllowed=true 显式允许。"
+        }
         runCatching { session.wipe(AuthGrant.issue(SensitiveAction.WIPE_VAULT)) }
         session.create(password.copyOf())
         seedId = session.importSeed("instrumented", mnemonic).id
