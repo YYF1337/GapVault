@@ -329,7 +329,11 @@ private fun NetworkListScreen(
 }
 
 private fun walletCount(vm: ColdViewModel, network: NetworkDescriptor): Int {
-    if (network.chain == Chain.BTC) return vm.wallets.size + vm.singleSigWallets.size
+    if (network.chain == Chain.BTC) {
+        // BTC 现在同样由种子派生账户；显式多签/单签钱包与种子并列展示
+        return vm.wallets.size + vm.singleSigWallets.size +
+            vm.seeds.count { network.networkKey !in vm.hiddenNetworks(it.id) }
+    }
     val seeds = if (network.chain.derivable) {
         vm.seeds.count { network.networkKey !in vm.hiddenNetworks(it.id) }
     } else {
@@ -355,7 +359,10 @@ private fun WalletListScreen(
         val chain = network.chain
         if (chain == Chain.BTC) {
             vm.wallets.map { WalletRef(WalletKind.BTC_MULTISIG, it.id, null) } +
-                vm.singleSigWallets.map { WalletRef(WalletKind.BTC_SINGLE_SIG, it.id, null) }
+                vm.singleSigWallets.map { WalletRef(WalletKind.BTC_SINGLE_SIG, it.id, null) } +
+                vm.seeds
+                    .filter { network.networkKey !in vm.hiddenNetworks(it.id) }
+                    .map { WalletRef(WalletKind.MNEMONIC, it.id, chain) }
         } else {
             buildList {
                 if (chain.derivable) {

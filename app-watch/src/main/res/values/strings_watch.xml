@@ -23,6 +23,7 @@
 
     <!-- Wallet hero -->
     <string name="watch_watch_wallet">Watch wallet</string>
+    <string name="watch_seed_addresses">Seed addresses</string>
     <string name="watch_available_balance">Available balance</string>
     <plurals name="watch_wallet_address_count">
         <item quantity="one">%1$d address</item>

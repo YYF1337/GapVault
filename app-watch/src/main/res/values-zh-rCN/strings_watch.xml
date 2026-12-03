@@ -23,6 +23,7 @@
 
     <!-- Wallet hero -->
     <string name="watch_watch_wallet">观察钱包</string>
+    <string name="watch_seed_addresses">种子地址</string>
     <string name="watch_available_balance">可用余额</string>
     <plurals name="watch_wallet_address_count">
         <item quantity="one">%1$d 个地址</item>
