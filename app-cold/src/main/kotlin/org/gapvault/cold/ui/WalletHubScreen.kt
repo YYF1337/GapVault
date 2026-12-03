@@ -396,19 +396,6 @@ private fun WalletListScreen(
             }
         }
     }
-    // 以 (kind, id) 记录选中钱包；网络切换或列表变化时校正，避免跳回第一项。
-    var selectedKey by remember(network) {
-        mutableStateOf(walletRefs.firstOrNull()?.let { it.kind to it.id })
-    }
-    LaunchedEffect(walletRefs) {
-        if (selectedKey == null) {
-            selectedKey = walletRefs.firstOrNull()?.let { it.kind to it.id }
-        } else if (walletRefs.none { it.kind to it.id == selectedKey }) {
-            selectedKey = walletRefs.firstOrNull()?.let { it.kind to it.id }
-        }
-    }
-    val selectedRef = walletRefs.firstOrNull { it.kind to it.id == selectedKey }
-
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 10.dp),
@@ -440,26 +427,16 @@ private fun WalletListScreen(
             if (visibleRefs.isEmpty()) {
                 EmptyHint(stringResource(R.string.hubsc_search_no_match))
             }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                visibleRefs.forEach { ref ->
-                    val name = walletMetadata(vm, ref)?.first ?: return@forEach
-                    GvChip(
-                        text = name,
-                        selected = selectedKey == (ref.kind to ref.id),
-                        onClick = { selectedKey = ref.kind to ref.id }
-                    )
-                }
-            }
-        }
-        selectedRef?.let { ref ->
-            val meta = walletMetadata(vm, ref)
-            if (meta != null) {
+            // 每个钱包/Seed 一张大卡依次排列，卡内直接给出「选择地址」与「钱包详情」
+            // 两个入口；不再用横滑 Chip 先选中、再经单张 Hero 卡操作的两步流程。
+            visibleRefs.forEach { ref ->
+                val meta = walletMetadata(vm, ref) ?: return@forEach
                 val kindLabel = stringResource(ref.kind.labelRes)
                 val addressCount = walletAddressCount(vm, ref)
-                GvHeroCard {
+                GvCard(
+                    onClick = { onOpen(ref) },
+                    padding = PaddingValues(16.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
@@ -472,7 +449,9 @@ private fun WalletListScreen(
                             Text(
                                 meta.second.ifBlank { kindLabel },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         StatusTag(
@@ -481,18 +460,15 @@ private fun WalletListScreen(
                             content = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.hubsc_count_addresses_short, addressCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        stringResource(R.string.hubsc_count_addresses_short, addressCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
                     GvDivider()
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         GvPrimaryButton(
                             text = stringResource(R.string.hubsc_select_address),
