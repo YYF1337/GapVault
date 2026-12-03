@@ -395,8 +395,18 @@
     <string name="watch_cosmos_pick">选择</string>
     <string name="watch_ton_load_jettons">加载 Jetton</string>
     <string name="watch_token_discover">自动发现</string>
-    <string name="watch_advanced_actions">Advanced operations</string>
-    <string name="watch_hide_advanced">Hide advanced operations</string>
-    <string name="watch_solana_create_stake">Create stake account</string>
-    <string name="watch_solana_create_stake_hint">Creates and initializes a stake account with a random seed; the derived address is shown after signing. Minimum rent is about 0.0023 SOL.</string>
+    <string name="watch_advanced_actions">高级操作</string>
+    <string name="watch_hide_advanced">收起高级操作</string>
+    <string name="watch_solana_create_stake">创建质押账户</string>
+    <string name="watch_solana_create_stake_hint">使用随机 seed 创建并初始化质押账户，签名后显示派生地址；租金约 0.0023 SOL 起。</string>
+
+    <!-- 网络卡片导航 -->
+    <string name="watch_cd_back">返回</string>
+    <string name="watch_networks_title">网络</string>
+    <string name="watch_networks_subtitle">点击网络查看钱包与地址</string>
+    <string name="watch_network_count">%1$d 个钱包或地址</string>
+    <string name="watch_network_empty">尚未导入</string>
+    <string name="watch_hot_network">热门</string>
+    <string name="watch_watch_addresses">观察地址</string>
+    <string name="watch_ops_hint">点击地址进入操作页</string>
 </resources>
