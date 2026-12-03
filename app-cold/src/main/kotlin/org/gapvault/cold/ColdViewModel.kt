@@ -471,8 +471,7 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
             }
             busy = false
             result.onSuccess {
-                message = getApplication<Application>()
-                    .getString(R.string.core_seed_account_derived, chain.displayName, it.index)
+                // 派生成功不再弹 Notice：列表里直接出现新地址即是反馈。
                 refresh()
             }.onFailure { message = it.message ?: getApplication<Application>().getString(R.string.core_address_derive_failed) }
             onResult(result.getOrNull())
@@ -723,8 +722,7 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         )
-        message = getApplication<Application>()
-            .getString(R.string.core_wallets_exported, selected.size + selectedSingle.size, accounts.size)
+        // 导出成功不再弹 Notice：导出二维码界面本身就是结果反馈。
         return payload
     }
 

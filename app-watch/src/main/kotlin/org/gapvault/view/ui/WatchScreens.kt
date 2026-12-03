@@ -2,6 +2,7 @@ package org.gapvault.view.ui
 
 import org.gapvault.shared.ui.*
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,8 +26,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
@@ -62,6 +65,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,13 +115,25 @@ private val watchBalanceChains = setOf(
 )
 
 @Composable
-internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
+internal fun WatchHome(vm: WatchViewModel) {
     var importing by remember { mutableStateOf(false) }
     var addingAddress by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf<ExportBundle?>(null) }
 
-    if (wallet == null && vm.allChainAccounts.isEmpty()) {
+    // 三级导航：网络卡片 → 网络钱包列表 → 详情/操作页（与冷端一致的浏览方式）。
+    var openNetworkKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var openWalletId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openChainOps by rememberSaveable { mutableStateOf(false) }
+
+    val openNetwork = openNetworkKey?.let { key ->
+        NetworkCatalog.all.firstOrNull { it.networkKey == key }
+    }
+    val detailWallet = openWalletId?.let { id ->
+        vm.wallets.firstOrNull { it.id == id }
+    }
+
+    if (vm.selectedWallet == null && vm.allChainAccounts.isEmpty()) {
         Onboarding(
             vm = vm,
             onImport = { importing = true },
@@ -125,81 +141,42 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
             onCreateMultisig = { creating = true }
         )
     } else {
-        val addressOnly = wallet?.isAddressOnly == true
-        var tab by remember(wallet?.id, addressOnly) { mutableIntStateOf(0) }
-
-        Column(
-            Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            NetworkSelector(vm)
-            if (vm.allChainAccounts.isNotEmpty() || vm.selectedWallet != null) {
-                vm.totalUsdtValue()?.let { total ->
-                    GvCard(
-                        padding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 16.dp, vertical = 12.dp
-                        )
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(R.string.watch_total_value),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            StatusTag("USDT")
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            stringResource(R.string.watch_total_estimate, total),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-                }
+        BackHandler(enabled = openNetwork != null) {
+            when {
+                detailWallet != null -> openWalletId = null
+                openChainOps -> openChainOps = false
+                else -> openNetworkKey = null
             }
-            if (vm.selectedNetwork.chain == Chain.BTC) {
-                // 导出载荷里以独立账户形式带过来的 BTC 种子地址，没有钱包时也必须能看
-                val standaloneBtc = vm.accountsFor(vm.selectedNetwork)
-                if (wallet == null && standaloneBtc.isEmpty()) {
-                    EmptyHint(stringResource(R.string.watch_empty_btc_wallet))
-                } else {
-                    wallet?.let { current ->
-                        WalletSelector(vm)
-                        WalletHero(vm, current)
-                        val btcSeedAccounts = current.chainAccounts.filter { it.chain == Chain.BTC }
-                        if (btcSeedAccounts.isNotEmpty()) {
-                            SectionHeader(stringResource(R.string.watch_seed_addresses))
-                            btcSeedAccounts.forEach { account ->
-                                ChainAccountCard(current.label, account)
-                            }
-                        }
-                        GvSegmented(
-                            options = listOf(
-                                stringResource(R.string.watch_tab_overview),
-                                stringResource(R.string.watch_tab_receive),
-                                stringResource(R.string.watch_tab_send),
-                                stringResource(R.string.watch_tab_activity)
-                            ),
-                            selected = tab,
-                            onSelect = { tab = it }
-                        )
-                        when (tab) {
-                            0 -> OverviewTab(vm)
-                            1 -> ReceiveTab(vm)
-                            2 -> SendTab(vm)
-                            else -> ActivityTab(vm)
-                        }
-                    }
-                    if (standaloneBtc.isNotEmpty()) {
-                        SectionHeader(stringResource(R.string.watch_seed_addresses))
-                        standaloneBtc.forEach { (label, account) ->
-                            ChainAccountCard(label, account)
-                        }
-                    }
-                }
-            } else {
-                ChainAccountPanel(vm)
-            }
+        }
+        when {
+            detailWallet != null -> WalletDetailPage(vm, detailWallet) { openWalletId = null }
+            openChainOps -> ChainOpsPage(vm) { openChainOps = false }
+            openNetwork != null -> NetworkWalletsPage(
+                vm = vm,
+                network = openNetwork,
+                onBack = { openNetworkKey = null },
+                onOpenWallet = { id ->
+                    vm.selectWallet(id)
+                    openChainOps = false
+                    openWalletId = id
+                },
+                onOpenOps = {
+                    openWalletId = null
+                    openChainOps = true
+                },
+                onAdd = { addingAddress = true },
+                onCreate = { creating = true }
+            )
+            else -> NetworkCardsPage(
+                vm = vm,
+                onOpen = { network ->
+                    vm.selectNetwork(network)
+                    openWalletId = null
+                    openChainOps = false
+                    openNetworkKey = network.networkKey
+                },
+                onImport = { importing = true }
+            )
         }
     }
 
@@ -215,6 +192,7 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
     if (addingAddress) {
         ManualAddressDialog(
             vm = vm,
+            initialNetwork = openNetwork,
             onCreateMultisig = { creating = true },
             onDismiss = { addingAddress = false }
         )
@@ -224,6 +202,343 @@ internal fun WatchHome(vm: WatchViewModel) {    val wallet = vm.selectedWallet
     }
     imported?.let { entries ->
         ImportNamesDialog(vm, entries, onDismiss = { imported = null })
+    }
+}
+
+/** 二级页统一返回行：返回键 + 标题，可带右侧动作。 */
+@Composable
+private fun WatchBackHeader(
+    title: String,
+    onBack: () -> Unit,
+    action: (@Composable () -> Unit)? = null
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(
+                Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.watch_cd_back)
+            )
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        action?.invoke()
+    }
+}
+
+/** 一级页：网络卡片列表（风格与冷端主页一致）。 */
+@Composable
+private fun NetworkCardsPage(
+    vm: WatchViewModel,
+    onOpen: (NetworkDescriptor) -> Unit,
+    onImport: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SectionHeader(
+            stringResource(R.string.watch_networks_title),
+            subtitle = stringResource(R.string.watch_networks_subtitle)
+        )
+        if (vm.allChainAccounts.isNotEmpty() || vm.selectedWallet != null) {
+            vm.totalUsdtValue()?.let { total ->
+                GvCard(
+                    padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.watch_total_value),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatusTag("USDT")
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        stringResource(R.string.watch_total_estimate, total),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+            }
+        }
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_import_cold_wallet),
+            onClick = onImport,
+            icon = Icons.Outlined.QrCode2,
+            modifier = Modifier.fillMaxWidth()
+        )
+        // 已导入地址/钱包的网络排在前面；组内保持目录顺序，与冷端一致。
+        val availableKeys = remember(vm.allChainAccounts, vm.wallets) {
+            vm.availableNetworks.map { it.networkKey }.toSet()
+        }
+        val networks = remember(availableKeys) {
+            NetworkCatalog.all.sortedByDescending { it.networkKey in availableKeys }
+        }
+        networks.forEach { network ->
+            val chainAccounts = remember(network.networkKey, availableKeys) {
+                vm.accountsFor(network)
+            }
+            NetworkCardRow(
+                network = network,
+                detail = when {
+                    network.networkKey !in availableKeys ->
+                        stringResource(R.string.watch_network_empty)
+                    network.chain == Chain.BTC ->
+                        stringResource(
+                            R.string.watch_network_count,
+                            vm.wallets.size + chainAccounts.size
+                        )
+                    else ->
+                        stringResource(R.string.watch_network_count, chainAccounts.size)
+                }
+            ) { onOpen(network) }
+        }
+    }
+}
+
+/** 单张网络卡片：图标 + 名称 + 概要 + 箭头。 */
+@Composable
+private fun NetworkCardRow(
+    network: NetworkDescriptor,
+    detail: String,
+    onClick: () -> Unit
+) {
+    GvCard(
+        onClick = onClick,
+        padding = PaddingValues(16.dp),
+        modifier = Modifier.height(76.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    NetworkIcon(network, networkIconRes(network), size = 26.dp)
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        network.displayName,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (network.hot) {
+                        Text(
+                            stringResource(R.string.watch_hot_network),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                }
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp).size(20.dp)
+            )
+        }
+    }
+}
+
+/** 二级页：某网络下的钱包与地址列表（显示地址预览与余额）。 */
+@Composable
+private fun NetworkWalletsPage(
+    vm: WatchViewModel,
+    network: NetworkDescriptor,
+    onBack: () -> Unit,
+    onOpenWallet: (String) -> Unit,
+    onOpenOps: () -> Unit,
+    onAdd: () -> Unit,
+    onCreate: () -> Unit
+) {
+    val chain = network.chain
+    val accounts = vm.accountsFor(network)
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        WatchBackHeader(network.displayName, onBack)
+        if (chain == Chain.BTC) {
+            if (vm.wallets.isEmpty() && accounts.isEmpty()) {
+                EmptyHint(stringResource(R.string.watch_empty_btc_wallet))
+            }
+            vm.wallets.forEach { wallet ->
+                BtcWalletRow(vm, wallet) { onOpenWallet(wallet.id) }
+            }
+            if (accounts.isNotEmpty()) {
+                SectionHeader(stringResource(R.string.watch_seed_addresses))
+                accounts.forEach { (label, account) ->
+                    ChainAccountCard(label, account)
+                }
+            }
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_manual_add),
+                onClick = onAdd,
+                icon = Icons.Outlined.Add,
+                modifier = Modifier.fillMaxWidth()
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_create_watch_wallet),
+                onClick = onCreate,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            // 可查询链先加载链状态，列表页直接给出余额预览。
+            if (chain in watchBalanceChains) {
+                LaunchedEffect(network.networkKey) { vm.loadChain(chain) }
+                ChainBalanceCard(vm, network)
+            }
+            if (accounts.isEmpty()) {
+                EmptyHint(stringResource(R.string.watch_chain_not_exported, chain.displayName))
+            } else {
+                SectionHeader(
+                    stringResource(R.string.watch_watch_addresses),
+                    subtitle = stringResource(R.string.watch_ops_hint)
+                )
+                accounts.forEach { (label, account) ->
+                    ChainAccountCard(label, account, onClick = onOpenOps)
+                }
+            }
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_manual_add),
+                onClick = onAdd,
+                icon = Icons.Outlined.Add,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+/** BTC 观察钱包行：名称 + 类型标签 + 地址预览；当前已同步的钱包显示余额。 */
+@Composable
+private fun BtcWalletRow(
+    vm: WatchViewModel,
+    wallet: WatchWalletConfig,
+    onClick: () -> Unit
+) {
+    val kind = when {
+        wallet.isAddressOnly -> stringResource(R.string.watch_address_only_tag)
+        wallet.isSingleSig -> stringResource(R.string.watch_single_sig_tag)
+        else -> "${wallet.threshold}-of-${wallet.publicKeys.size}"
+    }
+    val preview = wallet.watchedAddress
+        ?: wallet.chainAccounts.firstOrNull { it.chain == Chain.BTC }?.address
+        ?: wallet.evmAddress
+    GvCard(
+        onClick = onClick,
+        padding = PaddingValues(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        wallet.label,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    StatusTag(
+                        kind,
+                        container = MaterialTheme.colorScheme.primaryContainer,
+                        content = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+                preview?.let {
+                    Text(
+                        shortAddress(it, 12, 8),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+            if (wallet.id == vm.selectedId) {
+                Text(
+                    formatBtcCompact(vm.balanceSat),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+}
+
+/** 三级页（BTC）：钱包详情 = Hero + 概览/收款/发送/活动。 */
+@Composable
+private fun WalletDetailPage(
+    vm: WatchViewModel,
+    wallet: WatchWalletConfig,
+    onBack: () -> Unit
+) {
+    var tab by remember(wallet.id) { mutableIntStateOf(0) }
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        WatchBackHeader(wallet.label, onBack)
+        WalletHero(vm, wallet)
+        val btcSeedAccounts = wallet.chainAccounts.filter { it.chain == Chain.BTC }
+        if (btcSeedAccounts.isNotEmpty()) {
+            SectionHeader(stringResource(R.string.watch_seed_addresses))
+            btcSeedAccounts.forEach { account ->
+                ChainAccountCard(wallet.label, account)
+            }
+        }
+        GvSegmented(
+            options = listOf(
+                stringResource(R.string.watch_tab_overview),
+                stringResource(R.string.watch_tab_receive),
+                stringResource(R.string.watch_tab_send),
+                stringResource(R.string.watch_tab_activity)
+            ),
+            selected = tab,
+            onSelect = { tab = it }
+        )
+        when (tab) {
+            0 -> OverviewTab(vm)
+            1 -> ReceiveTab(vm)
+            2 -> SendTab(vm)
+            else -> ActivityTab(vm)
+        }
+    }
+}
+
+/** 三级页（非 BTC 链）：链上操作面板（余额/转账/高级操作/交易记录）。 */
+@Composable
+private fun ChainOpsPage(vm: WatchViewModel, onBack: () -> Unit) {
+    val network = vm.selectedNetwork
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        WatchBackHeader(network.displayName, onBack)
+        ChainAccountPanel(vm)
     }
 }
 
@@ -293,63 +608,6 @@ private fun OnboardingPoint(title: String, detail: String) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-/** 钱包选择卡片：一钱包一张，选中高亮；风格与冷端钱包详情卡一致。 */
-@Composable
-private fun WalletSelector(vm: WatchViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        vm.wallets.forEach { wallet ->
-            val selected = wallet.id == vm.selectedId
-            val kind = when {
-                wallet.isAddressOnly -> stringResource(R.string.watch_address_only_tag)
-                wallet.isSingleSig -> stringResource(R.string.watch_single_sig_tag)
-                else -> "${wallet.threshold}-of-${wallet.publicKeys.size}"
-            }
-            val addressCount = wallet.chainAccounts.size +
-                if (wallet.watchedAddress != null) 1 else 0
-            GvCard(
-                modifier = if (selected) {
-                    Modifier.border(
-                        2.dp,
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.shapes.large
-                    )
-                } else {
-                    Modifier
-                },
-                padding = PaddingValues(14.dp),
-                onClick = { vm.selectWallet(wallet.id) }
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            wallet.label,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            stringResource(R.string.watch_watch_wallet),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    StatusTag(
-                        kind,
-                        container = MaterialTheme.colorScheme.primaryContainer,
-                        content = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    pluralStringResource(R.plurals.watch_wallet_address_count, addressCount, addressCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }
 
@@ -1525,10 +1783,16 @@ private fun ImportWalletDialog(
 private fun ManualAddressDialog(
     vm: WatchViewModel,
     onCreateMultisig: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    initialNetwork: NetworkDescriptor? = null
 ) {
     val networks = NetworkCatalog.all
-    var network by remember { mutableStateOf(networks.first()) }
+    var network by remember(initialNetwork) {
+        mutableStateOf(
+            initialNetwork?.let { base -> networks.firstOrNull { it.networkKey == base.networkKey } }
+                ?: networks.first()
+        )
+    }
     var expanded by remember { mutableStateOf(false) }
     var address by remember { mutableStateOf("") }
     var label by remember { mutableStateOf("") }
@@ -1815,45 +2079,6 @@ private fun CreateWalletDialog(vm: WatchViewModel, onDismiss: () -> Unit) {
     )
 }
 
-@Composable
-private fun NetworkSelector(vm: WatchViewModel) {
-    val networks = remember(vm.allChainAccounts) { vm.availableNetworks }
-    val current = vm.selectedNetwork
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            NetworkIcon(current, networkIconRes(current), size = 20.dp)
-            Spacer(Modifier.width(8.dp))
-            Text("${current.displayName} (${current.symbol})", modifier = Modifier.weight(1f))
-            Text("▾")
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.heightIn(max = 420.dp)
-        ) {
-            networks.forEach { item ->
-                DropdownMenuItem(
-                    text = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            NetworkIcon(item, networkIconRes(item), size = 20.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Text("${item.displayName} (${item.symbol})")
-                        }
-                    },
-                    onClick = {
-                        vm.selectNetwork(item)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
-}
-
 private fun chainIconRes(chain: Chain): Int? = when (chain) {
     Chain.BTC -> R.drawable.ic_chain_btc
     Chain.EVM -> R.drawable.ic_chain_evm
@@ -2131,9 +2356,13 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
 }
 
 @Composable
-private fun ChainAccountCard(label: String, account: ChainAccount) {
+private fun ChainAccountCard(
+    label: String,
+    account: ChainAccount,
+    onClick: (() -> Unit)? = null
+) {
     var showQr by remember { mutableStateOf(false) }
-    GvCard {
+    GvCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
