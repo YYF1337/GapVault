@@ -24,6 +24,10 @@
     <!-- Wallet hero -->
     <string name="watch_watch_wallet">Watch wallet</string>
     <string name="watch_available_balance">Available balance</string>
+    <plurals name="watch_wallet_address_count">
+        <item quantity="one">%1$d address</item>
+        <item quantity="other">%1$d addresses</item>
+    </plurals>
     <string name="watch_syncing">Syncing</string>
     <string name="watch_sync">Sync</string>
     <string name="watch_not_synced">Not synced yet</string>

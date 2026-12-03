@@ -341,9 +341,17 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun accountsFor(network: NetworkDescriptor): List<Pair<String, ChainAccount>> =
         accountsFor(network.chain)
 
-    /** EVM 各网络共用同一条链的账户；其余链与网络一一对应。 */
+    /**
+     * EVM 各网络共用同一条链的账户；其余链与网络一一对应。
+     *
+     * BTC 地址型观察钱包把地址存在 [WatchWalletConfig.watchedAddress] 而非
+     * chainAccounts 里，必须单独放行，否则 Bitcoin 会从选择器里消失。
+     */
     val availableNetworks: List<NetworkDescriptor>
-        get() = NetworkCatalog.all.filter { accountsFor(it.chain).isNotEmpty() }
+        get() = NetworkCatalog.all.filter { network ->
+            accountsFor(network.chain).isNotEmpty() ||
+                (network.chain == Chain.BTC && wallets.isNotEmpty())
+        }
 
     fun removeStandaloneAccount(id: String) {
         standaloneAccounts = standaloneAccounts.filterNot { it.id == id }
