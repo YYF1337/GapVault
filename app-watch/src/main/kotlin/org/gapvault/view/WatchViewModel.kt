@@ -701,6 +701,67 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** 独立地址详情页：地址余额（含 mempool）。 */
+    var addressBalanceSat by mutableStateOf<Long?>(null)
+        private set
+
+    /** 独立地址详情页：地址交易历史。 */
+    var addressTxs by mutableStateOf<List<WatchTx>>(emptyList())
+        private set
+
+    /** 独立地址详情页：同步中标记。 */
+    var addressSyncing by mutableStateOf(false)
+        private set
+
+    /** 拉取单个观察地址的余额与交易（BTC 独立种子地址详情页用）。 */
+    fun syncAddress(address: String) {
+        if (addressSyncing) return
+        addressSyncing = true
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    coroutineScope {
+                        val balance = async {
+                            EsploraAddress.balanceSat(esploraUrl, address)
+                        }
+                        val history = async {
+                            EsploraAddress.transactions(esploraUrl, address)
+                        }
+                        AddressSnapshot(balance.await(), history.await())
+                    }
+                }
+            }
+            result.onSuccess {
+                addressBalanceSat = it.balance
+                addressTxs = it.transactions
+            }.onFailure {
+                message = str(R.string.wvm_sync_failed, it.message ?: "")
+            }
+            addressSyncing = false
+        }
+    }
+
+    /** 独立地址余额的 USDT 估算；无价格或余额未加载时为 null。 */
+    fun addressUsdtValue(): String? {
+        val version = pricesVersion
+        val usd = FiatPrice.cached(Chain.BTC) ?: return null
+        val balance = addressBalanceSat ?: return null
+        val value = balance / 1e8 * usd
+        if (value <= 0.0) return null
+        return if (value >= 0.01) {
+            String.format(java.util.Locale.US, "%,.2f", value)
+        } else {
+            String.format(java.util.Locale.US, "%,.6f", value)
+        }
+    }
+
+    /** 离开地址详情页时清空快照，避免串址展示。 */
+    fun clearAddressSnapshot() {
+        addressBalanceSat = null
+        addressTxs = emptyList()
+        addressSyncing = false
+    }
+
     fun fetchFeeRate() {
         val current = wallet
         val config = selectedWallet?.takeIf { it.isAddressOnly }

@@ -409,4 +409,8 @@
     <string name="watch_hot_network">热门</string>
     <string name="watch_watch_addresses">观察地址</string>
     <string name="watch_ops_hint">点击地址进入操作页</string>
+    <string name="watch_address_detail_hint">点击地址查看余额、收款与记录</string>
+    <string name="watch_address_readonly_hint">该 BTC 地址仅观察收款；转账需通过多签/单签钱包流程完成。</string>
+    <string name="watch_address_send_hint">BTC 转账由冷端发起：在冷端构建并签名 PSBT，再回到对应钱包页扫码完成广播。</string>
+    <string name="watch_activity_empty">该地址暂无交易记录</string>
 </resources>
