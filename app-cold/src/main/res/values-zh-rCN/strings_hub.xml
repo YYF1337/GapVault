@@ -72,6 +72,7 @@
     <string name="hubsc_receive_address">收款地址</string>
     <string name="hubsc_search_wallets">搜索钱包</string>
     <string name="hubsc_open_management">钱包与备份管理</string>
+    <string name="hubsc_add_wallet">添加钱包</string>
     <string name="hubsc_view_addresses">查看地址与二维码</string>
     <string name="hubsc_search_no_match">没有匹配该名称的钱包。</string>
     <string name="hubsc_monero_subaddress_title">Monero 子地址</string>

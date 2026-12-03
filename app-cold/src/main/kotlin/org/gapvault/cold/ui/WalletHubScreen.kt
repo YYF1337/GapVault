@@ -2,6 +2,7 @@ package org.gapvault.cold.ui
 
 import org.gapvault.shared.ui.*
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -102,6 +103,21 @@ internal fun WalletHubScreen(vm: ColdViewModel) {
     var detailRef by remember { mutableStateOf<WalletRef?>(null) }
     var management by remember { mutableStateOf(false) }
     var records by remember { mutableStateOf(false) }
+
+    // 系统返回（手势/按键）逐级回退：管理/记录 → 详情 → 地址 → 网络列表；
+    // 全部在根级时才交给系统（退出或切回）。
+    BackHandler(
+        enabled = management || records ||
+            detailRef != null || walletRef != null || network != null
+    ) {
+        when {
+            management -> management = false
+            records -> records = false
+            detailRef != null -> detailRef = null
+            walletRef != null -> walletRef = null
+            network != null -> network = null
+        }
+    }
 
     if (management) {
         Column(Modifier.fillMaxSize()) {
@@ -484,7 +500,7 @@ private fun WalletListScreen(
                 }
             }
         }
-        // 多签与单签创建仅在网络为 BTC 时显示。
+        // BTC 提供多签/单签创建；其余网络的钱包来自种子或私钥，添加入口统一进管理页。
         if (network.chain == Chain.BTC) {
             GvPrimaryButton(
                 text = stringResource(R.string.walletsc_create_multisig_wallet),
@@ -496,6 +512,13 @@ private fun WalletListScreen(
             GvSecondaryButton(
                 text = stringResource(R.string.hubsc_create_single_sig),
                 onClick = { creatingSingleSig = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            GvPrimaryButton(
+                text = stringResource(R.string.hubsc_add_wallet),
+                onClick = onManage,
+                icon = Icons.Outlined.Add,
                 modifier = Modifier.fillMaxWidth()
             )
         }

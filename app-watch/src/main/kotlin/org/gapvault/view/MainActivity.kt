@@ -109,6 +109,10 @@ private fun WatchApp(
 ) {
     var tab by remember { mutableIntStateOf(0) }
 
+    // 底部 Tab 非首页时，系统返回先回到钱包首页；观察端的网络/地址层级
+    // 由 WatchHome 内层的 BackHandler 优先接管。
+    androidx.activity.compose.BackHandler(enabled = tab != 0) { tab = 0 }
+
     LaunchedEffect(requestedTab) {
         requestedTab?.let { tab = it }
     }
