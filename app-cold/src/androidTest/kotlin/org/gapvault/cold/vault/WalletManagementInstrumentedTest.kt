@@ -53,35 +53,49 @@ class WalletManagementInstrumentedTest {
     }
 
     @Test
+    fun seedImportCreatesDefaultAddressesForAllDerivableChains() {
+        Chain.derivableChains.forEach { chain ->
+            val entries = session.seedAccountList(seedId, chain)
+            assertEquals("${chain.displayName} 应自动派生地址 0", 1, entries.size)
+            assertEquals(0, entries.first().index)
+        }
+        // 再手动派生一条应为索引 1，而不是覆盖默认地址
+        val next = session.addSeedAccount(seedId, Chain.BTC)
+        assertEquals(1, next.index)
+    }
+
+    @Test
     fun metadataAndAddressIndexSurviveReload() {
         session.renameSeed(seedId, "主钱包", "主要资产管理")
+        // 导入种子已自动生成索引 0，手动派生从 1 开始
         val first = session.addSeedAccount(seedId, Chain.SOLANA)
         val second = session.addSeedAccount(seedId, Chain.SOLANA)
-        assertEquals(0, first.index)
-        assertEquals(1, second.index)
-        session.renameSeedAccount(seedId, Chain.SOLANA, 1, "交易地址", "日常转账")
+        assertEquals(1, first.index)
+        assertEquals(2, second.index)
+        session.renameSeedAccount(seedId, Chain.SOLANA, 2, "交易地址", "日常转账")
         assertEquals("主钱包", session.seeds().single().label)
         assertEquals("主要资产管理", session.seeds().single().note)
 
         session.removeSeedAccount(
             seedId,
             Chain.SOLANA,
-            1,
+            2,
             AuthGrant.issue(SensitiveAction.DELETE_ADDRESS)
         )
         val third = session.addSeedAccount(seedId, Chain.SOLANA)
-        assertEquals("已分配索引不得复用", 2, third.index)
+        assertEquals("已分配索引不得复用", 3, third.index)
 
         session.lock()
         assertTrue(session.unlockWithPassword(password.copyOf()))
         val reloaded = session.seeds().single()
         assertEquals("主钱包", reloaded.label)
         assertEquals("主要资产管理", reloaded.note)
-        assertEquals(listOf(0, 2), session.seedAccountList(seedId, Chain.SOLANA).map { it.index })
+        assertEquals(listOf(0, 1, 3), session.seedAccountList(seedId, Chain.SOLANA).map { it.index })
     }
 
     @Test
     fun autoMatchesSecondDerivedAddress() {
+        // 索引 0 由导入自动生成，这里手动派生的是 1 与 2
         val first = session.addSeedAccount(seedId, Chain.SOLANA)
         val second = session.addSeedAccount(seedId, Chain.SOLANA)
         val destination = Base58.encode(ByteArray(32) { 0x44 })
@@ -102,7 +116,7 @@ class WalletManagementInstrumentedTest {
         val request = DappDecoder.decode(raw)
         val matched = session.matchDappAccount(raw, request)
         assertEquals(second.address, matched.address)
-        assertEquals(1, matched.seedIndex)
+        assertEquals(2, matched.seedIndex)
         assertEquals(seedId, matched.seedId)
         assertTrue(matched.address != first.address)
 

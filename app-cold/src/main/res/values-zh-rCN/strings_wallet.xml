@@ -101,6 +101,7 @@
 
     <!-- Export dialog -->
     <string name="walletsc_export_to_watcher_title">导出到查看端</string>
+        <string name="walletsc_export_seed_addresses">种子地址（导出到查看端）</string>
     <string name="walletsc_export_pubkeys_only">仅导出公钥，不含私钥与种子。</string>
     <string name="walletsc_export_keys_only_note">未选择钱包时，仅导出 %1$d 个导入私钥账户的地址。</string>
     <string name="walletsc_export_failed">导出失败</string>
