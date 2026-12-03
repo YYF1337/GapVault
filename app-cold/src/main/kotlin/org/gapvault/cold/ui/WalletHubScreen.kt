@@ -265,7 +265,7 @@ private fun NetworkListScreen(
                         modifier = Modifier.size(44.dp)
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            NetworkIcon(network, 26.dp)
+                            NetworkIcon(network, networkIconRes(network), size = 26.dp)
                         }
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -550,7 +550,7 @@ private fun NetworkSelectorDropdown(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth()
         ) {
-            ChainIcon(network.chain, chainIconRes(network.chain), size = 20.dp)
+            NetworkIcon(network, networkIconRes(network), size = 20.dp)
             Spacer(Modifier.width(8.dp))
             Text(
                 "${network.displayName} (${network.symbol})",
@@ -567,7 +567,7 @@ private fun NetworkSelectorDropdown(
                 DropdownMenuItem(
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            ChainIcon(item.chain, chainIconRes(item.chain), size = 20.dp)
+                            NetworkIcon(item, networkIconRes(item), size = 20.dp)
                             Spacer(Modifier.width(10.dp))
                             Text("${item.displayName} (${item.symbol})")
                         }
@@ -1515,11 +1515,6 @@ private fun BackHeader(title: String, onBack: () -> Unit) {
         }
         Text(title, style = MaterialTheme.typography.titleMedium)
     }
-}
-
-@Composable
-private fun NetworkIcon(network: NetworkDescriptor, size: androidx.compose.ui.unit.Dp) {
-    ChainIcon(network.chain, chainIconRes(network.chain), size = size)
 }
 
 private fun formatTimestamp(value: Long, unknown: String): String {

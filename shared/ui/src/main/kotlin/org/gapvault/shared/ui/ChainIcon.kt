@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.gapvault.core.chain.Chain
+import org.gapvault.core.network.NetworkDescriptor
 
 /**
  * 链图标在界面上的统一形态：正圆、等径、贴边。
@@ -37,28 +38,64 @@ fun ChainIcon(
     iconRes: Int?,
     modifier: Modifier = Modifier,
     size: Dp = 28.dp
+) = BadgeIcon(
+    label = chain.displayName,
+    monogram = chain.symbol,
+    brand = chainBrandColor(chain),
+    iconRes = iconRes,
+    modifier = modifier,
+    size = size
+)
+
+/**
+ * 网络图标：EVM 各网络有各自的徽标，其余网络回落到所属链的图标。
+ *
+ * [iconRes] 由调用方按 `evmChainId` 查表（资源在 app 模块里），缺失时同一套兜底逻辑生效。
+ */
+@Composable
+fun NetworkIcon(
+    network: NetworkDescriptor,
+    iconRes: Int?,
+    modifier: Modifier = Modifier,
+    size: Dp = 28.dp
+) = BadgeIcon(
+    label = network.displayName,
+    monogram = network.symbol,
+    brand = network.evmChainId?.let(::evmNetworkBrandColor) ?: chainBrandColor(network.chain),
+    iconRes = iconRes,
+    modifier = modifier,
+    size = size
+)
+
+@Composable
+private fun BadgeIcon(
+    label: String,
+    monogram: String,
+    brand: Color,
+    iconRes: Int?,
+    modifier: Modifier,
+    size: Dp
 ) {
     val ring = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(chainBrandColor(chain))
+            .background(brand)
             .border(1.dp, ring, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (iconRes != null && iconRes != 0) {
             Image(
                 painter = painterResource(iconRes),
-                contentDescription = chain.displayName,
+                contentDescription = label,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
         } else {
             // 缺图标时用两位代号兜底：20dp 的圆里放得下四个字母会挤成一团。
-            val brand = chainBrandColor(chain)
             Text(
-                text = chain.symbol.take(2),
+                text = monogram.take(2),
                 color = if (brand.luminance() > 0.6f) Color.Black else Color.White,
                 fontSize = (size.value * 0.40f).sp,
                 fontWeight = FontWeight.SemiBold,
@@ -100,4 +137,33 @@ fun chainBrandColor(chain: Chain): Color = when (chain) {
     Chain.SUBSTRATE -> Color(0xFFE6007A)
     Chain.XMR -> Color(0xFFD66724)
     Chain.HBAR -> Color(0xFF22262A)
+}
+
+/**
+ * EVM 网络徽标的边缘主色；与 `res/drawable-nodpi/ic_net_<chainId>.png` 一一对应。
+ *
+ * 只用于圆形抗锯齿处垫底，新增网络时按同一方式取色。
+ */
+fun evmNetworkBrandColor(chainId: Long): Color = when (chainId) {
+    1L -> Color(0xFFF2F4F7)
+    10L -> Color(0xFFFF0420)
+    25L -> Color(0xFF082A67)
+    56L -> Color(0xFF0B0E11)
+    61L -> Color(0xFFEBF8EB)
+    137L -> Color(0xFFFFFFFF)
+    143L -> Color(0xFF836EF9)
+    196L -> Color(0xFF161616)
+    204L -> Color(0xFFF3BA2F)
+    324L -> Color(0xFF8C8DFC)
+    999L -> Color(0xFF072723)
+    5000L -> Color(0xFF000000)
+    8453L -> Color(0xFF0000FF)
+    9745L -> Color(0xFF162F29)
+    42161L -> Color(0xFF2C374B)
+    43114L -> Color(0xFFE84142)
+    57073L -> Color(0xFFFDFEFC)
+    59144L -> Color(0xFF020202)
+    81457L -> Color(0xFFFCFC03)
+    534352L -> Color(0xFFFFEEDA)
+    else -> Color(0xFF5B6472)
 }

@@ -38,7 +38,7 @@
 | trezor/python-shamir-mnemonic | MIT | SLIP-0039 分片算法（core/backup/slip39 移植参考，Copyright (c) 2018 Andrew R. Kozlik） |
 | monero-project/monero | BSD-3-Clause | Monero 英文词表（1626 词）与 25 词助记词算法（core/backup/monero） |
 | SLIP-0039 规范 | 规范 | Shamir 分片助记词、RS1024 校验和、group/member 阈值 |
-| trustwallet/assets | MIT | 链图标 PNG（app-cold/res/drawable-nodpi/ic_chain_*.png）；链商标归各自项目所有 |
+| trustwallet/assets | MIT | 链与 EVM 网络图标 PNG（`ic_chain_*.png`、`ic_net_*.png`）；Ink 与 X Layer 取自 [DefiLlama icons](https://icons.llamao.fi)；商标归各自项目所有 |
 | Bitcoin Core | MIT | BIP-380 校验和算法 |
 | KeystoneHQ/ur-registry | Apache-2.0 | `crypto-psbt` UR 类型与 CBOR 结构 |
 | OneKey Air-Gap 文档 | 文档 | UR 类型路由与二维码流程 |
