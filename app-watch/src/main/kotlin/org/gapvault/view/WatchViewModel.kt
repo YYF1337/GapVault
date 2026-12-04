@@ -1026,7 +1026,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun accountFor(chain: Chain): ChainAccount? =
         accountsFor(chain).firstOrNull {
             it.second.address.equals(focusedAddress, ignoreCase = true)
-        }?.second ?: accountFor(chain)
+        }?.second ?: accountsFor(chain).firstOrNull()?.second
 
     fun clearFocusedAccount() {
         focusedAddress = null
