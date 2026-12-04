@@ -315,6 +315,80 @@ object TronRawTransaction {
         return text.removePrefix("0x").removePrefix("0X").lowercase()
     }
 
+    /**
+     * 重写 raw_data 的 expiration（field 8），其余字段字节保持不变。
+     * 节点默认有效期约 60 秒，扫码往返不足；延长后需同步重算 txID。
+     */
+    fun rewriteExpiration(raw: ByteArray, expiration: Long): ByteArray {
+        val out = java.io.ByteArrayOutputStream(raw.size + 8)
+        var index = 0
+        var replaced = false
+        while (index < raw.size) {
+            val fieldStart = index
+            var tag = 0L
+            var shift = 0
+            while (true) {
+                if (index >= raw.size) throw DappDecodeException("TRON raw_data 截断")
+                val byte = raw[index++].toInt() and 0xFF
+                tag = tag or ((byte and 0x7F).toLong() shl shift)
+                if (byte and 0x80 == 0) break
+                shift += 7
+                if (shift > 63) throw DappDecodeException("TRON raw_data 标签非法")
+            }
+            val field = (tag ushr 3).toInt()
+            when (tag and 0x7L) {
+                0L -> {
+                    while (true) {
+                        if (index >= raw.size) throw DappDecodeException("TRON raw_data 截断")
+                        if (raw[index++].toInt() and 0x80 == 0) break
+                    }
+                }
+                1L -> index += 8
+                2L -> {
+                    var length = 0L
+                    var lengthShift = 0
+                    while (true) {
+                        if (index >= raw.size) throw DappDecodeException("TRON raw_data 截断")
+                        val byte = raw[index++].toInt() and 0xFF
+                        length = length or ((byte and 0x7F).toLong() shl lengthShift)
+                        if (byte and 0x80 == 0) break
+                        lengthShift += 7
+                        if (lengthShift > 63) throw DappDecodeException("TRON raw_data 长度非法")
+                    }
+                    index += length.toInt()
+                }
+                5L -> index += 4
+                else -> throw DappDecodeException("TRON raw_data 字段类型非法")
+            }
+            if (index > raw.size) throw DappDecodeException("TRON raw_data 截断")
+            if (field == 8 && (tag and 0x7L) == 0L) {
+                out.write(0x40)
+                writeVarint(out, expiration)
+                replaced = true
+            } else {
+                out.write(raw, fieldStart, index - fieldStart)
+            }
+        }
+        if (!replaced) {
+            out.write(0x40)
+            writeVarint(out, expiration)
+        }
+        return out.toByteArray()
+    }
+
+    private fun writeVarint(out: java.io.ByteArrayOutputStream, value: Long) {
+        var current = value
+        while (true) {
+            val byte = (current and 0x7F).toInt()
+            current = current ushr 7
+            if (current == 0L) {
+                out.write(byte)
+                return
+            }
+            out.write(byte or 0x80)
+        }
+    }
+
     internal fun parse(raw: ByteArray): Raw {
         val reader = ProtoReader(raw)
         var type = 0

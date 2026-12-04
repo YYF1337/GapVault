@@ -230,6 +230,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     private var awaitingCosmos = false
     private var awaitingXrp = false
     private var awaitingTon = false
+    private var xrpRebuild: (() -> Unit)? = null
+    private var tonRebuild: (() -> Unit)? = null
     private var awaitingUtxoChain: Chain? = null
     private var waitingBroadcastValue: String? = null
 
@@ -2515,7 +2517,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         else -> "Cosmos"
     }
 
-    /** 构造 XRP Payment 请求；LastLedgerSequence 取当前账本 + 20。 */
+    /** 构造 XRP Payment 请求；LastLedgerSequence 取当前账本 + 200，覆盖冷端扫码往返。 */
     fun buildXrpTransfer(
         to: String,
         amountText: String,
@@ -2552,7 +2554,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         amountDrops = drops.toLong(),
                         feeDrops = XrpRpc.feeDrops(xrpRpc),
                         sequence = state.sequence,
-                        lastLedgerSequence = state.currentLedger + 20,
+                        lastLedgerSequence = state.currentLedger + 200,
                         destinationTag = destinationTag
                     )
                     XrpTransaction.review(payment)
@@ -2577,6 +2579,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             result.onSuccess { raw ->
                 resetAwaitingBroadcast()
                 awaitingXrp = true
+                xrpRebuild = { buildXrpTransfer(to, amountText, destinationTagText) {} }
                 waitingBroadcastValue = "$amountText XRP"
                 forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
                 message = str(R.string.wvm_scan_to_sign)
@@ -3013,7 +3016,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                     val validUntil = if (seqno == 0L) {
                         0xFFFFFFFFL
                     } else {
-                        (System.currentTimeMillis() / 1000 + 90).coerceAtMost(0xFFFFFFFFL)
+                        (System.currentTimeMillis() / 1000 + 600).coerceAtMost(0xFFFFFFFFL)
                     }
                     val transfer = TonTransfer(
                         destination = to.trim(),
@@ -3040,6 +3043,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             result.onSuccess { raw ->
                 resetAwaitingBroadcast()
                 awaitingTon = true
+                tonRebuild = { buildTonTransfer(to, amountText) {} }
                 waitingBroadcastValue = "$amountText TON"
                 forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
                 message = str(R.string.wvm_scan_to_sign)
@@ -3088,7 +3092,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         forwardTonNano = 1L,
                         amountNano = 50_000_000L,
                         seqno = state.seqno,
-                        validUntil = (System.currentTimeMillis() / 1000 + 90)
+                        validUntil = (System.currentTimeMillis() / 1000 + 600)
                             .coerceAtMost(0xFFFFFFFFL)
                     )
                     val param = JSONObject()
@@ -3155,7 +3159,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         forwardTonNano = 1L,
                         amountNano = 50_000_000L,
                         seqno = state.seqno,
-                        validUntil = (System.currentTimeMillis() / 1000 + 90)
+                        validUntil = (System.currentTimeMillis() / 1000 + 600)
                             .coerceAtMost(0xFFFFFFFFL)
                     )
                     val param = JSONObject()
@@ -3198,6 +3202,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         awaitingXrp = false
         awaitingTon = false
         awaitingUtxoChain = null
+        xrpRebuild = null
+        tonRebuild = null
     }
 
     fun clearForwarding() {
@@ -3568,7 +3574,11 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                     message = str(R.string.wvm_tron_need_more_signatures, current, threshold)
                 }
             }.onFailure {
-                message = str(R.string.wvm_broadcast_tron_failed, it.message ?: "")
+                message = if (isExpiredTransaction(it.message)) {
+                    str(R.string.wvm_tx_expired_retry)
+                } else {
+                    str(R.string.wvm_broadcast_tron_failed, it.message ?: "")
+                }
             }
         }
     }
@@ -3826,9 +3836,22 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 addTxRecord(Chain.XRP.id, hash, label, str(R.string.wvm_status_broadcasted))
                 refreshXrp()
             }.onFailure {
-                message = str(R.string.wvm_broadcast_xrp_failed, it.message ?: "")
+                if (xrpRebuild != null && isExpiredTransaction(it.message)) {
+                    busy = false
+                    xrpRebuild?.invoke()
+                } else {
+                    message = str(R.string.wvm_broadcast_xrp_failed, it.message ?: "")
+                }
             }
         }
+    }
+
+    /** 交易在冷端往返期间过期；节点错误码覆盖 TRON、XRP 与 TON。 */
+    private fun isExpiredTransaction(message: String?): Boolean {
+        val text = message.orEmpty().lowercase()
+        return text.contains("tefmax_ledger") || text.contains("tefpast_seq") ||
+            text.contains("transaction_expiration_error") || text.contains("valid_until") ||
+            text.contains("exit code 36") || text.contains("expired")
     }
 
     private fun broadcastUtxoSignature(chain: Chain, signature: String, label: String) {
@@ -3862,14 +3885,19 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 refreshTon()
                 pending?.let { respondTonConnect(it, signature) }
             }.onFailure {
-                message = str(R.string.wvm_broadcast_ton_failed, it.message ?: "")
-                pending?.let {
-                    TonConnectManager.respondError(
-                        it.sessionId,
-                        it.requestId,
-                        1,
-                        str(R.string.wvm_tc_broadcast_failed)
-                    )
+                if (pending == null && tonRebuild != null && isExpiredTransaction(it.message)) {
+                    busy = false
+                    tonRebuild?.invoke()
+                } else {
+                    message = str(R.string.wvm_broadcast_ton_failed, it.message ?: "")
+                    pending?.let {
+                        TonConnectManager.respondError(
+                            it.sessionId,
+                            it.requestId,
+                            1,
+                            str(R.string.wvm_tc_broadcast_failed)
+                        )
+                    }
                 }
             }
         }

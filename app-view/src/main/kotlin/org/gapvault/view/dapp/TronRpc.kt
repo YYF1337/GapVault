@@ -2,6 +2,7 @@ package org.gapvault.view.dapp
 
 import org.gapvault.core.chain.Base58
 import org.gapvault.core.chain.Hashes
+import org.gapvault.core.tron.TronRawTransaction
 import org.gapvault.view.R
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,6 +12,9 @@ import java.net.URL
 
 /** 观察端 TRON HTTP API（TronGrid 兼容）；冷端不联网。 */
 object TronRpc {
+
+    /** 冷端扫码签名往返预留的有效期。 */
+    private const val EXTENDED_EXPIRATION_SECONDS = 600L
 
     /** 可选 TronGrid API Key；配置后显著降低公共节点限流。 */
     @Volatile
@@ -43,13 +47,15 @@ object TronRpc {
         owner: String,
         to: String,
         amountSun: Long
-    ): JSONObject = post(
-        "$api/wallet/createtransaction",
-        JSONObject()
-            .put("owner_address", hexAddress(owner))
-            .put("to_address", hexAddress(to))
-            .put("amount", amountSun)
-            .put("visible", false)
+    ): JSONObject = signed(
+        post(
+            "$api/wallet/createtransaction",
+            JSONObject()
+                .put("owner_address", hexAddress(owner))
+                .put("to_address", hexAddress(to))
+                .put("amount", amountSun)
+                .put("visible", false)
+        )
     )
 
     /** TRC-20 转账，返回待签交易 JSON。 */
@@ -73,7 +79,7 @@ object TronRpc {
                 .put("call_value", 0)
                 .put("visible", false)
         )
-        response.optJSONObject("transaction")?.let { return it }
+        response.optJSONObject("transaction")?.let { return extendExpiration(it) }
         error(response.optString("Error").ifBlank { rpcString(R.string.wvm_tron_trc20_build_failed) })
     }
 
@@ -194,9 +200,30 @@ object TronRpc {
 
     /** 系统合约 API 直接返回交易对象；带外层包装时取 transaction 字段。 */
     private fun signed(response: JSONObject): JSONObject {
-        response.optJSONObject("transaction")?.let { return it }
-        if (response.has("txID")) return response
+        response.optJSONObject("transaction")?.let { return extendExpiration(it) }
+        if (response.has("txID")) return extendExpiration(response)
         error(response.optString("Error").ifBlank { rpcString(R.string.wvm_tron_trc20_build_failed) })
+    }
+
+    /**
+     * 节点默认 expiration 约 60 秒，冷端扫码核对往返不足。
+     * 延长到 10 分钟后重写 raw_data_hex 并重算 txID，冷端校验仍一致。
+     */
+    private fun extendExpiration(tx: JSONObject): JSONObject {
+        val hex = tx.optString("raw_data_hex")
+        if (hex.isBlank()) return tx
+        val raw = Hashes.hexToBytes(hex)
+        val expiration = System.currentTimeMillis() / 1000 + EXTENDED_EXPIRATION_SECONDS
+        val rewritten = TronRawTransaction.rewriteExpiration(raw, expiration)
+        val newHex = Hashes.bytesToHex(rewritten)
+        tx.put("raw_data_hex", newHex)
+        tx.optJSONObject("raw_data")?.put("expiration", expiration)
+        val txId = Hashes.bytesToHex(
+            java.security.MessageDigest.getInstance("SHA-256").digest(rewritten)
+        )
+        if (tx.has("txID")) tx.put("txID", txId)
+        if (tx.has("tx_id")) tx.put("tx_id", txId)
+        return tx
     }
 
     /** 读取 TRC-20 余额最小单位。 */

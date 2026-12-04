@@ -339,6 +339,25 @@ class TronRawTransactionTest {
         return ContractBuilder(46, payload)
     }
 
+    @Test
+    fun `rewrite expiration keeps other fields`() {
+        val raw = envelope(transfer(owner, to, 1_000_000L))
+        val before = TronRawTransaction.parse(raw)
+        val rewritten = TronRawTransaction.rewriteExpiration(raw, 1_800_000_000_000L)
+        val after = TronRawTransaction.parse(rewritten)
+        assertEquals(1_800_000_000_000L, after.expiration)
+        assertEquals(before.type, after.type)
+        assertEquals(before.ownerAddress, after.ownerAddress)
+        assertEquals(before.toAddress, after.toAddress)
+        assertEquals(before.amount, after.amount)
+        assertEquals(before.timestamp, after.timestamp)
+        assertEquals(before.refBlockBytes, after.refBlockBytes)
+        assertEquals(before.refBlockHash, after.refBlockHash)
+
+        val again = TronRawTransaction.rewriteExpiration(rewritten, 1_800_000_000_000L)
+        assertTrue(rewritten.contentEquals(again))
+    }
+
     private fun envelope(contract: ContractBuilder): ByteArray {
         val any = bytesField(2, contract.value)
         val contractBytes = varintField(1, contract.typeNumber.toLong()) + bytesField(2, any)
