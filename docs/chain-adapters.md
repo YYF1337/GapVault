@@ -64,6 +64,7 @@ interface ChainAdapter {
 | Cosmos | 是 | hex/WIF | 是 | `MsgSend`（uatom） | 是 | SIGN_MODE_DIRECT，签名前严格解码 |
 | XRP | 是 | hex/WIF | 是 | Payment（XRP） | 是 | 冷端按字段重建，DER 签名 |
 | Solana | 是 | 32/64 字节、Base58、JSON 数组 | 是 | System 转账 | 是 | 仅单签名单指令 |
+| Monero | 是（官方 25 词） | 官方 25 词 / view key | 是（monero-lws） | 是（wallet2 观察钱包） | 是（wallet2 离线签名） | RingCT；观察端需 monerod 同步，首次按恢复高度扫描 |
 | TON | 是 | 32/64 字节 | 是 | V4R2 外部消息 | 是 | 首次转账附带 StateInit |
 | NEAR | 是 | 32/64 字节 | 是 | 否 | 否 | 余额只读，view_account |
 | Sui | 是 | 32/64 字节 | 是 | 否 | 否 | 余额只读，GraphQL |

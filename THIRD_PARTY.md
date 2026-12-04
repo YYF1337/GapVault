@@ -22,6 +22,14 @@
 | com.google.code.gson:gson | 2.11.0 | Apache-2.0 | JSON 序列化 |
 | com.walletconnect:android-core / web3wallet | 1.35.2 | Apache-2.0 | WalletConnect v2 会话 |
 | androidx.core / activity / lifecycle / material3 | 见各模块构建脚本 | Apache-2.0 | Android 基础组件 |
+| monero-project/monero (wallet2) | 0.18.3.4（Monerujo Android 分支） | BSD-3-Clause | Monero 离线签名、观察钱包同步与交易构造 |
+| Boost | 1.70.0 | Boost Software License 1.0 | wallet2 依赖 |
+| OpenSSL | 3.0.5 | Apache-2.0 | wallet2 依赖 |
+| libsodium | 1.0.18 | ISC | wallet2 依赖 |
+| libunbound | 1.16.1 | BSD-3-Clause | wallet2 依赖 |
+| expat | 2.4.8 | MIT | libunbound 依赖 |
+| libzmq | 4.3.2 | LGPL-3.0 with static linking exception | wallet2 依赖（静态链接） |
+| libiconv | 1.16 | LGPL-2.1 | Boost.Locale 依赖（静态链接） |
 
 ## 测试依赖
 
@@ -37,6 +45,7 @@
 | trezor/python-mnemonic | MIT | BIP-0039 英文词表与助记词编码（core/backup/bip39 移植参考，Copyright (c) 2013-2016 Pavol Rusnak） |
 | trezor/python-shamir-mnemonic | MIT | SLIP-0039 分片算法（core/backup/slip39 移植参考，Copyright (c) 2018 Andrew R. Kozlik） |
 | monero-project/monero | BSD-3-Clause | Monero 英文词表（1626 词）与 25 词助记词算法（core/backup/monero） |
+| m2049r/xmrwallet (Monerujo) | Apache-2.0 | Android wallet2 外部库构建配方（`native/monero/build.sh` 参考，未复制应用代码） |
 | SLIP-0039 规范 | 规范 | Shamir 分片助记词、RS1024 校验和、group/member 阈值 |
 | trustwallet/assets | MIT | 链与 EVM 网络图标 PNG（`ic_chain_*.png`、`ic_net_*.png`）；Ink 与 X Layer 取自 [DefiLlama icons](https://icons.llamao.fi)；商标归各自项目所有 |
 | Bitcoin Core | MIT | BIP-380 校验和算法 |

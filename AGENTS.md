@@ -12,7 +12,7 @@
 | 包名 | `org.gapvault` |
 | 应用 ID | `org.gapvault.cold` |
 | 许可证 | Apache-2.0 |
-| 当前阶段 | 多链冷钱包可用；BTC 多签与单签、EVM、TRON、Solana、Cosmos、XRP、TON、LTC、DOGE、BCH、ZEC 已完成签名与广播 |
+| 当前阶段 | 多链冷钱包可用；BTC 多签与单签、EVM、TRON、Solana、Cosmos、XRP、TON、LTC、DOGE、BCH、ZEC、Monero 已完成签名与广播 |
 
 不要改名为 `ColdVault`。该名称与现有自托管钱包产品冲突。
 
@@ -84,6 +84,8 @@
 - `GVW1` 支持钱包链账户列表与独立导入账户行，兼容旧格式。
 - EVM 完整钱包：余额、nonce、EIP-1559、原生与 ERC-20/721/1155 转账、冷端签名、广播、本地记录。
 - TRON：TronGrid 构造 TRX/TRC-20，冷端校验 `raw_data_hex` 与 `txID` 后签名，观察端广播；质押/解押、提取到期解押、取消解押、资源代理、投票、领取投票奖励；按 txID 读取链上交易，`getsignweight` 权重判定，多签签名合并与 `GVT1` 二维码传递；拉取当前地址待打包交易；投票按官方公式计算 APY 并列出前十超级代表（TronScan 名称，失败回退 url 域名）；代理金额按 TRX 输入，回收按链上代理记录一键发起。
+- TronLink 实时会话：WalletConnect v2 `tron:0x2b6653dc` 命名空间，支持 `tron_signTransaction`（兼容 v1/v2 参数形态）与 `tron_signMessage`（TIP-191）；冷端按 TRON 账户匹配后签名，观察端合并签名或广播并回传。
+- Monero：官方 wallet2（Monerujo Android 分支 v0.18.3.4）离线签名。冷端按 `GVM1` 请求中的地址匹配 XMR 私钥，展示输入、环大小、手续费、收款与找零，签名后输出 `GVM2` 原始交易；观察端用 wallet2 观察钱包从 monerod 同步、构造未签名 RingCT 交易集并广播。原生库由 GitHub Actions 构建，产物不入库。
 - Solana、Cosmos、XRP：冷端离线解码并签署原生转账，观察端查询余额、构造请求、广播。
 - TON：V4R2 地址、StateInit、Cell/BOC 编解码与外部消息签名；首次转账附带 StateInit；Jetton 与 TEP-62 NFT 转移。
 - 观察端链切换、链账户页、EVM JSON-RPC 与 TronGrid 配置；应用名 `GapVault View`。
@@ -101,7 +103,7 @@
 
 - NEAR、Sui、Aptos 的转账构造与冷端签名。
 - Filecoin、CKB、Cardano、Substrate、Hedera 的余额查询与转账。
-- Monero 原生交易签名。
+- Monero 多签与硬件钱包；观察钱包全量同步耗时较长。
 - 可复现构建。
 
 ## 4. 目录结构
@@ -156,6 +158,7 @@ GapVault/
 │       │   ├── ui/            WalletHub, Sign, SeedDetail, Records, Settings, AuthGate, AppSettings
 │       │   └── vault/         VaultCrypto, VaultStore, VaultSession
 │       └── res/values/themes.xml, res/drawable/ic_launcher.xml
+├── native/monero/            Monero wallet2 构建脚本、JNI 桥与产物目录（产物不入库）
 ├── app-view/                 Android 观察端 GapVault View
 │   └── src/main/kotlin/org/gapvault/view/
 │       ├── MainActivity.kt
@@ -182,8 +185,8 @@ GapVault/
 | 组件 | 版本 / 说明 |
 |---|---|
 | Kotlin | 2.4.21 |
-| Gradle | 8.14.4，使用 Wrapper |
-| Android Gradle Plugin | 8.13.2 |
+| Gradle | 9.9.3，使用 Wrapper |
+| Android Gradle Plugin | 9.5.3，内置 Kotlin |
 | JDK | 17 |
 | compileSdk / targetSdk | 34 |
 | minSdk | 24，由 `bdk-android` 决定 |
@@ -196,6 +199,8 @@ GapVault/
 | EVM 密码学 | BouncyCastle bcprov-jdk18on 1.78.1，MIT 风格 |
 | 认证 | AndroidX Biometric 1.1.0，Fragment 1.8.5 |
 | 口令派生 | Argon2Kt 1.6.0（Argon2id，arm64-v8a / armeabi-v7a / x86_64） |
+| Monero 钱包 | 官方 wallet2 0.18.3.4（Monerujo Android 分支，BSD-3-Clause） |
+| Monero 原生构建 | NDK r17c、CMake 3.14.6、Boost 1.70、OpenSSL 3.0.5、libsodium 1.0.18、libunbound 1.16.1、expat 2.4.8、libzmq 4.3.2、libiconv 1.16 |
 
 ## 6. 构建与测试
 
@@ -221,6 +226,15 @@ app-view/build/outputs/apk/debug/app-view-debug.apk
 ```
 
 CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试与构建、冷端构建、权限校验。
+
+Monero 原生库由独立工作流构建（Linux，约 1–2 小时）：
+
+```bash
+gh workflow run monero-native.yml --ref feat/monero-native
+```
+
+产物下载后放入 `native/monero/out/<abi>/libgapvault_monero.so`；该目录已加入 `.gitignore`。
+缺少产物时两端仍可编译，Monero 入口显示原生库不可用。
 
 ## 7. 架构与数据流
 
@@ -387,6 +401,8 @@ CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试�
 - 观察端已自研，仍可通过 Esplora 兼容现有节点。
 - BDK 的助记词与私钥表达式接口要求瞬时字符串，无法保证字符串可清零；字节缓冲区与 DEK 会显式清零。
 - Keystore 密钥未绑定生物识别或设备凭据，解锁认证为应用层闸门。
+- 官方 wallet2 静态库包含 HTTP 客户端代码；冷端不初始化任何连接，APK 仍无 `INTERNET` 权限，权限校验保持不变。
+- Monero 观察钱包依赖 monerod 同步，首次同步耗时由恢复高度决定；wallet2 临时密钥文件使用随机口令加密并在关闭时删除。
 
 ## 15. 后续顺序
 

@@ -20,7 +20,7 @@ The cold app declares no `INTERNET` permission, and the view app never holds pri
 | Litecoin, Dogecoin, Bitcoin Cash, Zcash | Native UTXO transfer | Esplora balance, UTXOs | BCH CashAddr, ZEC v5 and ZIP-244, transparent and unified address parsing |
 | Stellar, NEAR, Sui, Aptos | None | NEAR, Sui, Aptos balance | Address derivation and read-only queries |
 | Filecoin, CKB, Cardano, Substrate, Hedera | None | Address | Address derivation and import |
-| Monero | None | monero-lws balance and history | Official 25-word import, 25-word and view key export, subaddress derivation, view-only queries |
+| Monero | wallet2 offline signing of unsigned RingCT transaction sets | monero-lws balance and history, wallet2 watch-only sync and unsigned transaction construction | Official 25-word import, 25-word and view key export, subaddress derivation, view-only queries, `GVM1`/`GVM2` QR exchange, signed raw transaction broadcast |
 
 EVM networks: Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Base, Avalanche C-Chain, zkSync Era, Linea, Scroll, Blast, Mantle, opBNB, Cronos, Ethereum Classic, Monad, Plasma, Ink, X Layer, Hyperliquid.
 
@@ -32,6 +32,7 @@ EVM networks: Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Base, 
 | `app-view` | View app `GapVault View`. Read-only wallets, node queries, transaction building, signature merging, broadcasting, WalletConnect v2 and TON Connect. |
 | `shared/core` | Pure Kotlin. Descriptors, PSBT, BC-UR, BIP39/SLIP39, multi-chain derivation and transaction serialization. |
 | `shared/ui` | Compose theme, design components, camera scanning and QR rendering. |
+| `native/monero` | Official wallet2 build script and JNI bridge. Binaries are produced by the `monero-native` workflow and are not committed. |
 
 ## Quick start
 
