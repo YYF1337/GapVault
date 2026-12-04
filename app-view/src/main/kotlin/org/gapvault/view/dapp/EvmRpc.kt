@@ -42,6 +42,10 @@ object EvmRpc {
         return sendRaw(endpoint, rawHex)
     }
 
+    /** 当前 RPC 实际所在的链；自定义测试网节点时用于覆盖目录中的默认 chainId。 */
+    fun chainId(endpoint: String): Long =
+        quantity(endpoint, "eth_chainId", JSONArray()).toLong()
+
     fun balance(endpoint: String, address: String): BigInteger =
         quantity(endpoint, "eth_getBalance", JSONArray().put(address).put("latest"))
 

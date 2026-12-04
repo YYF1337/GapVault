@@ -2142,13 +2142,18 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     coroutineScope {
-                        val priorityAsync = async { EvmRpc.maxPriorityFee(evmRpcFor()) }
-                        val baseAsync = async { EvmRpc.baseFee(evmRpcFor()) }
-                        val nonceAsync = async { EvmRpc.nonce(evmRpcFor(), account.address) }
+                        val rpc = evmRpcFor()
+                        // 自定义 RPC 可能指向测试网：以节点实际 chainId 为准，避免按目录主网 ID 签名。
+                        val actualChainId = runCatching { EvmRpc.chainId(rpc) }
+                            .getOrElse { selectedNetwork.evmChainId ?: 1L }
+                        tx.put("chainId", "eip155:$actualChainId")
+                        val priorityAsync = async { EvmRpc.maxPriorityFee(rpc) }
+                        val baseAsync = async { EvmRpc.baseFee(rpc) }
+                        val nonceAsync = async { EvmRpc.nonce(rpc, account.address) }
                         val gasAsync = async {
                             runCatching {
                                 EvmRpc.estimateGas(
-                                    evmRpcFor(),
+                                    rpc,
                                     account.address,
                                     tx.getString("to"),
                                     EvmRpc.parseQuantity(tx.optString("value")) ?: BigInteger.ZERO,
