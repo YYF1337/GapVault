@@ -24,6 +24,10 @@ object TronPermission {
     const val DEFAULT_ACTIVE_OPERATIONS =
         "7fff1fc0033e0000000000000000000000000000000000000000000000000000"
 
+    /** 空位图：无法识别的权限数据按最小权限处理，避免静默扩权。 */
+    const val EMPTY_OPERATIONS =
+        "0000000000000000000000000000000000000000000000000000000000000000"
+
     /** 常用合约操作；type 为 java-tron ContractType 编号，顺序与 TronLink 一致。 */
     data class Operation(val type: Int, val label: String)
 
@@ -67,10 +71,10 @@ object TronPermission {
     /** 空位图表示 owner 权限，拥有全部操作。 */
     fun isAllOperations(operationsHex: String): Boolean = normalize(operationsHex).isEmpty()
 
-    /** 规范化 active 权限位图；非法输入回退到默认位图。 */
+    /** 规范化 active 权限位图；非法输入按空位图处理，避免静默扩权。 */
     fun normalizeActiveOperations(operationsHex: String): String {
         val normalized = normalize(operationsHex)
-        return if (isValidOperations(normalized)) normalized else DEFAULT_ACTIVE_OPERATIONS
+        return if (isValidOperations(normalized)) normalized else EMPTY_OPERATIONS
     }
 
     fun hasOperation(operationsHex: String, type: Int): Boolean {
@@ -104,7 +108,7 @@ object TronPermission {
         val base = if (isValidOperations(normalized)) {
             normalized
         } else {
-            DEFAULT_ACTIVE_OPERATIONS
+            EMPTY_OPERATIONS
         }
         val bytes = Hashes.hexToBytes(base)
         val index = type / 8

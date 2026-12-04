@@ -33,14 +33,25 @@ class TronPermissionTest {
     }
 
     @Test
-    fun `invalid bitmap falls back to default`() {
+    fun `invalid bitmap falls back to empty`() {
         assertEquals(
-            TronPermission.DEFAULT_ACTIVE_OPERATIONS,
+            TronPermission.EMPTY_OPERATIONS,
             TronPermission.normalizeActiveOperations("zz")
         )
         assertFalse(TronPermission.isValidOperations(""))
         assertEquals(0, TronPermission.allowedOperationCount(""))
         assertTrue(TronPermission.isAllOperations(""))
+    }
+
+    @Test
+    fun `toggle on invalid bitmap grants only selected operation`() {
+        val result = TronPermission.setOperation("zz", 1, true)
+        assertTrue(TronPermission.hasOperation(result, 1))
+        assertFalse(TronPermission.hasOperation(result, 54))
+        assertEquals(
+            TronPermission.EMPTY_OPERATIONS,
+            TronPermission.setOperation("zz", 1, false)
+        )
     }
 
     @Test

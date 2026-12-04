@@ -1820,8 +1820,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             name = obj.optString("permission_name").ifBlank { fallbackName },
             threshold = obj.optInt("threshold", 1),
             parentId = obj.optInt("parent_id", 0),
-            operations = if (type == TronPermission.TYPE_ACTIVE && operations.isBlank()) {
-                TronPermission.DEFAULT_ACTIVE_OPERATIONS
+            operations = if (type == TronPermission.TYPE_ACTIVE) {
+                TronPermission.normalizeActiveOperations(operations)
             } else {
                 operations
             },
@@ -1919,8 +1919,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         if (permission.keys.any { it.weight <= 0 }) {
             return str(R.string.wvm_tron_permission_bad_weight)
         }
-        val total = permission.keys.sumOf { it.weight }
-        if (permission.threshold <= 0 || permission.threshold > total) {
+        val total = permission.keys.sumOf { it.weight.toLong() }
+        if (permission.threshold <= 0 || permission.threshold.toLong() > total) {
             return str(R.string.wvm_tron_permission_bad_threshold)
         }
         if (permission.keys.any { !it.address.startsWith("T") || it.address.length != 34 }) {

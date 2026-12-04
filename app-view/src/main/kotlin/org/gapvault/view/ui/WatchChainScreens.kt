@@ -2046,7 +2046,7 @@ private fun TronPermissionDialog(
                                     parsedKeys.map { it.address.lowercase() }.distinct().size !=
                                         parsedKeys.size -> badAddressMessage
                                     value == null || value < 1 ||
-                                        value > parsedKeys.sumOf { it.weight } ->
+                                        value.toLong() > parsedKeys.sumOf { it.weight.toLong() } ->
                                         badThresholdMessage
                                     name.trim().toByteArray(Charsets.UTF_8).size > 32 ->
                                         nameTooLongMessage
