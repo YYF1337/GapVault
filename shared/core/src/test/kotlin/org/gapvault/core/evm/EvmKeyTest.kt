@@ -123,6 +123,20 @@ class EvmKeyTest {
     }
 
     @Test
+    fun `TRON 消息签名可恢复并区别于 EVM`() {
+        EvmKey.fromPrivateKey(hexBytes(privateKeyOne)).use { key ->
+            val message = "Hello TRON".toByteArray()
+            val signature = key.tronMessageSign(message)
+            assertEquals(65, signature.size)
+            assertTrue((signature[64].toInt() and 0xff) in 27..28)
+            val prefix = "\u0019TRON Signed Message:\n${message.size}".toByteArray()
+            val digest = Keccak.keccak256(prefix + message)
+            assertEquals(key.address(), EvmKey.recoverAddress(digest, signature))
+            assertTrue(!signature.contentEquals(key.personalSign(message)))
+        }
+    }
+
+    @Test
     fun `签名结果符合 low-s`() {
         EvmKey.fromPrivateKey(hexBytes(privateKeyOne)).use { key ->
             val signature = key.signDigest(Keccak.keccak256("gapvault".toByteArray()))

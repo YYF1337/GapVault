@@ -55,6 +55,12 @@ sealed interface DappSignPayload {
         val txId: String?
     ) : DappSignPayload
 
+    /** TIP-191 TRON 消息签名。 */
+    data class TronMessage(
+        val address: String?,
+        val message: ByteArray
+    ) : DappSignPayload
+
     /** Solana legacy 转账消息与完整解码结果。 */
     data class SolanaTransfer(
         val message: ByteArray,
@@ -129,6 +135,7 @@ sealed interface DappSignPayload {
                     parseTypedData(params)
                 "tron_signTransaction", "tron_sendTransaction", "tron_sign" ->
                     parseTron(request, root)
+                "tron_signMessage" -> parseTronMessage(request)
                 "solana_signTransaction" -> parseSolana(params)
                 "cosmos_signTransaction" -> parseCosmos(params)
                 "xrp_signTransaction" -> parseXrp(params)
@@ -172,10 +179,9 @@ sealed interface DappSignPayload {
         }
 
         private fun parseTron(request: JsonObject, root: JsonObject): TronTransaction {
-            val tx = request.paramArray().firstObject()
-                ?: root.obj("transaction")
-                ?: request.obj("transaction")
-                ?: root
+            val tx = TronRequestShape.transaction(root)
+                ?: TronRequestShape.transaction(request)
+                ?: throw DappDecodeException("TRON 交易数据缺失，禁止签名")
             val rawHex = tx.text("raw_data_hex")
                 ?: request.text("raw_data_hex")
                 ?: root.text("raw_data_hex")
@@ -189,6 +195,20 @@ sealed interface DappSignPayload {
             val txId = tx.text("txID") ?: request.text("txID") ?: root.text("txID")
                 ?: throw DappDecodeException("TRON 缺少 txID，无法核对原始数据")
             return TronTransaction(rawData, txId)
+        }
+
+        private fun parseTronMessage(request: JsonObject): TronMessage {
+            val params = request.get("params")
+            val param = when {
+                params == null -> request
+                params.isJsonArray -> params.asJsonArray.firstObject() ?: request
+                params.isJsonObject -> params.asJsonObject
+                else -> request
+            }
+            val address = param.text("address") ?: request.text("address")
+            val message = param.text("message") ?: request.text("message")
+                ?: throw DappDecodeException("TRON 消息缺失")
+            return TronMessage(address, message.toByteArray(Charsets.UTF_8))
         }
 
         private fun parseMessage(params: JsonArray): EvmMessage {

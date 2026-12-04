@@ -38,9 +38,11 @@ object DappDecoder {
 
         val method = root.text("method")
         val action = root.text("action")
+        if (method == "tron_signMessage") {
+            return decodeTronMessage(root, method, chainHint, origin, raw)
+        }
         if (method?.startsWith("tron_") == true || action in setOf("sendTransaction", "sign")) {
-            val tx = root.paramArray().firstObject() ?: root
-            return decodeTron(tx, method ?: action, chainHint, origin, raw)
+            return decodeTron(root, method ?: action, chainHint, origin, raw)
         }
 
         if (root.has("messages") || root.text("event") == "connect") {
@@ -110,10 +112,9 @@ object DappDecoder {
             "personal_sign", "eth_sign" -> decodePersonalSign(method, params, chainHint, origin, raw)
             "eth_signTypedData", "eth_signTypedData_v3", "eth_signTypedData_v4" ->
                 decodeTypedData(params, chainHint, origin, raw)
-            "tron_signTransaction", "tron_sendTransaction", "tron_sign" -> {
-                val tx = params.firstObject() ?: request
-                decodeTron(tx, method, chainHint, origin, raw)
-            }
+            "tron_signTransaction", "tron_sendTransaction", "tron_sign" ->
+                decodeTron(request, method, chainHint, origin, raw)
+            "tron_signMessage" -> decodeTronMessage(request, method, chainHint, origin, raw)
             "solana_signTransaction", "cosmos_signTransaction",
             "xrp_signTransaction", "ton_signTransaction", "utxo_signTransaction" ->
                 decodeNativeTransfer(method, params, origin, raw)
@@ -514,11 +515,8 @@ object DappDecoder {
         origin: String?,
         raw: String
     ): DappRequest {
-        val tx = root.obj("transaction")
-            ?: root.obj("rawTransaction")
-            ?: root.obj("payload")?.obj("transaction")
-            ?: root.array("params")?.firstOrNull()?.asJsonObjectOrNull()
-            ?: root
+        val tx = TronRequestShape.transaction(root)
+            ?: throw DappDecodeException("TRON 交易数据缺失")
         val rawData = tx.obj("raw_data")
             ?: throw DappDecodeException("TRON 交易数据缺失")
         val contract = rawData.array("contract")?.firstOrNull()?.asJsonObjectOrNull()
@@ -680,6 +678,49 @@ object DappDecoder {
             raw = raw,
             recognition = recognition,
             rawData = tx.text("raw_data_hex") ?: root.text("raw_data_hex")
+        )
+    }
+
+    private fun decodeTronMessage(
+        root: JsonObject,
+        rawMethod: String?,
+        chainHint: String?,
+        origin: String?,
+        raw: String
+    ): DappRequest {
+        val request = root.obj("request") ?: root
+        val params = request.get("params")
+        val param = when {
+            params == null -> request
+            params.isJsonArray -> params.asJsonArray.firstObject() ?: request
+            params.isJsonObject -> params.asJsonObject
+            else -> request
+        }
+        val address = param.text("address") ?: root.text("address")
+        val message = param.text("message") ?: root.text("message")
+            ?: throw DappDecodeException("TRON 消息缺失")
+        val testnet = chainHint?.contains("test", ignoreCase = true) == true
+        val fields = buildList {
+            add(DappField("网络", if (testnet) "TRON 测试网" else "TRON 主网"))
+            address?.let { add(DappField("签名账户", it, mono = true)) }
+            add(DappField("消息", message))
+        }
+        return DappRequest(
+            protocol = DappProtocol.TRONLINK,
+            method = DappMethod.PERSONAL_SIGN,
+            rawMethod = rawMethod ?: "tron_signMessage",
+            chainName = if (testnet) "TRON Testnet" else "TRON",
+            chainId = if (testnet) "tron:testnet" else "tron:mainnet",
+            origin = origin,
+            from = address,
+            to = null,
+            amount = null,
+            fields = fields,
+            risks = if (testnet) listOf(DappRisk.TESTNET) else emptyList(),
+            signable = address != null,
+            raw = raw,
+            recognition = DappRecognition.KNOWN,
+            rawData = message
         )
     }
 

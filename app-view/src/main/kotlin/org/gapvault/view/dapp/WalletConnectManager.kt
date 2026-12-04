@@ -181,43 +181,79 @@ object WalletConnectManager {
 
     fun approve(
         proposal: Wallet.Model.SessionProposal,
-        address: String,
+        evmAddress: String?,
+        tronAddress: String?,
         onResult: (Boolean, String?) -> Unit
     ) {
-        val required = proposal.requiredNamespaces["eip155"]
-        val optional = proposal.optionalNamespaces["eip155"]
-        if (proposal.requiredNamespaces.keys.any { it != "eip155" }) {
+        val requiredEvm = proposal.requiredNamespaces["eip155"]
+        val optionalEvm = proposal.optionalNamespaces["eip155"]
+        val requiredTron = proposal.requiredNamespaces["tron"]
+        val optionalTron = proposal.optionalNamespaces["tron"]
+        if (proposal.requiredNamespaces.keys.any { it != "eip155" && it != "tron" }) {
             onResult(false, rpcString(R.string.wvm_wc_evm_only))
             return
         }
-        val requiredChains = required?.chains.orEmpty()
-        if (requiredChains.any { it !in SUPPORTED_CHAINS }) {
-            onResult(false, rpcString(R.string.wvm_wc_unsupported_chain))
-            return
+        if (requiredEvm != null) {
+            if (requiredEvm.chains.orEmpty().any { it !in SUPPORTED_CHAINS }) {
+                onResult(false, rpcString(R.string.wvm_wc_unsupported_chain))
+                return
+            }
+            if (requiredEvm.methods.orEmpty().any { it !in SUPPORTED_METHODS }) {
+                onResult(false, rpcString(R.string.wvm_wc_unsupported_method))
+                return
+            }
+            if (requiredEvm.events.orEmpty().any { it !in SUPPORTED_EVENTS }) {
+                onResult(false, rpcString(R.string.wvm_wc_unsupported_event))
+                return
+            }
+            if (evmAddress.isNullOrBlank()) {
+                onResult(false, rpcString(R.string.wvm_reexport_for_evm))
+                return
+            }
         }
-        val requiredMethods = required?.methods.orEmpty()
-        if (requiredMethods.any { it !in SUPPORTED_METHODS }) {
-            onResult(false, rpcString(R.string.wvm_wc_unsupported_method))
-            return
+        if (requiredTron != null) {
+            if (requiredTron.chains.orEmpty().any { it != TRON_CHAIN }) {
+                onResult(false, rpcString(R.string.wvm_wc_unsupported_chain))
+                return
+            }
+            if (requiredTron.methods.orEmpty().any { it !in TRON_METHODS }) {
+                onResult(false, rpcString(R.string.wvm_wc_unsupported_method))
+                return
+            }
+            if (requiredTron.events.orEmpty().any { it.isNotEmpty() }) {
+                onResult(false, rpcString(R.string.wvm_wc_unsupported_event))
+                return
+            }
+            if (tronAddress.isNullOrBlank()) {
+                onResult(false, rpcString(R.string.wvm_no_tron_account))
+                return
+            }
         }
-        val requiredEvents = required?.events.orEmpty()
-        if (requiredEvents.any { it !in SUPPORTED_EVENTS }) {
-            onResult(false, rpcString(R.string.wvm_wc_unsupported_event))
-            return
-        }
-        val chains = (requiredChains + optional?.chains.orEmpty())
+        val namespaces = mutableMapOf<String, Wallet.Model.Namespace.Session>()
+        val evmChains = (requiredEvm?.chains.orEmpty() + optionalEvm?.chains.orEmpty())
             .distinct()
             .filter { it in SUPPORTED_CHAINS }
-            .ifEmpty { listOf("eip155:1") }
-        val accounts = chains.map { "$it:$address" }
-        val namespaces = mapOf(
-            "eip155" to Wallet.Model.Namespace.Session(
-                chains = chains,
-                accounts = accounts,
+            .ifEmpty { if (requiredEvm != null || optionalEvm != null) listOf("eip155:1") else emptyList() }
+        if (evmChains.isNotEmpty() && !evmAddress.isNullOrBlank()) {
+            namespaces["eip155"] = Wallet.Model.Namespace.Session(
+                chains = evmChains,
+                accounts = evmChains.map { "$it:$evmAddress" },
                 methods = SUPPORTED_METHODS,
                 events = SUPPORTED_EVENTS
             )
-        )
+        }
+        if ((requiredTron != null || optionalTron != null) && !tronAddress.isNullOrBlank()) {
+            namespaces["tron"] = Wallet.Model.Namespace.Session(
+                chains = listOf(TRON_CHAIN),
+                accounts = listOf("$TRON_CHAIN:$tronAddress"),
+                methods = TRON_METHODS,
+                events = emptyList()
+            )
+        }
+        if (namespaces.isEmpty()) {
+            onResult(false, rpcString(R.string.wvm_wc_unsupported_chain))
+            return
+        }
         Web3Wallet.approveSession(
             Wallet.Params.SessionApprove(
                 proposerPublicKey = proposal.proposerPublicKey,
@@ -309,4 +345,8 @@ object WalletConnectManager {
     )
 
     private val SUPPORTED_EVENTS = listOf("chainChanged", "accountsChanged")
+
+    private const val TRON_CHAIN = "tron:0x2b6653dc"
+
+    private val TRON_METHODS = listOf("tron_signTransaction", "tron_signMessage")
 }

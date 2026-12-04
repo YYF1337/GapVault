@@ -73,6 +73,12 @@ class EvmKey private constructor(
         return signDigest(Keccak.keccak256(prefix, message))
     }
 
+    /** TIP-191 TRON 消息签名；返回 65 字节签名，v 为 27/28。 */
+    fun tronMessageSign(message: ByteArray): ByteArray {
+        val prefix = "\u0019TRON Signed Message:\n${message.size}".toByteArray(Charsets.UTF_8)
+        return signDigest(Keccak.keccak256(prefix, message))
+    }
+
     /**
      * 签名 legacy 交易；[chainId] 非空时按 EIP-155 追加链 ID 与两个零字段。
      *
