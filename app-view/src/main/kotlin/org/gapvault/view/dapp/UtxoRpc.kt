@@ -51,7 +51,9 @@ object UtxoRpc {
     fun parseUnits(text: String, decimals: Int = 8): Long? = runCatching {
         val value = BigDecimal(text.trim())
         if (value.signum() < 0) return null
-        value.movePointRight(decimals).toBigIntegerExact().toLong()
+        val units = value.movePointRight(decimals).toBigIntegerExact()
+        if (units.bitLength() > 62) return null
+        units.toLong()
     }.getOrNull()
 
     private fun litecoinUtxos(address: String): List<UtxoRef> {

@@ -1988,7 +1988,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             onResult(null)
             return
         }
-        if (needsAmount && TronRpc.parseSun(amountText)?.let { it.signum() > 0 } != true) {
+        if (needsAmount && TronRpc.parseSun(amountText)?.let {
+                it.signum() > 0 && it.bitLength() <= 62
+            } != true
+        ) {
             message = str(R.string.wvm_invalid_amount)
             onResult(null)
             return
@@ -2009,7 +2012,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val sun = TronRpc.parseSun(amountText)?.toLong() ?: 0L
+                    val sun = TronRpc.parseSun(amountText)
+                        ?.takeIf { it.bitLength() <= 62 }
+                        ?.toLong() ?: 0L
                     val tx = when (action) {
                         "freeze" -> TronRpc.freezeBalanceV2(tronApi, account.address, sun, resource)
                         "unfreeze" -> TronRpc.unfreezeBalanceV2(tronApi, account.address, sun, resource)
@@ -2417,6 +2422,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                     val tx = if (contract.isBlank()) {
                         val sun = TronRpc.parseSun(amountText) ?: error(str(R.string.wvm_invalid_amount))
                         if (sun.signum() <= 0) error(str(R.string.wvm_amount_must_be_positive))
+                        if (sun.bitLength() > 62) error(str(R.string.wvm_amount_out_of_range))
                         TronRpc.createTrxTransfer(tronApi, account.address, to.trim(), sun.toLong())
                     } else {
                         val units = EvmRpc.parseUnits(amountText, decimals.coerceIn(0, 36))
@@ -2971,6 +2977,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                     val lamports = SolanaRpc.parseUnits(lamportsText, 9)
                         ?: error(str(R.string.wvm_invalid_amount))
                     if (lamports.signum() <= 0) error(str(R.string.wvm_amount_must_be_positive))
+                    if (lamports > BigInteger.valueOf(1_000_000_000_000_000_000L)) {
+                        error(str(R.string.wvm_amount_out_of_range))
+                    }
                     val seedText = (1..8)
                         .map { "abcdefghijkmnpqrstuvwxyz23456789".random() }
                         .joinToString("")
@@ -3046,6 +3055,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                             val lamports = SolanaRpc.parseUnits(amountText, 9)
                                 ?: error(str(R.string.wvm_invalid_amount))
                             if (lamports.signum() <= 0) error(str(R.string.wvm_amount_must_be_positive))
+                            if (lamports > BigInteger.valueOf(1_000_000_000_000_000_000L)) {
+                                error(str(R.string.wvm_amount_out_of_range))
+                            }
                             SolanaTransaction.buildStakeWithdrawMessage(
                                 authority = account.address,
                                 stakeAccount = stakeAccount.trim(),
