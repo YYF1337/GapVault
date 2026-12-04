@@ -58,6 +58,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Monero import: the private-key hint explains that only the official 25-word mnemonic is accepted; README no longer advertises spend-key import (deliberately removed earlier).
 
 ### Fixed
+- Watch: the non-BTC address detail page now shows only the address you tapped instead of every address on the chain. Balance queries, NFT cards and transaction building follow the focused account; a newly imported address becomes focused automatically. TON balance queries no longer require a public key, so manually imported watch-only TON addresses display correctly.
 - TON: the external message envelope now targets the sender's own V4R2 wallet instead of the transfer recipient, and the deploy path writes the full `Maybe (Either StateInit ^StateInit)` tag. Jetton and NFT bodies now serialize `MsgAddress` with the `addr_std` tag. Without these fields a signed BOC is delivered to the wrong contract or rejected by the wallet.
 - Cold: SLIP-39 import accepts any superset of the required shards instead of rejecting extra ones, records the member threshold from the shard metadata, and adds an optional total-shard field for display because SLIP-39 does not encode the member count.
 - Cold: renaming a recovery phrase no longer drops its BIP-39 passphrase. The rebuilt seed record now carries the passphrase, so derived addresses and multisig key checks stay valid after an edit.

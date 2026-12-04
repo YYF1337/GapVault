@@ -169,7 +169,10 @@ internal fun WatchHome(vm: WatchViewModel) {
                 addressEntry.second
             ) { openAddress = null }
             detailWallet != null -> WalletDetailPage(vm, detailWallet) { openWalletId = null }
-            openChainOps -> ChainOpsPage(vm) { openChainOps = false }
+            openChainOps -> ChainOpsPage(vm) {
+                vm.clearFocusedAccount()
+                openChainOps = false
+            }
             openNetwork != null -> NetworkWalletsPage(
                 vm = vm,
                 network = openNetwork,
@@ -179,7 +182,8 @@ internal fun WatchHome(vm: WatchViewModel) {
                     openChainOps = false
                     openWalletId = id
                 },
-                onOpenOps = {
+                onOpenOps = { account ->
+                    vm.focusAccount(account)
                     openWalletId = null
                     openChainOps = true
                 },
@@ -190,6 +194,7 @@ internal fun WatchHome(vm: WatchViewModel) {
             else -> NetworkCardsPage(
                 vm = vm,
                 onOpen = { network ->
+                    vm.clearFocusedAccount()
                     vm.selectNetwork(network)
                     openWalletId = null
                     openChainOps = false
@@ -388,7 +393,7 @@ private fun NetworkWalletsPage(
     network: NetworkDescriptor,
     onBack: () -> Unit,
     onOpenWallet: (String) -> Unit,
-    onOpenOps: () -> Unit,
+    onOpenOps: (ChainAccount) -> Unit,
     onOpenAddress: (Pair<String, ChainAccount>) -> Unit,
     onAdd: () -> Unit,
     onCreate: () -> Unit
@@ -444,7 +449,7 @@ private fun NetworkWalletsPage(
                     subtitle = stringResource(R.string.watch_ops_hint)
                 )
                 accounts.forEach { (label, account) ->
-                    ChainAccountCard(label, account, network = network, onClick = onOpenOps)
+                    ChainAccountCard(label, account, network = network, onClick = { onOpenOps(account) })
                 }
             }
             GvSecondaryButton(
@@ -2288,12 +2293,15 @@ private fun networkIconRes(network: NetworkDescriptor): Int? = when (network.evm
 private fun ChainAccountPanel(vm: WatchViewModel) {
     val network = vm.selectedNetwork
     val chain = network.chain
-    val accounts = vm.accountsFor(network)
+    val focused = vm.focusedAccount
+    val accounts = vm.accountsFor(network).filter { entry ->
+        focused == null || entry.second.address.equals(focused.address, ignoreCase = true)
+    }
     var showForward by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var addingToken by remember { mutableStateOf(false) }
 
-    LaunchedEffect(network.networkKey) { vm.loadChain(chain) }
+    LaunchedEffect(network.networkKey, focused?.address) { vm.loadChain(chain) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(
@@ -4237,9 +4245,7 @@ private fun NftThumbnail(url: String?, label: String) {
 /** TON NFT 列表与转移入口；进入页面自动拉取，失败可重试。 */
 @Composable
 private fun TonNftSection(vm: WatchViewModel) {
-    val account = vm.allChainAccounts
-        .firstOrNull { it.second.chain == Chain.TON }
-        ?.second
+    val account = vm.accountFor(Chain.TON)
     var items by remember { mutableStateOf<List<TonRpc.NftItem>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
