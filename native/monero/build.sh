@@ -225,4 +225,5 @@ if [[ ! -f "$BUILT" ]]; then
 fi
 "$TOOLCHAIN_DIR/bin/${TOOLCHAIN_TRIPLE}-strip" --strip-unneeded "$BUILT"
 cp "$BUILT" "$OUT_DIR/libgapvault_monero.so"
-ls -lh "$OUT_DIR/libgapvault_monero.so"
+cp "$NDK_DIR/sources/cxx-stl/llvm-libc++/libs/$ABI/libc++_shared.so" "$OUT_DIR/libc++_shared.so"
+ls -lh "$OUT_DIR"

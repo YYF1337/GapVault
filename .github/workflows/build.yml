@@ -7,6 +7,7 @@ on:
 # 发布 Release 需要写 contents（创建 tag / 上传资产）。
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build:
@@ -31,6 +32,19 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-34" "platforms;android-35" \
             "build-tools;34.0.0" "build-tools;35.0.0"
+
+      # Monero 原生库由独立工作流构建；存在最近一次成功产物时自动带入 APK。
+      # 未构建过原生库时跳过，两端仍可编译，Monero 入口显示原生库不可用。
+      - name: Fetch Monero native libraries
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for abi in arm64-v8a armeabi-v7a; do
+            gh run download --repo "$GITHUB_REPOSITORY" \
+              --workflow monero-native.yml --name "monero-native-$abi" \
+              --dir "native/monero/out/$abi" || true
+          done
 
       - name: Core tests
         run: ./gradlew :shared:core:test :app-cold:testDebugUnitTest :app-view:testDebugUnitTest --no-daemon
