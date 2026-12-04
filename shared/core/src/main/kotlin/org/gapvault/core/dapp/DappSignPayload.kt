@@ -11,6 +11,7 @@ import org.gapvault.core.solana.SolanaReview
 import org.gapvault.core.solana.SolanaTransaction
 import org.gapvault.core.ton.TonAddress
 import org.gapvault.core.ton.TonJettonTransfer
+import org.gapvault.core.ton.TonNftTransfer
 import org.gapvault.core.ton.TonTransfer
 import org.gapvault.core.tron.TronRawTransaction
 import org.gapvault.core.utxo.UtxoInput
@@ -91,6 +92,12 @@ sealed interface DappSignPayload {
     data class TonJettonTransferRequest(
         val from: String,
         val jetton: TonJettonTransfer
+    ) : DappSignPayload
+
+    /** TON NFT 转账请求；[nftAddress] 为 NFT 合约地址。 */
+    data class TonNftTransferRequest(
+        val from: String,
+        val nft: TonNftTransfer
     ) : DappSignPayload
 
     /** UTXO 原生转账计划；输入与输出均由观察端提供。 */
@@ -293,6 +300,7 @@ sealed interface DappSignPayload {
         private fun parseTon(params: JsonArray): DappSignPayload {
             val tx = params.firstObject() ?: throw DappDecodeException("TON 参数缺失")
             if (tx.text("kind") == "jetton_transfer") return parseTonJetton(tx)
+            if (tx.text("kind") == "nft_transfer") return parseTonNft(tx)
             val from = tx.text("from") ?: throw DappDecodeException("TON 缺少发送方")
             val to = tx.text("to") ?: throw DappDecodeException("TON 缺少接收方")
             val amount = parseUnsigned(tx.text("amountNano"), "TON 金额")
@@ -376,6 +384,55 @@ sealed interface DappSignPayload {
             )
         }
 
+
+        /** 解析 TON NFT 转账；新所有者由观察端填写，冷端核对地址与金额。 */
+        private fun parseTonNft(tx: JsonObject): DappSignPayload {
+            val from = tx.text("from") ?: throw DappDecodeException("TON 缺少发送方")
+            val nftAddress = tx.text("nftAddress")
+                ?: throw DappDecodeException("TON NFT 合约地址缺失，禁止签名")
+            val destinationText = tx.text("to") ?: throw DappDecodeException("TON 缺少新所有者")
+            val responseDestination = tx.text("responseDestination") ?: from
+            val forwardTonNano = tx.text("forwardTonNano")?.toLongOrNull() ?: 0L
+            val amountNano = tx.text("amountNano")?.toLongOrNull() ?: 0L
+            val seqno = parseUnsigned(tx.text("seqno"), "TON seqno")
+            val validUntil = parseUnsigned(tx.text("validUntil"), "TON 有效期")
+            val source = runCatching { TonAddress.parse(from) }.getOrElse {
+                throw DappDecodeException("TON 发送方地址非法")
+            }
+            val nft = runCatching { TonAddress.parse(nftAddress) }.getOrElse {
+                throw DappDecodeException("TON NFT 合约地址非法")
+            }
+            val destination = runCatching { TonAddress.parse(destinationText) }.getOrElse {
+                throw DappDecodeException("TON 新所有者地址非法")
+            }
+            val response = runCatching { TonAddress.parse(responseDestination) }.getOrElse {
+                throw DappDecodeException("TON 回执地址非法")
+            }
+            if (source.workchain != 0 || nft.workchain != 0 ||
+                destination.workchain != 0 || response.workchain != 0
+            ) {
+                throw DappDecodeException("TON 仅支持 workchain 0")
+            }
+            if (destination == source) throw DappDecodeException("TON 不能将 NFT 转给自己")
+            if (amountNano <= 0) throw DappDecodeException("TON NFT 转账必须附带手续费")
+            if (forwardTonNano < 0) throw DappDecodeException("TON 通知金额非法")
+            if (seqno !in 1..0xFFFFFFFFL) {
+                throw DappDecodeException("TON NFT 转账要求钱包已部署")
+            }
+            if (validUntil !in 1..0xFFFFFFFFL) throw DappDecodeException("TON 有效期超出范围")
+            return TonNftTransferRequest(
+                from = from,
+                nft = TonNftTransfer(
+                    nftAddress = nftAddress,
+                    destination = destinationText,
+                    responseDestination = responseDestination,
+                    forwardTonNano = forwardTonNano,
+                    amountNano = amountNano,
+                    seqno = seqno,
+                    validUntil = validUntil
+                )
+            )
+        }
 
         private fun parseUtxo(params: JsonArray): UtxoTransfer {
             val tx = params.firstObject() ?: throw DappDecodeException("UTXO 参数缺失")

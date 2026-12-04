@@ -275,6 +275,8 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
                     session.createSeed(label, wordCount, backupType, shamirThreshold, shamirTotal, passphrase, entropyOverride)
                 }
             }.onFailure { message = it.message ?: getApplication<Application>().getString(R.string.core_seed_generate_failed) }.getOrNull()
+            passphrase.fill('\u0000')
+            entropyOverride?.fill(0)
             refresh()
             onResult(record)
         }
@@ -285,6 +287,7 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
             val record = runCatching {
                 withContext(Dispatchers.Default) { session.importSeed(label, text, passphrase) }
             }.onFailure { message = it.message ?: getApplication<Application>().getString(R.string.core_seed_import_failed) }.getOrNull()
+            passphrase.fill('\u0000')
             refresh()
             onResult(record)
         }
@@ -295,12 +298,17 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
         text: String,
         passphrase: CharArray = CharArray(0),
         bip39Passphrase: CharArray = CharArray(0),
+        totalShares: Int? = null,
         onResult: (SeedRecord?) -> Unit
     ) {
         viewModelScope.launch {
             val record = runCatching {
-                withContext(Dispatchers.Default) { session.importShamirSeed(label, text, passphrase, bip39Passphrase) }
+                withContext(Dispatchers.Default) {
+                    session.importShamirSeed(label, text, passphrase, bip39Passphrase, totalShares)
+                }
             }.onFailure { message = it.message ?: getApplication<Application>().getString(R.string.core_seed_shamir_import_failed) }.getOrNull()
+            passphrase.fill('\u0000')
+            bip39Passphrase.fill('\u0000')
             refresh()
             onResult(record)
         }
@@ -760,33 +768,52 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
     fun onPsbtDecoded(psbtBase64: String) {
         resetTransaction()
         pendingPsbt = psbtBase64
-        val matched = runCatching {
-            WalletMatcher.match(session.wallets(), psbtBase64)
-        }.getOrElse {
-            reviewError = getApplication<Application>()
-                .getString(R.string.core_psbt_parse_failed, it.message)
-            emptyList()
-        }
-        val singleMatched = runCatching {
-            WalletMatcher.matchSingleSig(session.singleSigWallets(), psbtBase64)
-        }.getOrDefault(emptyList())
-        matches = matched
-        singleSigMatches = singleMatched
-        val total = matched.size + singleMatched.size
-        when {
-            total == 0 ->
-                if (reviewError == null) reviewError =
-                    getApplication<Application>().getString(R.string.core_no_wallet_matched)
-            matched.size == 1 && singleMatched.isEmpty() -> selectWallet(matched.single())
-            singleMatched.size == 1 && matched.isEmpty() -> selectSingleSig(singleMatched.single())
-            else -> {
-                selectedWallet = null
-                selectedSingleSig = null
-                reviewError = getApplication<Application>()
-                    .getString(R.string.core_multiple_wallets_matched, total)
+        viewModelScope.launch {
+            // PSBT 解码与钱包匹配涉及 BDK 实例创建，放到后台线程避免阻塞界面。
+            val outcome = withContext(Dispatchers.Default) {
+                runCatching {
+                    val matched = WalletMatcher.match(session.wallets(), psbtBase64)
+                    val singleMatched = runCatching {
+                        WalletMatcher.matchSingleSig(session.singleSigWallets(), psbtBase64)
+                    }.getOrDefault(emptyList())
+                    PsbtMatch(matched, singleMatched, null)
+                }.getOrElse { error ->
+                    PsbtMatch(
+                        emptyList(),
+                        emptyList(),
+                        getApplication<Application>()
+                            .getString(R.string.core_psbt_parse_failed, error.message)
+                    )
+                }
+            }
+            if (pendingPsbt != psbtBase64) return@launch
+            matches = outcome.wallets
+            singleSigMatches = outcome.singleSig
+            outcome.error?.let { reviewError = it }
+            val total = outcome.wallets.size + outcome.singleSig.size
+            when {
+                total == 0 ->
+                    if (reviewError == null) reviewError =
+                        getApplication<Application>().getString(R.string.core_no_wallet_matched)
+                outcome.wallets.size == 1 && outcome.singleSig.isEmpty() ->
+                    selectWallet(outcome.wallets.single())
+                outcome.singleSig.size == 1 && outcome.wallets.isEmpty() ->
+                    selectSingleSig(outcome.singleSig.single())
+                else -> {
+                    selectedWallet = null
+                    selectedSingleSig = null
+                    reviewError = getApplication<Application>()
+                        .getString(R.string.core_multiple_wallets_matched, total)
+                }
             }
         }
     }
+
+    private data class PsbtMatch(
+        val wallets: List<WalletProfile>,
+        val singleSig: List<BtcSingleSigProfile>,
+        val error: String?
+    )
 
     fun selectWallet(profile: WalletProfile) {
         val psbt = pendingPsbt ?: return

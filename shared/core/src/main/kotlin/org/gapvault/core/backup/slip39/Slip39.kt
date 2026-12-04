@@ -29,6 +29,38 @@ import java.security.SecureRandom
 /** 单个成员组的阈值与成员数。 */
 data class GroupSpec(val memberThreshold: Int, val memberCount: Int)
 
+/** 一组已提供分片的元数据；[provided] 为本次提供的份数，[maxMemberIndex] 为最大成员索引。 */
+data class Slip39GroupInfo(
+    val groupIndex: Int,
+    val memberThreshold: Int,
+    val provided: Int,
+    val maxMemberIndex: Int
+)
+
+/**
+ * 分片集合的元数据。
+ *
+ * SLIP-39 分片不编码成员总数，[groups] 只反映本次提供的分片；
+ * 原始总份数无法从分片内容恢复。
+ */
+data class Slip39ShareInfo(
+    val groupThreshold: Int,
+    val groupCount: Int,
+    val groups: List<Slip39GroupInfo>
+) {
+    /** 单组备份；应用生成的备份均属此类。 */
+    val isSingleGroup: Boolean
+        get() = groupCount == 1 && groups.size == 1
+
+    /** 单组备份的成员阈值。 */
+    val memberThreshold: Int
+        get() = groups.first().memberThreshold
+
+    /** 本次提供的分片总数。 */
+    val providedShares: Int
+        get() = groups.sumOf { it.provided }
+}
+
 /** SLIP-39 输入或恢复失败。 */
 class Slip39Exception(message: String) : IllegalArgumentException(message)
 
@@ -139,8 +171,8 @@ object Slip39 {
     /**
      * 合并 SLIP-39 助记词恢复主秘密。
      *
-     * 必须提供恰好 [ShareCommonParameters.groupThreshold] 个组，且每组恰好
-     * `memberThreshold` 份共享。返回的主秘密由调用方负责清零。
+     * 允许提供超过阈值的分片：按组索引与成员索引排序后，取所需的组与份数。
+     * 返回的主秘密由调用方负责清零。
      */
     fun combine(mnemonics: List<String>, passphrase: ByteArray = ByteArray(0)): ByteArray {
         if (mnemonics.isEmpty()) {
@@ -149,26 +181,21 @@ object Slip39 {
         val groups = decodeMnemonics(mnemonics)
         try {
             val params = groups.values.first().commonParameters()
-            if (groups.size < params.groupThreshold) {
-                throw Slip39Exception("组数量不足：需要 ${params.groupThreshold} 组，实际 ${groups.size} 组")
-            }
-            if (groups.size != params.groupThreshold) {
-                throw Slip39Exception("组数量不符：需要 ${params.groupThreshold} 组，实际 ${groups.size} 组")
-            }
-            for ((groupIndex, group) in groups) {
-                if (group.size != group.memberThreshold()) {
-                    throw Slip39Exception(
-                        "第 ${groupIndex + 1} 组成员数量不符：需要 ${group.memberThreshold()} 份，实际 ${group.size} 份"
-                    )
-                }
+            val usable = groups.entries
+                .filter { it.value.size >= it.value.memberThreshold() }
+                .sortedBy { it.key }
+            if (usable.size < params.groupThreshold) {
+                throw Slip39Exception("组数量不足：需要 ${params.groupThreshold} 组，实际 ${usable.size} 组可用")
             }
 
-            val groupShares = ArrayList<RawShare>(groups.size)
+            val selected = usable.take(params.groupThreshold)
+            val groupShares = ArrayList<RawShare>(selected.size)
             try {
-                for ((groupIndex, group) in groups) {
+                for ((groupIndex, group) in selected) {
+                    val threshold = group.memberThreshold()
                     groupShares += RawShare(
                         groupIndex,
-                        Slip39Shamir.recoverSecret(group.memberThreshold(), group.toRawShares()),
+                        Slip39Shamir.recoverSecret(threshold, group.toRawShares().take(threshold)),
                     )
                 }
                 val ciphertext = Slip39Shamir.recoverSecret(params.groupThreshold, groupShares)
@@ -186,6 +213,32 @@ object Slip39 {
             } finally {
                 groupShares.forEach { it.data.fill(0) }
             }
+        } finally {
+            groups.values.forEach { it.zeroize() }
+        }
+    }
+
+    /**
+     * 读取分片集合的元数据，不执行恢复。
+     *
+     * 用于导入时记录阈值与已提供份数；成员总数不在分片编码中，无法返回。
+     */
+    fun inspect(mnemonics: List<String>): Slip39ShareInfo {
+        if (mnemonics.isEmpty()) {
+            throw Slip39Exception("助记词列表不能为空")
+        }
+        val groups = decodeMnemonics(mnemonics)
+        try {
+            val params = groups.values.first().commonParameters()
+            val infos = groups.entries.sortedBy { it.key }.map { (index, group) ->
+                Slip39GroupInfo(
+                    groupIndex = index,
+                    memberThreshold = group.memberThreshold(),
+                    provided = group.size,
+                    maxMemberIndex = group.maxMemberIndex(),
+                )
+            }
+            return Slip39ShareInfo(params.groupThreshold, params.groupCount, infos)
         } finally {
             groups.values.forEach { it.zeroize() }
         }
@@ -236,7 +289,10 @@ internal class ShareGroup {
 
     fun memberThreshold(): Int = shares.values.first().memberThreshold
 
-    fun toRawShares(): List<RawShare> = shares.values.map { RawShare(it.index, it.value) }
+    fun maxMemberIndex(): Int = shares.values.maxOf { it.index }
+
+    fun toRawShares(): List<RawShare> =
+        shares.values.sortedBy { it.index }.map { RawShare(it.index, it.value) }
 
     fun zeroize() {
         shares.values.forEach { it.value.fill(0) }

@@ -370,6 +370,14 @@
     <string name="watch_solana_deactivate">停用</string>
     <string name="watch_solana_withdraw">提取</string>
     <string name="watch_ton_jetton_title">Jetton 转账</string>
+    <string name="watch_ton_nft_title">NFT</string>
+    <string name="watch_ton_nft_refresh">刷新 NFT</string>
+    <string name="watch_ton_nft_empty">该账户没有 NFT。</string>
+    <string name="watch_ton_nft_error">NFT 加载失败：%1$s</string>
+    <string name="watch_ton_nft_transfer">转移</string>
+    <string name="watch_ton_nft_transfer_title">转移 NFT</string>
+    <string name="watch_ton_nft_new_owner">新所有者 TON 地址</string>
+    <string name="watch_ton_nft_fee_note">附带 0.05 TON 手续费；NFT 合约需实现 TEP-62 transfer。</string>
     <string name="watch_ton_jetton_master">Jetton Master</string>
     <string name="watch_ton_jetton_amount">代币数量（最小单位）</string>
     <string name="watch_ton_jetton_send">发送 Jetton</string>

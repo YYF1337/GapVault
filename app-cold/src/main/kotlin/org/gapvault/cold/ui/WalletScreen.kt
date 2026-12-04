@@ -25,8 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Key
@@ -36,7 +34,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -53,8 +50,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -447,7 +442,7 @@ private fun SeedCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     StatusTag(
                         if (shamir) {
-                            "SLIP-39 ${seed.shamirThreshold}-of-${seed.shamirTotal}"
+                            "SLIP-39 ${seed.shamirThreshold}-of-${seed.shamirTotal.takeIf { it > 0 } ?: "?"}"
                         } else {
                             "BIP-39"
                         },
@@ -571,7 +566,7 @@ internal fun RevealedSeedDialog(revealed: RevealedSeed, onDismiss: () -> Unit) {
             message = if (seed.backupType == BackupType.SHAMIR) {
                 stringResource(
                     R.string.walletsc_reveal_shamir_message,
-                    seed.shamirTotal,
+                    seed.shamirShares.size,
                     seed.shamirThreshold
                 )
             } else {
@@ -767,7 +762,7 @@ private fun ShamirBackupDialog(
                 Text(
                     stringResource(
                         R.string.walletsc_shamir_warning,
-                        seed.shamirTotal,
+                        shares.size,
                         seed.shamirThreshold
                     ),
                     color = MaterialTheme.colorScheme.error,
@@ -825,7 +820,7 @@ private fun SeedCreationDialog(
     var wordCount by remember { mutableStateOf(24) }
     var thresholdText by remember { mutableStateOf("2") }
     var totalText by remember { mutableStateOf("3") }
-    var passphrase by remember { mutableStateOf("") }
+    val passphraseState = rememberPasswordCharsState()
     var passphraseVisible by remember { mutableStateOf(false) }
     var diceRolls by remember { mutableStateOf("") }
     var showDice by remember { mutableStateOf(false) }
@@ -838,7 +833,10 @@ private fun SeedCreationDialog(
     val valid = backupType == BackupType.NORMAL || shamirValid
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            passphraseState.wipe()
+            onDismiss()
+        },
         title = { Text(stringResource(R.string.walletsc_create_seed)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -920,25 +918,12 @@ private fun SeedCreationDialog(
                         )
                     }
                 }
-                OutlinedTextField(
-                    value = passphrase,
-                    onValueChange = { passphrase = it },
-                    label = { Text(stringResource(R.string.walletsc_passphrase_label)) },
-                    supportingText = { Text(stringResource(R.string.walletsc_passphrase_hint)) },
-                    visualTransformation = if (passphraseVisible) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { passphraseVisible = !passphraseVisible }) {
-                            Icon(
-                                if (passphraseVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                contentDescription = stringResource(R.string.walletsc_toggle_visibility)
-                            )
-                        }
-                    },
-                    singleLine = true,
+                PasswordCharsField(
+                    state = passphraseState,
+                    label = stringResource(R.string.walletsc_passphrase_label),
+                    supportingText = stringResource(R.string.walletsc_passphrase_hint),
+                    visible = passphraseVisible,
+                    onToggleVisibility = { passphraseVisible = !passphraseVisible },
                     modifier = Modifier.fillMaxWidth()
                 )
                 TextButton(onClick = { showDice = !showDice }) {
@@ -993,10 +978,11 @@ private fun SeedCreationDialog(
                             backupType,
                             thresholdValue ?: 2,
                             totalValue ?: 3,
-                            passphrase.toCharArray(),
+                            passphraseState.copy(),
                             diceEntropy
                         ) { record ->
                             if (record != null) {
+                                passphraseState.wipe()
                                 onCreated(record)
                             } else {
                                 error = vm.message ?: ctx.getString(R.string.walletsc_generate_failed)
@@ -1006,7 +992,10 @@ private fun SeedCreationDialog(
                 }
             ) { Text(stringResource(R.string.walletsc_generate)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.walletsc_cancel)) } }
+        dismissButton = { TextButton(onClick = {
+            passphraseState.wipe()
+            onDismiss()
+        }) { Text(stringResource(R.string.walletsc_cancel)) } }
     )
 }
 
@@ -1020,14 +1009,28 @@ private fun ImportSeedDialog(
     var label by remember { mutableStateOf("") }
     var text by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(BackupType.NORMAL) }
-    var bip39Passphrase by remember { mutableStateOf("") }
+    var totalText by remember { mutableStateOf("") }
+    val bip39PassphraseState = rememberPasswordCharsState()
     var bip39Visible by remember { mutableStateOf(false) }
-    var shamirPassphrase by remember { mutableStateOf("") }
+    val shamirPassphraseState = rememberPasswordCharsState()
     var shamirVisible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    val totalValue = totalText.trim().toIntOrNull()
+    val totalValid = mode != BackupType.SHAMIR ||
+        totalText.isBlank() ||
+        (totalValue != null && totalValue in 2..16)
+
+    fun wipePassphrases() {
+        bip39PassphraseState.wipe()
+        shamirPassphraseState.wipe()
+    }
+
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            wipePassphrases()
+            onDismiss()
+        },
         title = { Text(stringResource(R.string.walletsc_import_seed_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1064,47 +1067,43 @@ private fun ImportSeedDialog(
                     appendOnScan = mode == BackupType.SHAMIR,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = bip39Passphrase,
-                    onValueChange = { bip39Passphrase = it },
-                    label = { Text(stringResource(R.string.walletsc_passphrase_label)) },
-                    supportingText = { Text(stringResource(R.string.walletsc_passphrase_hint)) },
-                    visualTransformation = if (bip39Visible) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { bip39Visible = !bip39Visible }) {
-                            Icon(
-                                if (bip39Visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                contentDescription = stringResource(R.string.walletsc_toggle_visibility)
+                if (mode == BackupType.SHAMIR) {
+                    OutlinedTextField(
+                        value = totalText,
+                        onValueChange = { totalText = it.filter(Char::isDigit).take(2) },
+                        label = { Text(stringResource(R.string.walletsc_shard_total_optional)) },
+                        supportingText = {
+                            Text(
+                                stringResource(
+                                    if (totalValid) {
+                                        R.string.walletsc_shard_total_hint
+                                    } else {
+                                        R.string.walletsc_shard_total_invalid
+                                    }
+                                )
                             )
-                        }
-                    },
-                    singleLine = true,
+                        },
+                        isError = !totalValid,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                PasswordCharsField(
+                    state = bip39PassphraseState,
+                    label = stringResource(R.string.walletsc_passphrase_label),
+                    supportingText = stringResource(R.string.walletsc_passphrase_hint),
+                    visible = bip39Visible,
+                    onToggleVisibility = { bip39Visible = !bip39Visible },
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (mode == BackupType.SHAMIR) {
-                    OutlinedTextField(
-                        value = shamirPassphrase,
-                        onValueChange = { shamirPassphrase = it },
-                        label = { Text(stringResource(R.string.walletsc_slip39_passphrase_label)) },
-                        supportingText = { Text(stringResource(R.string.walletsc_slip39_passphrase_hint)) },
-                        visualTransformation = if (shamirVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = { shamirVisible = !shamirVisible }) {
-                                Icon(
-                                    if (shamirVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                    contentDescription = stringResource(R.string.walletsc_toggle_visibility)
-                                )
-                            }
-                        },
-                        singleLine = true,
+                    PasswordCharsField(
+                        state = shamirPassphraseState,
+                        label = stringResource(R.string.walletsc_slip39_passphrase_label),
+                        supportingText = stringResource(R.string.walletsc_slip39_passphrase_hint),
+                        visible = shamirVisible,
+                        onToggleVisibility = { shamirVisible = !shamirVisible },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -1113,12 +1112,13 @@ private fun ImportSeedDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = text.isNotBlank(),
+                enabled = text.isNotBlank() && totalValid,
                 onClick = {
                     val callback: (SeedRecord?) -> Unit = { record ->
                         if (record != null) {
                             text = ""
                             label = ""
+                            wipePassphrases()
                             onImported(record)
                         } else {
                             error = vm.message ?: ctx.getString(R.string.walletsc_import_failed)
@@ -1128,12 +1128,13 @@ private fun ImportSeedDialog(
                         vm.importShamirSeed(
                             label,
                             text,
-                            shamirPassphrase.toCharArray(),
-                            bip39Passphrase.toCharArray(),
-                            callback
+                            shamirPassphraseState.copy(),
+                            bip39PassphraseState.copy(),
+                            totalValue,
+                            onResult = callback
                         )
                     } else {
-                        vm.importSeed(label, text, bip39Passphrase.toCharArray(), callback)
+                        vm.importSeed(label, text, bip39PassphraseState.copy(), callback)
                     }
                 }
             ) {
@@ -1146,7 +1147,10 @@ private fun ImportSeedDialog(
                 )
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.walletsc_cancel)) } }
+        dismissButton = { TextButton(onClick = {
+            wipePassphrases()
+            onDismiss()
+        }) { Text(stringResource(R.string.walletsc_cancel)) } }
     )
 }
 

@@ -32,6 +32,7 @@
     <string name="wvm_signatures_complete">Signatures complete, ready to broadcast</string>
     <string name="wvm_signatures_partial">Signatures merged, still waiting for other co-signers</string>
     <string name="wvm_merge_failed">Failed to merge signatures</string>
+    <string name="wvm_unsigned_required">Build or scan the unsigned PSBT first</string>
     <string name="wvm_broadcast_success">Transaction broadcast</string>
     <string name="wvm_broadcast_success_txid">Transaction broadcast: %1$s</string>
     <string name="wvm_broadcast_failed">Broadcast failed: %1$s</string>
@@ -167,6 +168,7 @@
     <string name="wvm_ton_no_account_state">TON node returned no account state</string>
     <string name="wvm_ton_broadcast_failed">TON broadcast failed</string>
     <string name="wvm_ton_submitted">Submitted</string>
+    <string name="wvm_ton_nft_transfer_label">NFT transfer</string>
     <string name="wvm_tron_invalid_address">Invalid TRON address</string>
     <string name="wvm_tron_invalid_hex_address">Invalid TRON hex address</string>
     <string name="wvm_tron_trc20_build_failed">Failed to build TRON TRC-20 transaction</string>

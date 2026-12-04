@@ -89,7 +89,6 @@ class VaultPayloadCodecTest {
         val payload = VaultPayloadCodec.decode(bytes)
         assertEquals(profile, payload.singleSigProfiles.single())
     }
-}
 
     @Test
     fun seedPassphraseRoundTrip() {
@@ -127,3 +126,4 @@ class VaultPayloadCodecTest {
         assertEquals("", plain.passphraseText())
         assertFalse(plain.hasPassphrase)
     }
+}

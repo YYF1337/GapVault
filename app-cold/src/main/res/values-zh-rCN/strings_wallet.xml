@@ -67,6 +67,9 @@
     <string name="walletsc_backup_shamir">SLIP-39</string>
     <string name="walletsc_shamir_desc">使用 24 词种子拆分为 SLIP-39 分片；份数与阈值可自定义。</string>
     <string name="walletsc_shard_total">分片总数</string>
+    <string name="walletsc_shard_total_optional">总份数（可选）</string>
+    <string name="walletsc_shard_total_hint">仅用于展示；SLIP-39 分片不包含总数。</string>
+    <string name="walletsc_shard_total_invalid">请输入 2 到 16 之间的总数。</string>
     <string name="walletsc_range_2_total">2–总数</string>
     <string name="walletsc_recover_threshold">恢复阈值</string>
     <string name="walletsc_threshold_equals_total_warning">阈值等于总份数，任意一份丢失将无法恢复。建议留出冗余。</string>

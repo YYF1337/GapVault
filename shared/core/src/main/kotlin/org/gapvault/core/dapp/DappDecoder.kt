@@ -1013,6 +1013,23 @@ object DappDecoder {
                 fields += DappField("seqno", jetton.seqno.toString())
                 if (jetton.forwardTonNano > 1_000_000_000L) risks += DappRisk.HIGH_VALUE
             }
+            is DappSignPayload.TonNftTransferRequest -> {
+                val nft = payload.nft
+                chainName = "TON"
+                chainId = "ton:mainnet"
+                from = payload.from
+                to = nft.destination
+                amount = "${formatUnits(nft.amountNano, 9)} TON"
+                fields += DappField("网络", "TON 主网")
+                fields += DappField("操作", "NFT 转账")
+                fields += DappField("发送方", payload.from, mono = true)
+                fields += DappField("NFT 合约", nft.nftAddress, mono = true)
+                fields += DappField("新所有者", nft.destination, mono = true)
+                fields += DappField("附带 TON", amount)
+                fields += DappField("通知金额", "${formatUnits(nft.forwardTonNano, 9)} TON")
+                fields += DappField("seqno", nft.seqno.toString())
+                if (nft.amountNano > 1_000_000_000L) risks += DappRisk.HIGH_VALUE
+            }
             is DappSignPayload.UtxoTransfer -> {
                 val plan = payload.plan
                 chainName = plan.chain.displayName

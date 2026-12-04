@@ -97,6 +97,45 @@ class TonWalletTest {
     }
 
     @Test
+    fun `nft transfer external message targets wallet and carries tep62 body`() {
+        val nftAddress = "0:" + "ab".repeat(32)
+        val signed = TonWalletV4R2.signNftTransfer(
+            publicKey,
+            seed.copyOf(),
+            TonNftTransfer(
+                nftAddress = nftAddress,
+                destination = "UQBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVR7q",
+                responseDestination = address,
+                forwardTonNano = 1,
+                amountNano = 50_000_000,
+                seqno = 1,
+                validUntil = 1_700_000_000
+            )
+        )
+
+        val root = TonCell.fromBoc(Base64Codec.decode(signed.signedBocBase64))
+        val rootBits = root.bits()
+        assertEquals(true, rootBits[0])
+        assertEquals(false, rootBits[1])
+        assertEquals(true, rootBits[4])
+        assertEquals(false, rootBits[5])
+        val own = TonWalletV4R2.address(publicKey)
+        val expectedHash = own.hash.flatMap { byte ->
+            (7 downTo 0).map { bit -> (byte.toInt() shr bit) and 1 == 1 }
+        }
+        assertEquals(expectedHash, rootBits.copyOfRange(15, 15 + 256).toList())
+
+        val body = root.refs.single().refs.single().refs.single()
+        val bodyBits = body.bits()
+        assertEquals(
+            "01011111110011000011110100010100",
+            bodyBits.take(32).joinToString("") { if (it) "1" else "0" }
+        )
+        assertEquals(true, bodyBits[96])
+        assertEquals(false, bodyBits[97])
+    }
+
+    @Test
     fun `deploy transfer requires all ones timeout`() {
         assertFailsWith<IllegalArgumentException> {
             TonWalletV4R2.signTransfer(

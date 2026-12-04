@@ -283,20 +283,39 @@ class VaultSession(private val context: Context) : AutoCloseable {
         return record
     }
 
-    /** 从 SLIP-39 分片恢复种子；只需提供恰好满足阈值的分片。 */
+    /** 从 SLIP-39 分片恢复种子；可提供超过阈值的分片。[totalShares] 仅用于展示。 */
     @Synchronized
     fun importShamirSeed(
         label: String,
         text: String,
         passphrase: CharArray = CharArray(0),
-        bip39Passphrase: CharArray = CharArray(0)
+        bip39Passphrase: CharArray = CharArray(0),
+        totalShares: Int? = null
     ): SeedRecord {
         requireUnlocked()
         val shares = text.split('\n', '\r')
             .map { it.trim() }
             .filter { it.isNotEmpty() }
         require(shares.size >= 2) { context.getString(R.string.sess_slip39_shares_min) }
-        val entropy = Slip39.combine(shares, passwordBytes(passphrase))
+        val info = Slip39.inspect(shares)
+        val declaredTotal = totalShares ?: 0
+        require(declaredTotal == 0 || declaredTotal in 2..16) {
+            context.getString(R.string.sess_shamir_total_range)
+        }
+        val minimumTotal = maxOf(
+            info.providedShares,
+            info.groups.maxOf { it.memberThreshold },
+            info.groupThreshold
+        )
+        require(declaredTotal == 0 || declaredTotal >= minimumTotal) {
+            context.getString(R.string.sess_shamir_total_too_small)
+        }
+        val slip39Passphrase = passwordBytes(passphrase)
+        val entropy = try {
+            Slip39.combine(shares, slip39Passphrase)
+        } finally {
+            slip39Passphrase.fill(0)
+        }
         try {
             val words = Bip39.entropyToMnemonic(entropy)
             SeedMaterial.fromWords(words).close()
@@ -308,8 +327,9 @@ class VaultSession(private val context: Context) : AutoCloseable {
                 words = words.joinToString(" ").toByteArray(Charsets.UTF_8),
                 backupType = BackupType.SHAMIR,
                 shamirShares = shares.map { it.toByteArray(Charsets.UTF_8) },
-                shamirThreshold = shares.size,
-                shamirTotal = shares.size,
+                // 单组备份记录成员阈值；多组备份记录组阈值。总份数不在分片中，未填写时留空。
+                shamirThreshold = if (info.isSingleGroup) info.memberThreshold else info.groupThreshold,
+                shamirTotal = declaredTotal,
                 createdAt = System.currentTimeMillis(),
                 passphrase = passphraseBytes(bip39Passphrase)
             )
@@ -361,7 +381,10 @@ class VaultSession(private val context: Context) : AutoCloseable {
     fun deleteSeed(id: String, grant: AuthGrant) {
         requireUnlocked()
         grant.consume(SensitiveAction.DELETE_SEED)
-        check(walletProfiles.none { it.localSeedId == id }) { context.getString(R.string.sess_seed_in_use) }
+        check(
+            walletProfiles.none { it.localSeedId == id } &&
+                singleSigProfiles.none { it.localSeedId == id }
+        ) { context.getString(R.string.sess_seed_in_use) }
         val record = seedRecords.firstOrNull { it.id == id } ?: return
         seedRecords.remove(record)
         record.zeroize()
@@ -390,7 +413,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
             shamirThreshold = record.shamirThreshold,
             shamirTotal = record.shamirTotal,
             note = normalizedNote,
-            createdAt = record.createdAt
+            createdAt = record.createdAt,
+            passphrase = record.passphrase
         )
         chainAccountCache.remove(id)
         save()
@@ -1020,6 +1044,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         save()
     }
 
+    @Synchronized
     fun addressNote(walletId: String, kind: String, index: Int): String =
         addressNotes[addressLabelKey(walletId, kind, index)].orEmpty()
 
@@ -1223,6 +1248,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         is DappSignPayload.XrpTxRequestPayload -> Chain.XRP
         is DappSignPayload.TonTransferRequest -> Chain.TON
         is DappSignPayload.TonJettonTransferRequest -> Chain.TON
+        is DappSignPayload.TonNftTransferRequest -> Chain.TON
         is DappSignPayload.UtxoTransfer -> payload.plan.chain
         else -> Chain.EVM
     }
@@ -1238,6 +1264,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         is DappSignPayload.XrpTxRequestPayload -> payload.review.account
         is DappSignPayload.TonTransferRequest -> payload.from
         is DappSignPayload.TonJettonTransferRequest -> payload.from
+        is DappSignPayload.TonNftTransferRequest -> payload.from
         is DappSignPayload.UtxoTransfer -> payload.plan.inputs.first().address
         else -> null
     }
@@ -1302,6 +1329,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
             payload is DappSignPayload.XrpTxRequestPayload ||
             payload is DappSignPayload.TonTransferRequest ||
             payload is DappSignPayload.TonJettonTransferRequest ||
+            payload is DappSignPayload.TonNftTransferRequest ||
             payload is DappSignPayload.UtxoTransfer
         ) {
             return signNativeTransfer(payload, seedId, keyId, request, seedIndex)
@@ -1332,7 +1360,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
             val secret = ChainAccountDeriver.derivePrivateKeyAtIndex(
                 seed.wordList(),
                 chain,
-                seedIndex
+                seedIndex,
+                seed.passphraseText()
             )
             key = try {
                 EvmKey.fromPrivateKey(secret)
@@ -1444,6 +1473,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         is DappSignPayload.XrpTxRequestPayload -> Chain.XRP
             is DappSignPayload.TonTransferRequest -> Chain.TON
             is DappSignPayload.TonJettonTransferRequest -> Chain.TON
+            is DappSignPayload.TonNftTransferRequest -> Chain.TON
             is DappSignPayload.UtxoTransfer -> payload.plan.chain
             else -> error(context.getString(R.string.sess_unexpected_native_payload))
         }
@@ -1477,7 +1507,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
                 localAddress = ChainAccountDeriver.deriveAtIndex(
                     seed.wordList(),
                     chain,
-                    seedIndex
+                    seedIndex,
+                    seed.passphraseText()
                 ).address
                 label = seed.label
             }
@@ -1546,6 +1577,17 @@ class VaultSession(private val context: Context) : AutoCloseable {
                         context.getString(R.string.sess_address_mismatch, localAddress, payload.from)
                     }
                     val signed = TonWalletV4R2.signJettonTransfer(publicKey, key, payload.jetton)
+                    signature = signed.signedBocBase64
+                    recordId = signed.bodyHash
+                }
+                is DappSignPayload.TonNftTransferRequest -> {
+                    val publicKey = Ed25519Key.fromSeed(key).use { it.publicKey() }
+                    val own = TonWalletV4R2.address(publicKey)
+                    localAddress = own.format(bounceable = false)
+                    require(TonAddress.parse(payload.from) == own) {
+                        context.getString(R.string.sess_address_mismatch, localAddress, payload.from)
+                    }
+                    val signed = TonWalletV4R2.signNftTransfer(publicKey, key, payload.nft)
                     signature = signed.signedBocBase64
                     recordId = signed.bodyHash
                 }

@@ -3,7 +3,11 @@ package org.gapvault.view.ui
 import org.gapvault.shared.ui.*
 
 import androidx.activity.compose.BackHandler
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -70,6 +75,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -103,6 +111,7 @@ import org.gapvault.view.dapp.XrpRpc
 import org.gapvault.view.watch.WatchToken
 import org.gapvault.view.watch.WatchTx
 import org.gapvault.view.watch.WatchWalletConfig
+import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -2309,6 +2318,9 @@ private fun ChainAccountPanel(vm: WatchViewModel) {
             chain == Chain.ZEC
         ) {
             ChainBalanceCard(vm, network)
+            if (chain == Chain.TON) {
+                TonNftSection(vm)
+            }
             if (chain == Chain.ZEC) {
                 GvBanner(stringResource(R.string.watch_zec_transparent_only))
             }
@@ -4170,6 +4182,218 @@ private fun SolanaActionsCard(vm: WatchViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+}
+
+private val nftImageCache = LruCache<String, Bitmap>(24)
+
+/** NFT 缩略图；加载失败时显示名称首字母。 */
+@Composable
+private fun NftThumbnail(url: String?, label: String) {
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(url) {
+        val source = url?.takeIf { it.startsWith("https://") } ?: return@LaunchedEffect
+        nftImageCache.get(source)?.let {
+            bitmap = it
+            return@LaunchedEffect
+        }
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = URL(source).openConnection()
+                if (connection is java.net.HttpURLConnection) {
+                    connection.connectTimeout = 5_000
+                    connection.readTimeout = 5_000
+                    connection.setRequestProperty("Accept", "image/*")
+                }
+                connection.getInputStream().use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
+        if (loaded != null) {
+            nftImageCache.put(source, loaded)
+            bitmap = loaded
+        }
+    }
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        bitmap?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } ?: Text(
+            label.take(1).uppercase(),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    }
+}
+
+/** TON NFT 列表与转移入口；进入页面自动拉取，失败可重试。 */
+@Composable
+private fun TonNftSection(vm: WatchViewModel) {
+    val account = vm.allChainAccounts
+        .firstOrNull { it.second.chain == Chain.TON }
+        ?.second
+    var items by remember { mutableStateOf<List<TonRpc.NftItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableStateOf<TonRpc.NftItem?>(null) }
+
+    LaunchedEffect(account?.address, reload) {
+        val address = account?.address ?: return@LaunchedEffect
+        loading = true
+        error = null
+        val result = withContext(Dispatchers.IO) {
+            runCatching { TonRpc.nftItems(vm.tonApi, address) }
+        }
+        loading = false
+        result.onSuccess { items = it }
+            .onFailure {
+                items = emptyList()
+                error = it.message ?: ""
+            }
+    }
+
+    GvCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.watch_ton_nft_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f)
+            )
+            if (loading) {
+                LinearProgressIndicator(modifier = Modifier.width(64.dp))
+            } else {
+                IconButton(onClick = { reload += 1 }) {
+                    Icon(
+                        Icons.Outlined.Refresh,
+                        contentDescription = stringResource(R.string.watch_ton_nft_refresh)
+                    )
+                }
+            }
+        }
+        when {
+            error != null -> {
+                Text(
+                    stringResource(R.string.watch_ton_nft_error, error.orEmpty()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            !loading && items.isEmpty() -> {
+                Text(
+                    stringResource(R.string.watch_ton_nft_empty),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            else -> items.forEachIndexed { index, item ->
+                if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NftThumbnail(item.image, item.name)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(item.name, style = MaterialTheme.typography.titleSmall)
+                        item.collection?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            item.address,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(onClick = { selected = item }) {
+                        Text(stringResource(R.string.watch_ton_nft_transfer))
+                    }
+                }
+            }
+        }
+    }
+
+    selected?.let { item ->
+        TonNftTransferDialog(vm, item, onDismiss = {
+            selected = null
+            reload += 1
+        })
+    }
+}
+
+@Composable
+private fun TonNftTransferDialog(
+    vm: WatchViewModel,
+    nft: TonRpc.NftItem,
+    onDismiss: () -> Unit
+) {
+    var to by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.watch_ton_nft_transfer_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(nft.name, style = MaterialTheme.typography.titleSmall)
+                nft.collection?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    nft.address,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                QrInputField(
+                    value = to,
+                    onValueChange = { to = it },
+                    label = stringResource(R.string.watch_ton_nft_new_owner),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    stringResource(R.string.watch_ton_nft_fee_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                error?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = to.isNotBlank() && !vm.busy,
+                onClick = {
+                    vm.buildTonNftTransfer(nft.address, to) { result ->
+                        if (result != null) onDismiss() else error = vm.message
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.watch_ton_nft_transfer))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.watch_cancel))
+            }
+        }
+    )
 }
 
 /** TON Jetton 代币转账。 */

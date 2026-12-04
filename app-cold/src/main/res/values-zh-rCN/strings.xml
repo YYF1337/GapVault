@@ -2,15 +2,15 @@
 <!-- 简体中文资源；键值与 values/strings.xml 保持同步。 -->
 <resources>
     <string name="app_name">GapVault</string>
-    <string name="app_subtitle">气隙多签签名器 · 永久离线</string>
+    <string name="app_subtitle">冷钱包 · 多链签名</string>
     <string name="tab_wallet">钱包</string>
     <string name="tab_sign">签名</string>
     <string name="tab_settings">设置</string>
 
-    <string name="vault_setup_title">使用前确认</string>
-    <string name="vault_setup_no_sim">设备已移除 SIM，关闭 Wi-Fi、蓝牙、NFC</string>
-    <string name="vault_setup_no_usb">不接入 USB 数据线，不登录账号</string>
-    <string name="vault_setup_offline_backup">助记词仅离线抄写，禁止截图与云端存储</string>
+    <string name="vault_setup_title">创建保险库</string>
+    <string name="vault_setup_no_sim">冷端不声明网络权限</string>
+    <string name="vault_setup_no_usb">私钥与助记词仅保存在本机</string>
+    <string name="vault_setup_offline_backup">无账号、无统计、无云备份</string>
     <string name="vault_setup_password_title">设置访问密码</string>
     <string name="vault_setup_password_hint">访问密码（至少 8 位）</string>
     <string name="vault_setup_password_confirm">再次输入密码</string>
@@ -123,7 +123,7 @@
     <string name="security_system_warn">系统指纹包含调试标记，无法确认系统完整性</string>
     <string name="security_system_unknown">普通应用无法验证系统分区完整性</string>
     <string name="security_note_title">说明</string>
-    <string name="security_note_body">本检查为本地只读操作，不上传任何数据。未发现风险不代表设备绝对安全；具有系统级权限的软件可能接触应用运行数据。冷端为气隙设备，网络连接状态不在检测范围内。</string>
+    <string name="security_note_body">本检查为本地只读操作，不上传任何数据。未发现风险不代表设备绝对安全；具有系统级权限的软件可能接触应用运行数据。</string>
     <string name="security_critical_block">安装包签名与首次运行记录不一致。为防止替换后的安装包读取钱包数据，钱包与签名功能已被禁用。如确认当前版本来自可信渠道，可重置签名基准。</string>
     <string name="security_reset_baseline">重置签名基准</string>
     <string name="security_baseline_reset">基准已重置，重启应用生效</string>

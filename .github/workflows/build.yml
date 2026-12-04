@@ -43,8 +43,8 @@ jobs:
       - name: Build watch app
         run: ./gradlew :app-watch:assembleDebug --no-daemon
 
-      # release 变体使用 debug 签名（CI 无发布密钥库），仅验证 R8 与资源收缩可用。
-      - name: Build release variants (R8 verification)
+      # release 变体使用 debug 签名（CI 无发布密钥库），作为 Release 资产来源。
+      - name: Build release variants
         run: ./gradlew :app-cold:assembleRelease :app-watch:assembleRelease --no-daemon
 
       - name: Upload APKs
@@ -65,9 +65,9 @@ jobs:
           TAG="${GITHUB_SHA::7}"
           STAGE="${RUNNER_TEMP}/release"
           mkdir -p "$STAGE"
-          cp app-cold/build/outputs/apk/debug/app-cold-debug.apk \
+          cp app-cold/build/outputs/apk/release/app-cold-release.apk \
             "$STAGE/GapVault-cold-$TAG.apk"
-          cp app-watch/build/outputs/apk/debug/app-watch-debug.apk \
+          cp app-watch/build/outputs/apk/release/app-watch-release.apk \
             "$STAGE/GapVault-view-$TAG.apk"
           NOTES=$(printf 'Automated build of commit `%s`.\n\n- %s' \
             "$GITHUB_SHA" "$(git log -1 --pretty=%s)")

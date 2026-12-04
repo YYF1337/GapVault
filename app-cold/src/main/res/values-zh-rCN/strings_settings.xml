@@ -40,7 +40,7 @@
     <string name="setsc_policy_manual">后台、手动或进程结束</string>
     <string name="setsc_policy_auto">后台立即；无操作 %1$d 秒</string>
     <string name="setsc_section_boundary">安全边界</string>
-    <string name="setsc_airgap_title">气隙约束</string>
+    <string name="setsc_airgap_title">签名环境</string>
     <string name="setsc_airgap_internet">冷端不声明 INTERNET 权限，唯一数据通道为摄像头扫码与屏幕二维码。</string>
     <string name="setsc_airgap_no_query">不执行链上查询、价格查询与收益计算。</string>
     <string name="setsc_airgap_wipe_warning">销毁保险库将删除全部种子与钱包配置，只能通过离线备份恢复。</string>
@@ -57,6 +57,7 @@
 
     <!-- SeedDetailScreen -->
     <string name="setsc_seed_meta_slip39">"SLIP-39 %1$d-of-%2$d · "</string>
+    <string name="setsc_seed_meta_slip39_unknown">"SLIP-39 %1$d-of-? · "</string>
     <string name="setsc_seed_meta_suffix">%1$d 词 · 离线派生</string>
     <string name="setsc_chain_subtitle">地址索引按各链默认路径递增</string>
     <string name="setsc_qr_preview_address">预览地址 · %1$s</string>

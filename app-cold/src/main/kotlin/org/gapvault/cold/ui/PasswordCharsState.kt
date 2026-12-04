@@ -1,12 +1,24 @@
 package org.gapvault.cold.ui
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import org.gapvault.shared.ui.QrInputField
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import org.gapvault.cold.R
 
 /**
  * 口令输入状态。
@@ -47,22 +59,50 @@ internal class PasswordCharsState {
 @Composable
 internal fun rememberPasswordCharsState(): PasswordCharsState = remember { PasswordCharsState() }
 
-/** 密码输入框；状态载体为 [PasswordCharsState]，外观与 QrInputField 一致。 */
+/** 密码输入框；状态载体为 [PasswordCharsState]。 */
 @Composable
 internal fun PasswordCharsField(
     state: PasswordCharsState,
     label: String,
     modifier: Modifier = Modifier,
+    supportingText: String? = null,
+    visible: Boolean = false,
+    onToggleVisibility: (() -> Unit)? = null,
     onTextChanged: () -> Unit = {}
 ) {
-    QrInputField(
+    val hint = supportingText
+    val toggle = onToggleVisibility
+    OutlinedTextField(
         value = state.text(),
         onValueChange = { text ->
             state.update(text)
             onTextChanged()
         },
-        label = label,
-        isPassword = true,
+        label = { Text(label) },
+        supportingText = if (hint != null) {
+            { Text(hint) }
+        } else {
+            null
+        },
+        visualTransformation = if (visible) {
+            VisualTransformation.None
+        } else {
+            PasswordVisualTransformation()
+        },
+        trailingIcon = if (toggle != null) {
+            {
+                IconButton(onClick = toggle) {
+                    Icon(
+                        if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = stringResource(R.string.walletsc_toggle_visibility)
+                    )
+                }
+            }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        singleLine = true,
         modifier = modifier
     )
 }

@@ -90,10 +90,42 @@ object TonRpc {
         }
     }
 
-    fun formatUnits(value: BigInteger, decimals: Int = 9): String =
-        BigDecimal(value, decimals).stripTrailingZeros().toPlainString()
+    /** 账户持有的 NFT；优先使用 tonapi.io 的元数据，toncenter 端点回退到公共实例。 */
+    data class NftItem(
+        val address: String,
+        val name: String,
+        val collection: String?,
+        val image: String?
+    )
 
-    fun parseUnits(text: String, decimals: Int = 9): BigInteger? = runCatching {
+    fun nftItems(endpoint: String, account: String): List<NftItem> {
+        val encoded = URLEncoder.encode(account, "UTF-8")
+        val base = endpoint.trimEnd('/')
+        val apiBase = if (base.contains("tonapi.io")) base.substringBefore("/v2") else "https://tonapi.io"
+        val response = RpcHttp.get(
+            "$apiBase/v2/accounts/$encoded/nfts?limit=100&indirect_ownership=false"
+        )
+        val array = response.optJSONArray("nft_items") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val address = item.optString("address")
+                if (address.isBlank()) continue
+                val metadata = item.optJSONObject("metadata")
+                val name = metadata?.optString("name")?.takeIf { it.isNotBlank() }
+                    ?: item.optString("index").takeIf { it.isNotBlank() }
+                    ?: "NFT ${address.take(6)}"
+                val collection = item.optJSONObject("collection")
+                    ?.optString("name")
+                    ?.takeIf { it.isNotBlank() }
+                val image = metadata?.optString("image")?.takeIf { it.isNotBlank() }
+                add(NftItem(address, name, collection, image))
+            }
+        }
+    }
+
+    fun formatUnits(value: BigInteger, decimals: Int = 9): String =
+        BigDecimal(value, decimals).stripTrailingZeros().toPlainString()    fun parseUnits(text: String, decimals: Int = 9): BigInteger? = runCatching {
         BigDecimal(text.trim()).movePointRight(decimals).toBigIntegerExact()
     }.getOrNull()
 }
