@@ -227,14 +227,14 @@ app-view/build/outputs/apk/debug/app-view-debug.apk
 
 CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试与构建、冷端构建、权限校验。
 
-Monero 原生库由独立工作流构建（Linux，约 1–2 小时）：
+Monero 原生库由独立工作流构建（Linux，约 15 分钟）：
 
 ```bash
-gh workflow run monero-native.yml --ref feat/monero-native
+gh workflow run monero-native.yml --ref <branch>
 ```
 
-产物下载后放入 `native/monero/out/<abi>/libgapvault_monero.so`；该目录已加入 `.gitignore`。
-缺少产物时两端仍可编译，Monero 入口显示原生库不可用。
+产物包含 `libgapvault_monero.so` 与 `libc++_shared.so`，位于 `native/monero/out/<abi>/`；该目录已加入 `.gitignore`。
+`build.yml` 会自动下载最近一次成功产物；缺少产物时两端仍可编译，Monero 入口显示原生库不可用。
 
 ## 7. 架构与数据流
 
