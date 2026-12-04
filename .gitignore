@@ -28,3 +28,6 @@ output-metadata.json
 hs_err_pid*.log
 replay_pid*.log
 *.log
+
+# Monero 原生构建产物
+native/monero/out/
