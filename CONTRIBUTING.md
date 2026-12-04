@@ -2,7 +2,7 @@
 
 ## Build
 
-Prerequisites: JDK 17, Android SDK 34. `local.properties` must contain `sdk.dir`.
+Prerequisites: JDK 17, Android SDK 35. `local.properties` must contain `sdk.dir`.
 
 ```bash
 ./gradlew :shared:core:test

@@ -6,6 +6,7 @@
     <string name="sess_slip39_word_count">SLIP-39 shares only support 24-word recovery phrases</string>
     <string name="sess_shamir_threshold_invalid">Invalid share threshold</string>
     <string name="sess_shamir_total_range">Share count must be between 2 and 16</string>
+    <string name="sess_shamir_total_too_small">Total shards cannot be less than the threshold or the provided shards</string>
     <string name="sess_default_seed_name">Seed %1$d</string>
     <string name="sess_default_single_sig_name">BTC single-sig wallet %1$d</string>
     <string name="sess_single_sig_not_found">BTC single-sig wallet not found</string>

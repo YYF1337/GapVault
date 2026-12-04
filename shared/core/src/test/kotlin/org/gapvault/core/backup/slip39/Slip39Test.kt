@@ -105,8 +105,39 @@ class Slip39Test {
         }
         assertEquals(27, checked)
 
-        val tooManyGroups = perGroup.take(3).flatMap { it.take(2) }
-        assertFailsWith<IllegalArgumentException> { Slip39.combine(tooManyGroups) }
+        val allGroupsExtra = perGroup.take(3).flatMap { it.take(2) }
+        val recoveredAll = Slip39.combine(allGroupsExtra)
+        assertContentEquals(secret, recoveredAll)
+        recoveredAll.fill(0)
+    }
+
+    @Test
+    fun `单组 2-of-3 提供全部分片可恢复`() {
+        val secret = ByteArray(16) { (it + 7).toByte() }
+        val mnemonics = Slip39.generate(1, listOf(GroupSpec(2, 3)), secret)
+
+        val recovered = Slip39.combine(mnemonics)
+        assertContentEquals(secret, recovered)
+        recovered.fill(0)
+    }
+
+    @Test
+    fun `inspect 返回阈值与已提供份数且不推断总数`() {
+        val secret = ByteArray(16) { (it + 3).toByte() }
+        val mnemonics = Slip39.generate(1, listOf(GroupSpec(2, 3)), secret)
+
+        val partial = Slip39.inspect(mnemonics.take(2))
+        assertEquals(1, partial.groupThreshold)
+        assertEquals(1, partial.groupCount)
+        assertTrue(partial.isSingleGroup)
+        assertEquals(2, partial.memberThreshold)
+        assertEquals(2, partial.providedShares)
+        assertEquals(2, partial.groups.single().provided)
+        assertEquals(1, partial.groups.single().maxMemberIndex)
+
+        val complete = Slip39.inspect(mnemonics)
+        assertEquals(3, complete.providedShares)
+        assertEquals(2, complete.groups.single().maxMemberIndex)
     }
 
     @Test

@@ -370,6 +370,14 @@
     <string name="watch_solana_deactivate">Deactivate</string>
     <string name="watch_solana_withdraw">Withdraw</string>
     <string name="watch_ton_jetton_title">Jetton transfer</string>
+    <string name="watch_ton_nft_title">NFTs</string>
+    <string name="watch_ton_nft_refresh">Refresh NFTs</string>
+    <string name="watch_ton_nft_empty">No NFTs found for this account.</string>
+    <string name="watch_ton_nft_error">Failed to load NFTs: %1$s</string>
+    <string name="watch_ton_nft_transfer">Transfer</string>
+    <string name="watch_ton_nft_transfer_title">Transfer NFT</string>
+    <string name="watch_ton_nft_new_owner">New owner TON address</string>
+    <string name="watch_ton_nft_fee_note">Attaches 0.05 TON for gas. The NFT contract must implement TEP-62 transfer.</string>
     <string name="watch_ton_jetton_master">Jetton master</string>
     <string name="watch_ton_jetton_amount">Jetton amount (raw)</string>
     <string name="watch_ton_jetton_send">Send Jetton</string>

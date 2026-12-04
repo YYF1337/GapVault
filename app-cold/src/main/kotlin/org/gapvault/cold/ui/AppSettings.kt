@@ -32,13 +32,16 @@ internal object AppSettings {
     private const val KEY_MONERO_SUB_MINOR = "monero_sub_minor"
     private const val KEY_SECURITY_ACK = "security_ack_token"
 
+    /** 默认无操作锁定时间；0 由设置页显式关闭。 */
+    private const val DEFAULT_AUTO_LOCK_SECONDS = 60
+
     private var prefs: SharedPreferences? = null
 
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
         private set
 
     /** 无操作自动锁定秒数；0 表示关闭。 */
-    var autoLockSeconds by mutableStateOf(0)
+    var autoLockSeconds by mutableStateOf(DEFAULT_AUTO_LOCK_SECONDS)
         private set
 
     var languageMode by mutableStateOf(LanguageMode.SYSTEM)
@@ -63,7 +66,7 @@ internal object AppSettings {
         themeMode = runCatching {
             ThemeMode.valueOf(store.getString(KEY_THEME, ThemeMode.SYSTEM.name)!!)
         }.getOrDefault(ThemeMode.SYSTEM)
-        autoLockSeconds = store.getInt(KEY_AUTO_LOCK, 0).coerceIn(0, 3600)
+        autoLockSeconds = store.getInt(KEY_AUTO_LOCK, DEFAULT_AUTO_LOCK_SECONDS).coerceIn(0, 3600)
         languageMode = runCatching {
             LanguageMode.valueOf(store.getString(KEY_LANGUAGE, LanguageMode.SYSTEM.name)!!)
         }.getOrDefault(LanguageMode.SYSTEM)

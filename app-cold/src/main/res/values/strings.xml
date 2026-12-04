@@ -2,16 +2,16 @@
 <!-- English is the default locale. Keep keys in sync with values-zh-rCN/strings.xml. -->
 <resources>
     <string name="app_name">GapVault</string>
-    <string name="app_subtitle">Air-gapped multisig signer · always offline</string>
+    <string name="app_subtitle">Cold wallet · multi-chain signing</string>
     <string name="tab_wallet">Wallet</string>
     <string name="tab_sign">Sign</string>
     <string name="tab_settings">Settings</string>
 
     <!-- Vault setup / unlock -->
-    <string name="vault_setup_title">Before you start</string>
-    <string name="vault_setup_no_sim">SIM removed; Wi-Fi, Bluetooth and NFC off</string>
-    <string name="vault_setup_no_usb">No USB cable, no account login</string>
-    <string name="vault_setup_offline_backup">Recovery phrases are written offline only; no screenshots, no cloud</string>
+    <string name="vault_setup_title">Vault setup</string>
+    <string name="vault_setup_no_sim">The cold app declares no network permission</string>
+    <string name="vault_setup_no_usb">Keys and recovery phrases stay on this device</string>
+    <string name="vault_setup_offline_backup">No account, no analytics, no cloud backup</string>
     <string name="vault_setup_password_title">Set access password</string>
     <string name="vault_setup_password_hint">Access password (at least 8 characters)</string>
     <string name="vault_setup_password_confirm">Confirm password</string>
@@ -129,7 +129,7 @@
     <string name="security_system_warn">System fingerprint contains debug markers; system integrity cannot be confirmed</string>
     <string name="security_system_unknown">A regular app cannot verify system partition integrity</string>
     <string name="security_note_title">Notes</string>
-    <string name="security_note_body">These checks are local and read-only; no data leaves the device. A passing result does not mean the device is absolutely safe. Software with system-level privileges may access app runtime data. The cold device is air-gapped; network state is not part of the checks.</string>
+    <string name="security_note_body">These checks are local and read-only; no data leaves the device. A passing result does not mean the device is absolutely safe. Software with system-level privileges may access app runtime data.</string>
     <string name="security_critical_block">The package signature differs from the baseline recorded at first run. Wallet and signing are disabled to prevent a replaced package from reading vault data. If the current build comes from a trusted channel, reset the signature baseline.</string>
     <string name="security_reset_baseline">Reset signature baseline</string>
     <string name="security_baseline_reset">Baseline reset; takes effect after app restart</string>

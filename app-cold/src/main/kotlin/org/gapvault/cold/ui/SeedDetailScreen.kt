@@ -87,7 +87,18 @@ internal fun SeedDetailScreen(
                 Text(seed.label, style = MaterialTheme.typography.titleLarge)
                 Text(
                     (if (seed.backupType == BackupType.SHAMIR) {
-                        stringResource(R.string.setsc_seed_meta_slip39, seed.shamirThreshold, seed.shamirTotal)
+                        if (seed.shamirTotal > 0) {
+                            stringResource(
+                                R.string.setsc_seed_meta_slip39,
+                                seed.shamirThreshold,
+                                seed.shamirTotal
+                            )
+                        } else {
+                            stringResource(
+                                R.string.setsc_seed_meta_slip39_unknown,
+                                seed.shamirThreshold
+                            )
+                        }
                     } else {
                         "BIP-39 · "
                     }) + stringResource(R.string.setsc_seed_meta_suffix, seed.wordCount),

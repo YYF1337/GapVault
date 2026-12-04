@@ -161,29 +161,32 @@ internal object VaultStore {
     private const val FILE_VERSION = 1
     private val MAGIC = byteArrayOf('G'.code.toByte(), 'V'.code.toByte(), 'L'.code.toByte(), 'T'.code.toByte())
 
-    fun exists(context: Context): Boolean = file(context).exists()
+    fun exists(context: Context): Boolean =
+        file(context).exists() || backupFile(context).exists()
 
     fun write(context: Context, envelope: VaultEnvelope) {
         val bytes = encode(envelope)
         val target = file(context)
         val temp = File(target.parentFile, "$FILE_NAME.tmp")
-        val backup = File(target.parentFile, "$FILE_NAME.bak")
+        val backup = backupFile(context)
         try {
             FileOutputStream(temp).use { stream ->
                 stream.write(bytes)
                 stream.fd.sync()
             }
-            // 原子替换失败时先把旧保险库改名为备份，新文件落盘成功后再删除备份；
-            // 任一步失败都可将备份还原，避免丢失既有密钥。
-            if (backup.exists()) backup.delete()
-            if (target.exists() && !target.renameTo(backup)) {
-                throw IllegalStateException(context.getString(R.string.sess_vault_write_failed))
-            }
+            // 优先直接替换：Linux rename 原子覆盖，不存在旧文件先被移走的空档。
             if (!temp.renameTo(target)) {
-                if (backup.exists()) {
-                    backup.renameTo(target)
+                // 回退路径：旧文件改名保留，替换失败时还原。
+                if (backup.exists()) backup.delete()
+                if (target.exists() && !target.renameTo(backup)) {
+                    throw IllegalStateException(context.getString(R.string.sess_vault_write_failed))
                 }
-                throw IllegalStateException(context.getString(R.string.sess_vault_write_failed))
+                if (!temp.renameTo(target)) {
+                    if (backup.exists()) {
+                        backup.renameTo(target)
+                    }
+                    throw IllegalStateException(context.getString(R.string.sess_vault_write_failed))
+                }
             }
             if (backup.exists()) backup.delete()
         } finally {
@@ -194,6 +197,11 @@ internal object VaultStore {
 
     fun read(context: Context): VaultEnvelope {
         val target = file(context)
+        if (!target.exists()) {
+            // 上次写入在替换前中断时，备份是唯一完整副本，直接恢复。
+            val backup = backupFile(context)
+            if (backup.exists()) backup.renameTo(target)
+        }
         require(target.exists()) { "保险库不存在" }
         return decode(target.readBytes())
     }
@@ -203,10 +211,15 @@ internal object VaultStore {
         if (target.exists()) target.delete()
         val temp = File(target.parentFile, "$FILE_NAME.tmp")
         if (temp.exists()) temp.delete()
+        val backup = backupFile(context)
+        if (backup.exists()) backup.delete()
     }
 
     private fun file(context: Context): File =
         File(context.noBackupFilesDir, FILE_NAME)
+
+    private fun backupFile(context: Context): File =
+        File(context.noBackupFilesDir, "$FILE_NAME.bak")
 
     private fun DataOutputStream.writeBlob(value: ByteArray) {
         writeInt(value.size)

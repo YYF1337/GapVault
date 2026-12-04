@@ -48,14 +48,14 @@
     <string name="core_dapp_sign_failed">dApp 签名失败</string>
 
     <!-- 创建 / 解锁界面（MainActivity） -->
-    <string name="core_app_subtitle">气隙多签签名器 · 永久离线</string>
+    <string name="core_app_subtitle">冷钱包 · 多链签名</string>
     <string name="core_hero_badge">离线保险库</string>
     <string name="core_hero_title">私钥永不离开这台设备</string>
     <string name="core_hero_body">所有交易在本地完整解析、逐字段核对后签名，仅通过摄像头与屏幕交换数据。</string>
-    <string name="core_checklist_title">使用前确认</string>
-    <string name="core_checklist_no_sim">设备已移除 SIM，关闭 Wi-Fi、蓝牙、NFC</string>
-    <string name="core_checklist_no_usb">不接入 USB 数据线，不登录账号</string>
-    <string name="core_checklist_offline_backup">助记词仅离线抄写，禁止截图与云端存储</string>
+    <string name="core_checklist_title">创建保险库</string>
+    <string name="core_checklist_no_sim">冷端不声明网络权限</string>
+    <string name="core_checklist_no_usb">私钥与助记词仅保存在本机</string>
+    <string name="core_checklist_offline_backup">无账号、无统计、无云备份</string>
     <string name="core_setup_password_title">设置访问密码</string>
     <string name="core_setup_password_hint">密码用于包装随机数据密钥，至少 8 位；遗失后只能销毁保险库并通过助记词恢复。</string>
     <string name="core_setup_password_label">自定义密码（至少 8 位）</string>

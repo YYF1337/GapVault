@@ -102,6 +102,18 @@ data class TonJettonTransfer(
     val subwalletId: Long = TonWalletV4R2.WALLET_ID
 )
 
+/** NFT 转账参数；[nftAddress] 为 NFT 合约地址，[destination] 为新所有者。 */
+data class TonNftTransfer(
+    val nftAddress: String,
+    val destination: String,
+    val responseDestination: String,
+    val forwardTonNano: Long,
+    val amountNano: Long,
+    val seqno: Long,
+    val validUntil: Long,
+    val subwalletId: Long = TonWalletV4R2.WALLET_ID
+)
+
 /** 签名结果。 */
 data class TonSignedTransfer(
     val address: String,
@@ -199,10 +211,11 @@ object TonWalletV4R2 {
             .storeUint(0, 2)
             .storeUint(2, 2)
             .storeBit(false)
-            .storeInt(0, 8)
-            .storeBytes(destination.hash)
+            .storeInt(own.workchain, 8)
+            .storeBytes(own.hash)
             .storeCoins(0)
         if (transfer.includeStateInit) {
+            message.storeBit(true)
             message.storeBit(true)
             message.storeRef(stateInit(publicKey, transfer.subwalletId))
         } else {
@@ -279,10 +292,8 @@ object TonWalletV4R2 {
             .storeUint(0x0f8a7ea5L, 32)
             .storeUint(0, 64)
             .storeVarUint16(jetton.jettonAmount)
-            .storeInt(destination.workchain, 8)
-            .storeBytes(destination.hash)
-            .storeInt(response.workchain, 8)
-            .storeBytes(response.hash)
+            .storeStdAddress(destination)
+            .storeStdAddress(response)
             .storeBit(false)
             .storeCoins(jetton.forwardTonNano)
             .storeBit(false)
@@ -332,8 +343,8 @@ object TonWalletV4R2 {
             .storeUint(0, 2)
             .storeUint(2, 2)
             .storeBit(false)
-            .storeInt(0, 8)
-            .storeBytes(jettonWallet.hash)
+            .storeInt(own.workchain, 8)
+            .storeBytes(own.hash)
             .storeCoins(0)
             .storeBit(false)
             .storeBit(true)
@@ -345,6 +356,105 @@ object TonWalletV4R2 {
             bodyHash = Hashes.bytesToHex(signedBody.hash())
         )
     }
+
+    /**
+     * 构造并签名 NFT 转账外部消息。
+     *
+     * body 为 TEP-62 `transfer` 布局（op=0x5fcc3d14）：
+     * query_id、新所有者、回执地址、无自定义负载、通知金额与空 forward payload。
+     */
+    fun signNftTransfer(
+        publicKey: ByteArray,
+        seed: ByteArray,
+        nft: TonNftTransfer
+    ): TonSignedTransfer {
+        require(publicKey.size == 32) { "TON 公钥必须为 32 字节" }
+        require(nft.subwalletId == WALLET_ID) { "TON 仅支持默认 subwallet_id" }
+        require(nft.amountNano in 1..MAX_AMOUNT) { "TON 金额超出范围" }
+        require(nft.forwardTonNano in 0..MAX_AMOUNT) { "TON 通知金额超出范围" }
+        require(nft.seqno in 1..0xFFFFFFFFL) { "TON NFT 转账要求钱包已部署" }
+        require(nft.validUntil in 1..0xFFFFFFFFL) { "TON 有效期超出范围" }
+        val nftAddress = TonAddress.parse(nft.nftAddress)
+        val destination = TonAddress.parse(nft.destination)
+        val response = TonAddress.parse(nft.responseDestination)
+        require(nftAddress.workchain == 0 && destination.workchain == 0 && response.workchain == 0) {
+            "TON 仅支持基础链 workchain 0"
+        }
+        val own = address(publicKey, nft.subwalletId)
+        require(own != destination) { "TON 不能将 NFT 转给自己" }
+
+        val body = TonCellBuilder()
+            .storeUint(0x5fcc3d14L, 32)
+            .storeUint(0, 64)
+            .storeStdAddress(destination)
+            .storeStdAddress(response)
+            .storeBit(false)
+            .storeCoins(nft.forwardTonNano)
+            .storeBit(false)
+            .endCell()
+
+        val internalMessage = TonCellBuilder()
+            .storeBit(false)
+            .storeBit(true)
+            .storeBit(false)
+            .storeUint(0, 2)
+            .storeUint(2, 2)
+            .storeBit(false)
+            .storeInt(nftAddress.workchain, 8)
+            .storeBytes(nftAddress.hash)
+            .storeCoins(nft.amountNano)
+            .storeCoins(0)
+            .storeCoins(0)
+            .storeUint(0, 64)
+            .storeUint(0, 32)
+            .storeBit(false)
+            .storeBit(true)
+            .storeRef(body)
+            .endCell()
+
+        val unsignedBody = TonCellBuilder()
+            .storeUint(nft.subwalletId, 32)
+            .storeUint(nft.validUntil, 32)
+            .storeUint(nft.seqno, 32)
+            .storeUint(0, 8)
+            .storeUint(1, 8)
+            .storeRef(internalMessage)
+            .endCell()
+        val signature = Ed25519Key.fromSeed(seed).use { it.sign(unsignedBody.hash()) }
+        val signedBody = TonCellBuilder()
+            .storeBytes(signature)
+            .storeUint(nft.subwalletId, 32)
+            .storeUint(nft.validUntil, 32)
+            .storeUint(nft.seqno, 32)
+            .storeUint(0, 8)
+            .storeUint(1, 8)
+            .storeRef(internalMessage)
+            .endCell()
+
+        val message = TonCellBuilder()
+            .storeUint(2, 2)
+            .storeUint(0, 2)
+            .storeUint(2, 2)
+            .storeBit(false)
+            .storeInt(own.workchain, 8)
+            .storeBytes(own.hash)
+            .storeCoins(0)
+            .storeBit(false)
+            .storeBit(true)
+            .storeRef(signedBody)
+            .endCell()
+        return TonSignedTransfer(
+            address = own.format(bounceable = false),
+            signedBocBase64 = Base64Codec.encode(message.toBoc()),
+            bodyHash = Hashes.bytesToHex(signedBody.hash())
+        )
+    }
+
+    private fun TonCellBuilder.storeStdAddress(address: TonAddress): TonCellBuilder =
+        storeUint(2, 2)
+            .storeBit(false)
+            .storeInt(address.workchain, 8)
+            .storeBytes(address.hash)
 
     /** 官方 V4R2 代码 BOC（ton-core 15.0.0，MIT）。 */
     private const val CODE_BOC =

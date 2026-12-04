@@ -1,129 +1,69 @@
-# 安全复审报告
+# 安全设计
 
-- 日期：2026-11-28
-- 范围：多链账户派生、私钥导入/导出、EVM 与 TRON 交易链路、观察端节点配置
-- 性质：内部自审，不替代第三方安全审计
-- 结论：未发现可直接导致私钥外泄的实现缺陷；发现并修复 1 项高危展示与签名分离问题；仍有若干中风险残余项。
+适用版本：0.1.0。范围：冷端保险库、签名流程、观察端交易链路、二维码协议与链适配层。
 
-## 1. 复审对象
+## 1. 数据流
 
-| 模块 | 文件 |
-|---|---|
-| 多链派生与地址编码 | `shared/core/.../chain/*` |
-| 私钥格式解析 | `shared/core/.../chain/PrivateKeyFormats.kt` |
-| TRON 原始交易校验 | `shared/core/.../tron/TronRawTransaction.kt` |
-| dApp 签名载荷 | `shared/core/.../dapp/DappSignPayload.kt` |
-| 导出协议 | `shared/core/.../watch/WatchExport.kt` |
-| 冷端保险库 | `app-cold/.../vault/VaultStore.kt`、`VaultSession.kt` |
-| 冷端签名与界面 | `app-cold/.../ColdViewModel.kt`、`ui/SignScreen.kt`、`ui/WalletHubScreen.kt` |
-| 观察端交易链路 | `app-watch/.../WatchViewModel.kt`、`dapp/EvmRpc.kt`、`dapp/TronRpc.kt` |
+```text
+冷端（无网络权限）
+  助记词 / 私钥 -> 加密保险库 -> 交易核对 -> 签名 -> 二维码
+观察端（联网）
+  二维码导入 -> 只读钱包 -> 节点查询 -> 构造交易 -> 二维码 -> 合并 -> 广播
+```
+
+私钥只存在于冷端。观察端保存公钥、地址、描述符与交易记录。
 
 ## 2. 威胁模型
 
-1. 恶意二维码：观察端或攻击者构造请求，诱导冷端签名。
-2. 恶意观察端：展示内容与签名对象不一致，或伪造余额、nonce、手续费。
-3. 供应链：恶意依赖或构建产物。
-4. 设备丢失：离线设备被他人取得。
-5. 内存取证：解锁期间读取进程内存。
-6. 误操作：地址、金额、链选择错误。
+| 威胁 | 控制 | 边界 |
+|---|---|---|
+| 恶意二维码诱导签名 | 完整解码后展示字段；未知方法、无法解码、账户不唯一时拒绝；风险项需显式确认 | 用户仍需核对屏幕上的地址与金额 |
+| 恶意观察端伪造展示 | 冷端独立解码 PSBT 或链上请求，不依赖观察端给出的摘要 | TRON 展示字段与 `raw_data_hex` 逐项比对；PSBT 前序交易 txid 校验 |
+| 设备丢失 | Argon2id 口令包装 DEK；Keystore 包装；认证失败不区分原因 | 未实现失败次数退避 |
+| 内存取证 | 种子、私钥、DEK 以字节数组驻留，锁定时清零；`FLAG_SECURE` | BDK 接口要求瞬时字符串 |
+| 供应链 | 依赖锁定版本；CI 校验 Gradle Wrapper；构建期权限校验 | 未实现可复现构建 |
 
-不在范围：拆机读取、系统级恶意软件、屏幕或摄像头劫持、供应链投毒、物理胁迫。
+## 3. 控制项
 
-## 3. 检查项与结论
+| 编号 | 控制 | 实现 |
+|---|---|---|
+| A-01 | 冷端无网络权限 | manifest 移除 `INTERNET`；`verifyNoInternetPermission` 检查 debug 与 release 合并清单 |
+| A-02 | 私钥不进入日志、剪贴板、明文文件 | 字节数组与密文载荷；界面掩码输入；剪贴板 60 秒清除 |
+| A-03 | 私钥导入校验 | 32/64 字节长度、secp256k1 曲线阶、Ed25519 公钥一致性 |
+| A-04 | 锁定清零 | `SeedRecord.zeroize`、`KeyRecord.zeroize`、DEK 擦除 |
+| A-05 | 导出载荷不含私钥 | `GVW1` 只含公钥、地址、路径与名称 |
+| A-06 | 签名前完整解码 | `DappDecoder.canSign` 与 `DappSignPayload.parse` 双重校验 |
+| A-07 | 签名账户一致 | 冷端比较请求账户与本地派生地址，多匹配或无匹配时拒绝 |
+| A-08 | TRON 展示与签名绑定 | `TronRawTransaction.verify` 逐字段比对；`txID` 必须提供并校验 SHA-256 |
+| A-09 | PSBT 前序交易校验 | `non_witness_utxo` 的 txid 与输入引用逐字节比对，不一致拒绝 |
+| A-10 | 保险库写入完整性 | 临时文件 `fsync` 后原子替换；中断后从 `.bak` 恢复 |
+| A-11 | 敏感操作授权 | `AuthGrant` 绑定操作、一次性使用、有效期 2 分钟 |
+| A-12 | 节点地址限制 | 观察端只接受 `https://`；节点可配置 |
 
-| 编号 | 检查项 | 结论 | 说明 |
-|---|---|---|---|
-| A-01 | 冷端是否声明 `INTERNET` | 通过 | 构建期 `verifyNoInternetPermission` 扫描合并清单 |
-| A-02 | 私钥是否进入日志、剪贴板、明文文件 | 通过 | 导入私钥仅在内存字节与加密载荷中出现；界面掩码输入 |
-| A-03 | 私钥导入长度与曲线校验 | 通过 | 32/64 字节严格校验；64 字节校验公钥部分；secp256k1 校验曲线阶 |
-| A-04 | 私钥锁定时清零 | 通过 | `KeyRecord.zeroize` 在锁定与删除时执行 |
-| A-05 | 导出的载荷是否含私钥 | 通过 | `GVW1` 仅含公钥、地址、路径与名称 |
-| A-06 | dApp 请求是否完整解码后才可签名 | 通过 | `DappDecoder.canSign` 与 `DappSignPayload.parse` 双重闸门 |
-| A-07 | EVM 地址是否与签名密钥一致 | 通过 | 冷端比较请求 `from` 与本地派生地址 |
-| A-08 | TRON 展示内容与签名字节是否一致 | 已修复 | 见 F-01 |
-| A-09 | TRON 交易 ID 校验 | 通过 | 必须提供 `txID`，冷端校验 `SHA-256(raw_data_hex)` |
-| A-10 | 观察端是否持有私钥 | 通过 | 观察端只保存公钥、地址与签名结果 |
-| A-11 | 节点地址是否限制 HTTPS | 通过 | Esplora、EVM、TRON 均要求 `https://` |
-| A-12 | 交易广播前是否完成签名校验 | 部分 | 依赖冷端签名结果；观察端不验证签名数学正确性 |
-| A-13 | 依赖许可证 | 通过 | 未引入 GPL；BouncyCastle 为 MIT 风格 |
+## 4. 关键实现
 
-## 4. 发现
+### 保险库
 
-### F-01 高危（已修复）：TRON 展示数据与签名字节可能分离
+- 随机 256 位 DEK；载荷 AES-256-GCM；IV 随机。
+- DEK 由 Android Keystore 密钥与 Argon2id 口令密钥分别包装，任一路径可解锁。
+- Argon2id 参数 t=3、m=64 MiB、p=1；读取时校验上限 256 MiB，防止解锁资源耗尽。
+- 文件位于 `noBackupFilesDir`，不参与云备份与设备迁移。
 
-- 现象：冷端签名对象为 `raw_data_hex`，但界面字段来自同一 JSON 中的 `raw_data`。恶意观察端可展示正常转账，同时提交另一份 `raw_data_hex`。
-- 修复：新增 `TronRawTransaction` 最小 protobuf 解码器，只接受 `TransferContract` 与 `TriggerSmartContract`；逐字段比较 `owner_address`、`to_address`/`contract_address`、`amount`/`call_value`、`data`、`expiration`、`timestamp`、`fee_limit`、`ref_block_*`。出现未知字段、多合约或类型不支持时拒绝。
-- 残余：只覆盖上述两类合约；TRC-10、质押、投票、权限变更等交易会被拒绝，不会盲签。
+### 签名闸门
 
-### F-02 中危：`GVW1` 导出二维码无来源认证
+- BTC：解析 PSBT v0，核对输入金额、输出、找零、手续费与费率；缺少前序输出、外部输入、非 `SIGHASH_ALL`、负手续费列为风险项。
+- EVM：解析 calldata，识别 ERC-20/721/1155 与常用合约调用；无限授权、全部授权、合约创建、大额交易列为风险项。
+- TRON：仅接受可完整解码的合约类型；权限变更只展示，不进入签名。
+- Solana、Cosmos、XRP、TON、UTXO：按链重建待签字节，核对付款方、收款方、金额与费用。
 
-- 现象：观察端扫码导入的地址与公钥没有冷端签名，攻击者可替换二维码。
-- 影响：观察端可能展示攻击者地址，冷端签名时会因地址不匹配拒绝 EVM/TRON 请求；BTC PSBT 最终仍需冷端核对输出。
-- 建议：导入后与冷端屏幕逐字核对地址；后续为导出载荷增加冷端签名或短指纹。
+### 传输
 
-### F-03 中危：观察端节点可伪造余额、nonce 与手续费
+- BTC 使用 BC-UR `crypto-psbt`；dApp 使用 `GVD1` 请求与 `GVS1` 回执；钱包导出使用 `GVW1` 文本 UR。
+- 多帧二维码按 UR Fountain 编码，冷端逐帧拼接后一次性解码。
 
-- 现象：EVM/TRON 余额、nonce、gas、手续费均由观察端节点提供。
-- 影响：可能导致交易失败、费用异常或 nonce 冲突；冷端仅核对交易字段与地址，不判断业务合理性。
-- 建议：使用可信 RPC；大额交易前在独立渠道核对余额与费用。
+## 5. 信任边界
 
-### F-04 中危：TON 合约地址未计算
-
-- 现象：TON 仅展示 Ed25519 公钥，未计算 V4R2 StateInit 地址。
-- 影响：无法直接收款或核对地址；不会导致错误签名，因为 TON 签名未接入。
-- 建议：实现 Cell/BOC 与 StateInit 哈希后再开放 TON 地址与签名。
-
-### F-05 低危：导入私钥不要求二次认证
-
-- 现象：保险库已解锁时可直接导入私钥。
-- 影响：已解锁会话可增加密钥；不会导出私钥。
-- 建议：后续将导入私钥纳入敏感操作二次认证。
-
-### F-06 低危：TRON 资源与带宽未估算
-
-- 现象：观察端不计算能量、带宽与燃烧费用。
-- 影响：TRC-20 转账可能因资源不足失败或燃烧 TRX。
-- 建议：广播前展示 `fee_limit`，并在观察端提示资源状态。
-
-### F-07 中危（已修复）：PSBT `non_witness_utxo` 未校验前序交易 ID
-
-- 现象：`PsbtDecoder` 接受 PSBT 自带的 `non_witness_utxo`，不校验其 txid 与输入引用的 prevout 一致。
-- 影响：恶意观察端可伪造前序交易；legacy P2SH 输入的 sighash 不提交金额，展示金额与手续费可被操纵。
-- 修复：解码层解析未签名交易的每个 prevout txid，与 `non_witness_utxo` 的双重 SHA-256 交易 ID 逐字节比对，不一致直接拒绝；同时拒绝 PSBT 键重复。
-
-### F-08 低危（已修复）：保险库写入存在丢库窗口
-
-- 现象：`VaultStore.write` 先删除目标文件再重命名，两步之间崩溃丢失保险库。
-- 修复：优先直接重命名（Android rename(2) 原子替换），失败才回退先删后移。
-
-### F-09 流程（已修复）：冷端单测未进 CI
-
-- 修复：CI 增补 `:app-cold:testDebugUnitTest`。
-
-## 5. 残余风险
-
-1. 未做第三方审计。
-2. 冷端未在真机完成 EVM/TRON 端到端测试。
-3. 观察端未验证签名结果的数学正确性，只依赖冷端流程。
-4. WalletConnect 未做实机联调。
-5. TON、Solana、Cosmos、XRP、NEAR、Sui、Aptos、Filecoin、CKB 未接入签名，只有地址。
-6. Cardano 企业地址不含质押部分；Substrate 使用 Ed25519 SS58 前缀 42，均非通用钱包默认地址。
-7. 可复现构建未实现，无法完全排除构建链篡改。
-
-## 6. 验证
-
-```bash
-./gradlew :shared:core:test
-./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission
-./gradlew :app-watch:assembleDebug :app-watch:testDebugUnitTest
-```
-
-新增测试：
-
-- `ChainAccountTest`：SLIP-0010 官方向量、EVM 已知地址、各链地址格式、私钥导入与非法输入。
-- `TronRawTransactionTest`：TRON protobuf 解析、字段一致性与不一致拒绝。
-- `WatchExportTest`：链账户与独立账户往返、旧格式兼容。
-
-## 7. 结论
-
-本轮修复了 TRON 展示与签名分离的高危问题，私钥导入路径具备格式校验、加密保存与清零。观察端节点与导出二维码仍存在信任假设。
+- 观察端的余额、nonce、手续费与广播结果来自所配置的节点。冷端核对交易字段，不判断业务合理性。
+- `GVW1` 导出二维码不含冷端签名。导入后应在冷端屏幕上核对地址。
+- Keystore 密钥未绑定生物识别或设备凭据；解锁认证是应用层闸门，静态数据仍由 Keystore 密钥保护。
+- 设备 Root、调试器、Hook 框架与 APK 签名基准检查为本地只读检查，结果用于风险提示。

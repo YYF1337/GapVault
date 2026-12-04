@@ -40,7 +40,7 @@
     <string name="setsc_policy_manual">Background, manual, or process death</string>
     <string name="setsc_policy_auto">Background immediately; %1$d seconds of inactivity</string>
     <string name="setsc_section_boundary">Security boundary</string>
-    <string name="setsc_airgap_title">Air-gap constraints</string>
+    <string name="setsc_airgap_title">Signing environment</string>
     <string name="setsc_airgap_internet">The cold device declares no INTERNET permission; the only data channel is camera scanning and on-screen QR codes.</string>
     <string name="setsc_airgap_no_query">No on-chain queries, price lookups, or yield calculations.</string>
     <string name="setsc_airgap_wipe_warning">Destroying the vault deletes all seeds and wallet configuration; recovery is only possible from offline backups.</string>
@@ -57,6 +57,7 @@
 
     <!-- SeedDetailScreen -->
     <string name="setsc_seed_meta_slip39">"SLIP-39 %1$d-of-%2$d · "</string>
+    <string name="setsc_seed_meta_slip39_unknown">"SLIP-39 %1$d-of-? · "</string>
     <string name="setsc_seed_meta_suffix">%1$d words · offline derivation</string>
     <string name="setsc_chain_subtitle">Address indices increment along each chain\'s default path</string>
     <string name="setsc_qr_preview_address">Preview address · %1$s</string>

@@ -251,4 +251,27 @@ class DappSignPayloadTest {
         assertEquals(address, payload.address)
         assertEquals(typed, payload.json)
     }
+
+    @Test
+    fun `parses ton nft transfer`() {
+        val raw = """
+            {"method":"ton_signTransaction","params":[{
+              "kind":"nft_transfer",
+              "from":"UQAUGur5EsUnRjaGADHOuNpsaTgto82lGpzbfyLm11ymwHON",
+              "to":"UQBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVR7q",
+              "nftAddress":"0:${"ab".repeat(32)}",
+              "responseDestination":"UQAUGur5EsUnRjaGADHOuNpsaTgto82lGpzbfyLm11ymwHON",
+              "forwardTonNano":"1",
+              "amountNano":"50000000",
+              "seqno":"1",
+              "validUntil":"1700000000"
+            }]}
+        """.trimIndent()
+
+        val payload = DappSignPayload.parse(raw) as DappSignPayload.TonNftTransferRequest
+        assertEquals("0:${"ab".repeat(32)}", payload.nft.nftAddress)
+        assertEquals(50_000_000L, payload.nft.amountNano)
+        assertEquals(1L, payload.nft.forwardTonNano)
+        assertEquals(1L, payload.nft.seqno)
+    }
 }

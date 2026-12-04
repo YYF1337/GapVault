@@ -32,6 +32,7 @@
     <string name="wvm_signatures_complete">签名已齐全，可广播交易</string>
     <string name="wvm_signatures_partial">已合并签名，仍需其他共同签名方签名</string>
     <string name="wvm_merge_failed">合并签名失败</string>
+    <string name="wvm_unsigned_required">请先构造或扫描未签名 PSBT</string>
     <string name="wvm_broadcast_success">交易已广播</string>
     <string name="wvm_broadcast_success_txid">交易已广播：%1$s</string>
     <string name="wvm_broadcast_failed">广播失败：%1$s</string>
@@ -167,6 +168,7 @@
     <string name="wvm_ton_no_account_state">TON 节点未返回账户状态</string>
     <string name="wvm_ton_broadcast_failed">TON 广播失败</string>
     <string name="wvm_ton_submitted">已提交</string>
+    <string name="wvm_ton_nft_transfer_label">NFT 转移</string>
     <string name="wvm_tron_invalid_address">TRON 地址非法</string>
     <string name="wvm_tron_invalid_hex_address">TRON 十六进制地址非法</string>
     <string name="wvm_tron_trc20_build_failed">TRON 构造 TRC-20 交易失败</string>

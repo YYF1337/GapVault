@@ -1,25 +1,41 @@
-[English](README.md) | [简体中文](README.zh-CN.md)
+English | [简体中文](README.zh-CN.md)
 
 # GapVault
 
-GapVault is an Android air-gapped multisig signer. The cold app keeps private keys offline and signs transactions; the watch-only app builds transactions and broadcasts. Data moves between the two devices only through QR codes.
+GapVault is a lightweight Android cold wallet. Private keys stay on the offline device; transactions are built and broadcast on a networked device; the two devices exchange data through QR codes only.
 
-**Limit**: the code has not been audited by a third party. Do not use it for large amounts. The cold device must stay offline permanently (no SIM, Wi-Fi, Bluetooth, or NFC).
+The cold app declares no `INTERNET` permission, and the watch app never holds private keys. Both are single-activity apps with no account system, push, analytics, or built-in node.
 
-## What it does
+## Supported chains
 
-- **Cold app (`app-cold`)**: encrypted vault (AES-256-GCM, Keystore + Argon2id wrapping), signing authentication, transaction field-by-field review, QR signing. The manifest does not declare `INTERNET`; a build task `verifyNoInternetPermission` fails the build if it appears.
-- **Watch-only app (`app-watch`)**: read-only wallets, PSBT building, signature merging, EVM / TRON / Solana / LTC / DOGE / BCH / ZEC broadcasting, WalletConnect v2 request forwarding, balances with USDT conversion (CoinGecko, 5-minute cache).
-- **Shared core (`shared/core`)**: pure Kotlin descriptor / PSBT / BC-UR / multi-chain derivation code. `ChainAdapter` + `ChainRegistry` register per-chain adapters.
-- **Supported chains**: BTC (descriptor multisig, P2WSH / P2SH-P2WSH / P2SH), EVM, TRON, Litecoin, Dogecoin, Bitcoin Cash, Zcash (transparent, v5 / ZIP-244), Stellar, Solana, Cosmos, XRP, TON, NEAR, Sui, Aptos, Filecoin, CKB, Cardano, Substrate, Monero.
-- **Chain-specific operations**: TRON staking / resource delegation / SR voting / permission updates; Cosmos delegation, redelegation, rewards, governance and IBC transfers; Solana SPL token transfers, ATA creation and Stake Program instructions; XRP TrustSet, NFT offers and escrow; TON Jetton transfers; EVM Permit2, governance votes, Safe execTransaction, ERC-4337 and beacon deposits.
-- **Bilingual UI**: English (default) and Simplified Chinese, switchable in Settings; applies after app restart.
-- **Seed security**: optional BIP-39 passphrase (25th word) per seed, custom dice-roll entropy mixed with secure randomness, and a backup verification quiz; clipboard copies auto-clear after 60 seconds.
-- **Monero**: import via the official 24/25-word mnemonic; export the official 25-word backup plus the view key (for view-only wallets); derive account/index subaddresses. The watch app can show balance and history from a monero-lws endpoint with that view key; shielded-style private transfers still require the cold device. BIP-39 direct derivation to Monero addresses is deliberately not supported — such addresses cannot be recovered in official wallets.
+| Network | Cold signing | Watch app | Chain-specific operations |
+|---|---|---|---|
+| Bitcoin | Multisig PSBT, single-sig PSBT | Esplora balance, UTXOs, fee rates | Descriptor multisig (P2WSH, P2SH-P2WSH, P2SH), BIP44/49/84/86 single sig, change detection |
+| EVM (20 networks) | EIP-155, EIP-1559, EIP-712, personal_sign | JSON-RPC balance, nonce, tokens | ERC-20/721/1155, Permit2, governance delegation and voting, Safe `execTransaction`, ERC-4337, beacon deposits |
+| TRON | TRX, TRC-20, staking, resource delegation, SR voting, multisig | TronGrid balance, pending transactions, weights | Stake 2.0, expiry withdrawal, delegation and reclaim, SR APY, signature merging |
+| Solana | System transfer, SPL Token, Stake | RPC balance | ATA derivation and idempotent creation, stake delegate/deactivate/withdraw, Versioned v0 |
+| Cosmos | MsgSend | REST balance, validators, proposals, delegations | Delegate, undelegate, redelegate, rewards, governance, IBC transfer |
+| XRP | Payment, TrustSet, NFTokenAcceptOffer, Escrow | RPC balance, fee | NFT offers, escrow create/finish/cancel |
+| TON | V4R2 external messages, Jetton transfer, TEP-62 NFT transfer | Toncenter balance, Jetton holdings, auto-fetched NFT list (Telegram usernames/gifts included) | StateInit, seqno, BOC encoding, NFT transfer card |
+| Litecoin, Dogecoin, Bitcoin Cash, Zcash | Native UTXO transfer | Esplora balance, UTXOs | BCH CashAddr, ZEC v5 and ZIP-244, transparent and unified address parsing |
+| Stellar, NEAR, Sui, Aptos | None | NEAR, Sui, Aptos balance | Address derivation and read-only queries |
+| Filecoin, CKB, Cardano, Substrate, Hedera | None | Address | Address derivation and import |
+| Monero | None | monero-lws balance and history | Official 25-word import, 25-word and view key export, subaddress derivation, view-only queries |
+
+EVM networks: Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Base, Avalanche C-Chain, zkSync Era, Linea, Scroll, Blast, Mantle, opBNB, Cronos, Ethereum Classic, Monad, Plasma, Ink, X Layer, Hyperliquid.
+
+## Modules
+
+| Module | Purpose |
+|---|---|
+| `app-cold` | Cold app. Encrypted vault, authentication, wallet management, transaction review and signing. Permissions: `CAMERA`, `USE_BIOMETRIC`, `USE_FINGERPRINT`. |
+| `app-watch` | Watch app `GapVault View`. Read-only wallets, node queries, transaction building, signature merging, broadcasting, WalletConnect v2 and TON Connect. |
+| `shared/core` | Pure Kotlin. Descriptors, PSBT, BC-UR, BIP39/SLIP39, multi-chain derivation and transaction serialization. |
+| `shared/ui` | Compose theme, design components, camera scanning and QR rendering. |
 
 ## Quick start
 
-Prerequisites: JDK 17 (Gradle 8.11 fails on JDK 24+ with `IllegalArgumentException` while compiling build scripts), Android SDK 34, Windows / macOS / Linux.
+Requirements: JDK 17, Android SDK 35.
 
 ```bash
 ./gradlew :shared:core:test
@@ -27,51 +43,61 @@ Prerequisites: JDK 17 (Gradle 8.11 fails on JDK 24+ with `IllegalArgumentExcepti
 ./gradlew :app-watch:assembleDebug
 ```
 
-Expected output: `BUILD SUCCESSFUL`; APKs at `app-cold/build/outputs/apk/debug/app-cold-debug.apk` and `app-watch/build/outputs/apk/debug/app-watch-debug.apk`.
-
-Configuration: `local.properties` holds `sdk.dir`. The watch app reads `WALLETCONNECT_PROJECT_ID` from `local.properties` or the environment (empty disables WalletConnect).
-
-## Usage flow
+Output:
 
 ```text
-Cold device: create vault → create/import recovery phrase → export public keys (QR)
-Watch-only:  scan keys → build unsigned PSBT → show QR
-Cold device: scan → review inputs/outputs/fee → authenticate → sign → show QR
-Watch-only:  scan signature → merge → finalize → broadcast
+app-cold/build/outputs/apk/debug/app-cold-debug.apk
+app-watch/build/outputs/apk/debug/app-watch-debug.apk
 ```
 
-Signing requires the cold device to fully decode a transaction before any signature; requests that cannot be decoded or that carry unknown methods are rejected, and flagged transactions need an explicit acknowledgment. dApp flows use the `GVD1` / `GVS1` QR envelope protocol.
+Set `sdk.dir` in `local.properties`. The watch app reads `WALLETCONNECT_PROJECT_ID` from `local.properties` or the environment; WalletConnect is unavailable when the value is empty.
+
+## Usage
+
+```text
+Cold:  create vault -> create or import recovery phrase -> export public keys as QR
+Watch: scan keys -> build unsigned PSBT -> show QR
+Cold:  scan -> review inputs, outputs, change, fee -> authenticate -> sign -> show QR
+Watch: scan signature -> merge -> finalize -> broadcast
+```
+
+dApp requests use the `GVD1` and `GVS1` envelopes. The cold app displays transaction fields after full decoding. Requests that cannot be decoded, use an unknown method, or match more than one account are rejected.
+
+## Security design
+
+- The cold APK declares no `INTERNET` permission. `verifyNoInternetPermission` inspects the debug and release merged manifests and fails the build when the permission appears.
+- The vault uses a random 256-bit DEK and AES-256-GCM. The DEK is wrapped separately by an Android Keystore key and an Argon2id password key.
+- Recovery phrases, private keys, and the DEK live in byte arrays and are zeroed on lock, backgrounding, and process exit.
+- Every PSBT or chain request is decoded before signing, with recipient, amount, change, and fee shown for review. Risk items require explicit acknowledgment; unknown requests open a dedicated risk page.
+- Activities set `FLAG_SECURE`. Clipboard content clears after 60 seconds.
+- Sensitive actions require the custom password plus biometric or device credential. Authorization tokens are bound to one action, single-use, and valid for 2 minutes.
 
 ## Documentation
 
-- [docs/requirements.md](docs/requirements.md) — requirements baseline
-- [docs/multisig.md](docs/multisig.md) — descriptor / PSBT implementation
-- [docs/chain-adapters.md](docs/chain-adapters.md) — per-chain capability matrix
-- [docs/progress.md](docs/progress.md) — progress and node configuration
-- [docs/security-review.md](docs/security-review.md) — internal security review
-- [CHANGELOG.md](CHANGELOG.md) — release history
-- [SECURITY.md](SECURITY.md) — vulnerability reporting
+| File | Content |
+|---|---|
+| [docs/requirements.md](docs/requirements.md) | Requirements baseline |
+| [docs/multisig.md](docs/multisig.md) | BTC descriptor multisig and PSBT |
+| [docs/chain-adapters.md](docs/chain-adapters.md) | Per-chain capability matrix |
+| [docs/chain-icons.md](docs/chain-icons.md) | Chain icon rules |
+| [docs/security-review.md](docs/security-review.md) | Security design and threat model |
+| [docs/progress.md](docs/progress.md) | Development status and node configuration |
+| [SECURITY.md](SECURITY.md) | Vulnerability reporting |
+| [CHANGELOG.md](CHANGELOG.md) | Release history |
 
 ## Development
 
 ```bash
-./gradlew :shared:core:test            # core unit tests
-./gradlew :app-cold:testDebugUnitTest  # cold app unit tests
-./gradlew :app-watch:testDebugUnitTest # watch app unit tests
-./gradlew :app-cold:lintDebug          # lint
+./gradlew :shared:core:test
+./gradlew :app-cold:testDebugUnitTest
+./gradlew :app-watch:testDebugUnitTest
+./gradlew :app-cold:lintDebug :app-watch:lintDebug
 ```
 
-CI runs core + unit tests, both debug builds, and the permission check (`.github/workflows/build.yml`). Instrumented signing tests live in `app-cold/src/androidTest/` and need a device or emulator.
+CI runs core tests, unit tests for both apps, Android lint, debug and release builds, the permission check, and Gradle wrapper validation; see `.github/workflows/build.yml`. Instrumented tests under `app-cold/src/androidTest/` need a device or emulator.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for build, test and commit conventions.
+Build, test, and commit conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Security model
+## Status
 
-- The cold app runs without `INTERNET`; camera and screen are the only data channels.
-- Keys stay in byte arrays, are encrypted at rest with AES-256-GCM (DEK wrapped by Keystore and Argon2id password), and are zeroed on lock.
-- Startup device checks (root indicators, debugger, hook frameworks, APK signature baseline) are local and read-only; a signature mismatch blocks wallet features.
-- Not covered: physical forensics, system-level malware, screen/camera hijacking, supply-chain attacks. See [docs/security-review.md](docs/security-review.md).
-
-## Status and support
-
-Pre-release software (version 0.1.0), under active development. Licensed Apache-2.0; see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Use the issue tracker for bug reports.
+Version 0.1.0. Licensed under Apache-2.0; see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Report defects through the issue tracker.

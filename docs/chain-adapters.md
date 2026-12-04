@@ -2,7 +2,7 @@
 
 ## 1. 范围
 
-本文覆盖项目计划支持的全部链，按原生能力、合约能力、签名密码学要求分类。冷端只负责解析、核对、签名；交易构造、状态查询、广播由观察端承担。
+本文覆盖项目支持的全部链，按原生能力、合约能力、签名密码学要求分类。冷端只负责解析、核对、签名；交易构造、状态查询、广播由观察端承担。
 
 支持等级：
 
@@ -17,22 +17,10 @@
 
 ```kotlin
 interface ChainAdapter {
-    fun decode(request: UrPacket): TxIntent
-    fun sign(intent: TxIntent, key: PrivateKey): UrPacket
+    val chain: Chain
+    fun deriveFromSeed(seed: ByteArray, addressIndex: Int): ChainAccount
+    fun deriveFromPrivateKey(secret: ByteArray, compressed: Boolean): ChainAccount
 }
-
-data class TxIntent(
-    val chain: String,
-    val type: TxType,
-    val from: String,
-    val to: String?,
-    val amount: String?,
-    val method: String?,
-    val params: Map<String, String>,
-    val feeLimit: String?,
-    val permissions: List<PermissionInfo>?,
-    val riskFlags: Set<RiskFlag>
-)
 ```
 
 冷端约束：

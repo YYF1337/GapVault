@@ -6,6 +6,7 @@
     <string name="sess_slip39_word_count">SLIP-39 分片仅支持 24 词种子</string>
     <string name="sess_shamir_threshold_invalid">分片阈值非法</string>
     <string name="sess_shamir_total_range">分片数量应在 2 到 16 之间</string>
+    <string name="sess_shamir_total_too_small">总份数不能小于阈值或已填分片数</string>
     <string name="sess_default_seed_name">种子 %1$d</string>
     <string name="sess_default_single_sig_name">BTC 单签钱包 %1$d</string>
     <string name="sess_single_sig_not_found">BTC 单签钱包不存在</string>

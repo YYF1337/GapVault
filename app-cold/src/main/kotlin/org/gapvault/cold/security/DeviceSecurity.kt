@@ -15,7 +15,7 @@ import java.security.MessageDigest
  *
  * 范围：Root 迹象、调试环境、Hook/注入迹象、APK 签名基准一致性。
  * 检测结果仅为风险提示，不构成绝对防御；检测失败标记为 UNKNOWN，
- * 不将失败显示为安全。气隙冷端无网络权限，不包含联网检查项。
+ * 不将失败显示为安全。冷端无网络权限，不包含联网检查项。
  * 文案随 [Context] 当前语言解析，标题由界面按检查 ID 渲染。
  */
 enum class CheckResult { PASS, WARN, FAIL, UNKNOWN }

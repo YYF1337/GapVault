@@ -48,14 +48,14 @@
     <string name="core_dapp_sign_failed">dApp signing failed</string>
 
     <!-- Setup / unlock screens (MainActivity) -->
-    <string name="core_app_subtitle">Air-gapped multisig signer · always offline</string>
+    <string name="core_app_subtitle">Cold wallet · multi-chain signing</string>
     <string name="core_hero_badge">Offline vault</string>
     <string name="core_hero_title">Private keys never leave this device</string>
     <string name="core_hero_body">Every transaction is fully parsed and verified field by field locally before signing; data is exchanged only through the camera and the screen.</string>
-    <string name="core_checklist_title">Before you start</string>
-    <string name="core_checklist_no_sim">SIM removed; Wi-Fi, Bluetooth and NFC are off</string>
-    <string name="core_checklist_no_usb">No USB data cable, no account login</string>
-    <string name="core_checklist_offline_backup">Write the recovery phrase offline only; no screenshots and no cloud storage</string>
+    <string name="core_checklist_title">Vault setup</string>
+    <string name="core_checklist_no_sim">The cold app declares no network permission</string>
+    <string name="core_checklist_no_usb">Keys and recovery phrases stay on this device</string>
+    <string name="core_checklist_offline_backup">No account, no analytics, no cloud backup</string>
     <string name="core_setup_password_title">Set access password</string>
     <string name="core_setup_password_hint">The password wraps a random data key and needs at least 8 characters; if lost, the vault must be destroyed and recovered from the recovery phrase.</string>
     <string name="core_setup_password_label">Custom password (at least 8 characters)</string>

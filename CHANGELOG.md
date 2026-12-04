@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Feature: TON NFT cards on the watch chain page. The list is fetched from TonAPI when the page opens, shows name, collection, contract address and thumbnail, and includes Telegram usernames/gifts and other TEP-62 NFTs. Each card opens a transfer dialog for a new owner address, builds a TEP-62 `transfer` message, routes it through cold signing, then broadcasts the signed BOC. The cold app decodes the NFT contract, new owner and attached TON before signing.
 - Watch: standalone BTC addresses gained a tabbed detail page mirroring the wallet detail — Overview (per-address Esplora balance with USDT estimate and refresh), Receive (address + QR), Send (cold-side PSBT guidance), Activity (per-address transaction history). The page auto-syncs on entry and clears its snapshot on exit so state never leaks across addresses.
 - Cold: every network's wallet list now offers a primary "Add wallet" entry — non-BTC networks route to wallet & backup management (seeds and private keys live there); BTC keeps its multisig and single-sig creation buttons.
 - Feature: BIP-39 passphrase (25th word) end to end — create/import dialogs with a masked field, stored byte-resident inside the encrypted vault, threaded through every derivation (BDK, SLIP-10), shown in backup sheets behind the second-factor gate; official BIP-39 vector covered.
@@ -57,6 +58,18 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Monero import: the private-key hint explains that only the official 25-word mnemonic is accepted; README no longer advertises spend-key import (deliberately removed earlier).
 
 ### Fixed
+- TON: the external message envelope now targets the sender's own V4R2 wallet instead of the transfer recipient, and the deploy path writes the full `Maybe (Either StateInit ^StateInit)` tag. Jetton and NFT bodies now serialize `MsgAddress` with the `addr_std` tag. Without these fields a signed BOC is delivered to the wrong contract or rejected by the wallet.
+- Cold: SLIP-39 import accepts any superset of the required shards instead of rejecting extra ones, records the member threshold from the shard metadata, and adds an optional total-shard field for display because SLIP-39 does not encode the member count.
+- Cold: renaming a recovery phrase no longer drops its BIP-39 passphrase. The rebuilt seed record now carries the passphrase, so derived addresses and multisig key checks stay valid after an edit.
+- Cold: dApp signing derives keys and addresses with the same BIP-39 passphrase. EVM and TRON requests no longer fail the address check or sign with a key from a different derivation; Solana, Cosmos, XRP, TON and UTXO transfers accept passphrase-protected seeds.
+- Cold: deleting a recovery phrase is refused while a single-signature Bitcoin wallet still references it, matching the existing multisig check.
+- Cold: the vault is replaced atomically and a `.bak` left by an interrupted write is restored on the next read; `hasVault` also counts the backup file.
+- Cold: PSBT decoding and wallet matching run on a background dispatcher instead of the main thread.
+- Cold: auto-lock defaults to 60 seconds for new installations; `0` still disables it.
+- Cold: BIP-39 and SLIP-39 passphrase fields use the clearable character-array state and are wiped after submit or dismissal.
+- Watch: merging a signed PSBT requires an unsigned baseline, so an unrelated signed transaction cannot be finalized and broadcast.
+- CI: GitHub Releases carry the release APKs (R8 and resource shrinking applied) instead of debug builds.
+- Build: `shared/ui` compiles against SDK 35, matching both apps.
 - Watch: EVM-family accounts show the concrete network name and icon on each network page (Ethereum, Base, BNB Smart Chain…) instead of the generic "EVM / L2" chain label or a bare chain-id string; QR sheet titles follow the network too.
 - Watch: four strings (advanced actions, Solana stake creation) had swapped en/zh values; both locales now match.
 - TON Connect: the wallet now honours the `bridgeUrl` carried in the connect request instead of a hard-coded `connect.ton.org`. The dApp posts to the bridge it named, so ignoring it put both sides on different queues and the connect event could never be delivered; the default fallback is `bridge.tonapi.io`.
@@ -68,14 +81,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-11-29
 
-First pre-release. **Not audited by a third party — do not use for large amounts.**
+First pre-release.
 
 ### Added
-- Cold app (`app-cold`): air-gapped signer without `INTERNET` permission (build-time `verifyNoInternetPermission` gate on debug and release), AES-256-GCM vault with Keystore + Argon2id DEK wrapping, signing authentication, field-by-field transaction review, QR signing.
+- Cold app (`app-cold`): cold wallet without `INTERNET` permission (build-time `verifyNoInternetPermission` gate on debug and release), AES-256-GCM vault with Keystore + Argon2id DEK wrapping, signing authentication, field-by-field transaction review, QR signing.
 - Watch-only app (`app-watch`): read-only wallets, PSBT build / merge / finalize / broadcast, WalletConnect v2 and TON Connect 2.0 request forwarding, balances with USDT conversion (CoinGecko, 5-minute cache).
 - Chains with full transfer + cold signing: BTC (descriptor multisig, P2WSH / P2SH-P2WSH / P2SH), EVM (EIP-155 / 1559 / 712, ERC-20/721/1155, Permit2, Safe, ERC-4337), TRON (incl. staking, resource delegation, SR voting, multisig weight), Litecoin, Dogecoin, Bitcoin Cash, Zcash (transparent v5 / ZIP-244), Cosmos (MsgSend, staking, governance, IBC), XRP (Payment, TrustSet, NFT offers, escrow), Solana (System transfer, SPL token, ATA, Stake Program), TON (V4R2, Jetton transfer).
 - Address-derivation / read-only chains: NEAR, Sui, Aptos, Filecoin, CKB, Stellar; partial: Cardano (enterprise addresses), Substrate (Ed25519 SS58), Monero (official 25-word import only).
-- Backup: BIP-39 and SLIP-39; Monero official 24/25-word import and 25-word export.
+- Backup: BIP-39 and SLIP-39; Monero official 25-word import and export.
 - Bilingual UI (English / Simplified Chinese), unified design system shared by both apps.
 - Security baseline: unknown-call rejection or explicit risk acknowledgment, TRON txID verification, PSBT UTXO cross-checks, auto-lock, FLAG_SECURE, `allowBackup=false`.
 - Engineering: release signing via untracked `keystore.properties`, R8 + resource shrinking with keep rules, CI running unit tests, lint, debug/release builds and the no-INTERNET gate.

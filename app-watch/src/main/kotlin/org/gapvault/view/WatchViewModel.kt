@@ -32,6 +32,7 @@ import org.gapvault.core.dapp.DappSignature
 import org.gapvault.core.solana.SolanaTransaction
 import org.gapvault.core.ton.TonAddress
 import org.gapvault.core.ton.TonJettonTransfer
+import org.gapvault.core.ton.TonNftTransfer
 import org.gapvault.core.ton.TonTransfer
 import org.gapvault.core.ton.TonWalletV4R2
 import org.gapvault.core.ton.connect.TonConnectLinks
@@ -872,6 +873,12 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val base = unsignedPsbt
+        if (base == null) {
+            // 无基线时无法确认签名对象，要求先构造或扫描未签名 PSBT。
+            message = str(R.string.wvm_unsigned_required)
+            onResult(false)
+            return
+        }
         if (busy) return
         busy = true
         message = null
@@ -879,10 +886,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val combined = when {
-                        base == null -> signedPsbt
-                        current != null -> current.combine(base, signedPsbt)
-                        else -> combinePsbt(base, signedPsbt)
+                    val combined = if (current != null) {
+                        current.combine(base, signedPsbt)
+                    } else {
+                        combinePsbt(base, signedPsbt)
                     }
                     val hex = if (current != null) {
                         runCatching {
@@ -2804,6 +2811,72 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 resetAwaitingBroadcast()
                 awaitingTon = true
                 waitingBroadcastValue = "Jetton transfer"
+                forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
+                message = str(R.string.wvm_scan_to_sign)
+                onResult(forwarding)
+            }.onFailure {
+                message = it.message ?: str(R.string.wvm_build_ton_failed)
+                onResult(null)
+            }
+        }
+    }
+
+    /**
+     * 构造 TON NFT 转账请求；[nftAddress] 为 NFT 合约地址，附带固定 0.05 TON 手续费。
+     */
+    fun buildTonNftTransfer(
+        nftAddress: String,
+        to: String,
+        onResult: (String?) -> Unit
+    ) {
+        val account = tonAccount() ?: run {
+            message = str(R.string.wvm_no_ton_account)
+            onResult(null)
+            return
+        }
+        if (busy) return
+        busy = true
+        message = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    TonAddress.parse(nftAddress.trim())
+                    TonAddress.parse(to.trim())
+                    val address = tonAddress(account)
+                    val state = TonRpc.wallet(tonApi, address)
+                    if (!state.deployed) error(str(R.string.wvm_ton_node_error))
+                    val transfer = TonNftTransfer(
+                        nftAddress = nftAddress.trim(),
+                        destination = to.trim(),
+                        responseDestination = address,
+                        forwardTonNano = 1L,
+                        amountNano = 50_000_000L,
+                        seqno = state.seqno,
+                        validUntil = (System.currentTimeMillis() / 1000 + 90)
+                            .coerceAtMost(0xFFFFFFFFL)
+                    )
+                    val param = JSONObject()
+                        .put("kind", "nft_transfer")
+                        .put("from", address)
+                        .put("to", transfer.destination)
+                        .put("nftAddress", transfer.nftAddress)
+                        .put("responseDestination", transfer.responseDestination)
+                        .put("forwardTonNano", transfer.forwardTonNano)
+                        .put("amountNano", transfer.amountNano)
+                        .put("seqno", transfer.seqno.toString())
+                        .put("validUntil", transfer.validUntil.toString())
+                    buildDappRequest(
+                        "ton_signTransaction",
+                        JSONArray().put(param),
+                        "ton:mainnet"
+                    )
+                }
+            }
+            busy = false
+            result.onSuccess { raw ->
+                resetAwaitingBroadcast()
+                awaitingTon = true
+                waitingBroadcastValue = str(R.string.wvm_ton_nft_transfer_label)
                 forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
                 message = str(R.string.wvm_scan_to_sign)
                 onResult(forwarding)

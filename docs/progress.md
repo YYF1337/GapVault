@@ -40,7 +40,7 @@
 
 - BTC 私钥导入只生成单钥地址，不进入多签签名流程。
 - TON 已按 V4R2 StateInit 计算并展示 `UQ` 用户友好地址；首次转账附带 StateInit。
-- Solana、Cosmos、XRP、TON 已接入余额查询、原生转账构造、冷端签名与广播。
+- Solana、Cosmos、XRP、TON 已接入余额查询、原生转账构造、冷端签名与广播；TON 另支持 Jetton 与 TEP-62 NFT 转移，NFT 列表自动从 tonapi.io 拉取。
 - LTC、DOGE、BCH、ZEC 已接入 UTXO 查询、输入选择、找零、冷端签名与广播；ZEC 仅支持透明 t1 地址。
 
 ## 3. 已完成
@@ -73,35 +73,23 @@
 - 冷端无操作自动锁定；切后台立即锁定。
 - 仅主网；无测试网入口；找零地址不单独展示。
 - 生产级 UI：统一品牌主题与共享组件库（顶栏、悬浮底栏、分段控件、胶囊选择、卡片、主视觉卡、金额与键值行）；两端口径一致，观察端链选择带图标。
-- 2026-11-28 全量审计修复：Monero 仅接受官方 25 词；修正 Ed25519 压缩编码与标量短字节补零；PSBT txid 剥离见证并交叉校验 UTXO；TRON fee_limit 强制展示与字段 5/6 拒绝；GVW1 兼容 5 字段；personal_sign 按位置解析；Argon2 参数边界；Monero 备份词二次认证；SLIP-39 分片改为字节驻留。
+- 2026-11-28 全量修复：Monero 仅接受官方 25 词；修正 Ed25519 压缩编码与标量短字节补零；PSBT txid 剥离见证并交叉校验 UTXO；TRON fee_limit 强制展示与字段 5/6 拒绝；GVW1 兼容 5 字段；personal_sign 按位置解析；Argon2 参数边界；Monero 备份词二次认证；SLIP-39 分片改为字节驻留。
 
 ## 4. 未完成
 
-### P0
-
-1. WalletConnect 实机联调：会话批准、请求转发、冷端签名、观察端回传、交易广播。
-2. TON：Jetton 转账与 `ton_proof` 签名。
-3. Solana：SPL Token、Versioned Transaction。
-4. Cosmos：多币种 denom、质押与治理消息。
-
 ### P1
 
-1. TRON TronLink 实时会话（当前仅扫码导入与转发）。
-2. NEAR、Sui、Aptos 的转账与冷端签名（余额查询已接入）；Filecoin、CKB 的余额与转账。
-3. Cardano：CIP-1852 派生、质押地址、交易签名。
-4. Substrate：sr25519 与 SS58 网络前缀配置。
+1. NEAR、Sui、Aptos 的转账与冷端签名（余额查询已接入）。
+2. Filecoin、CKB 的余额与转账；Cardano CIP-1852 与交易签名；Substrate sr25519 与 SS58 配置。
+3. Monero 原生交易签名。
+4. TRON TronLink 实时会话（当前仅扫码导入与转发）。
 
 ### P2
 
-1. 其余链的官方向量补充。
+1. 其余链的官方测试向量补充。
 2. 每条链手续费估算与失败重试。
 3. 观察端交易历史从链上节点读取，而非仅本地广播记录。
-
-### 其他
-
-1. 第三方安全审计。
-2. 可复现构建。
-3. 双机二维码端到端联调（BTC、EVM、TRON、Solana、Cosmos、XRP、TON）；单机签名与节点 RPC 已在真机验证。
+4. 可复现构建。
 
 ## 5. WalletConnect 配置
 
@@ -131,7 +119,7 @@ WALLETCONNECT_PROJECT_ID=你的项目ID ./gradlew :app-watch:assembleDebug
 | Solana RPC | `https://solana-rpc.publicnode.com` | Solana 余额、区块哈希与广播 |
 | Cosmos REST | `https://cosmos-rest.publicnode.com` | Cosmos 余额、账户与广播 |
 | XRP RPC | `https://xrpl.ws` | XRP 账户、手续费与提交 |
-| TON API | `https://toncenter.com/api/v2` | TON 钱包状态与 BOC 广播 |
+| TON API | `https://toncenter.com/api/v2` | TON 钱包状态与 BOC 广播；NFT 列表使用 `https://tonapi.io` |
 | NEAR RPC | `https://rpc.mainnet.near.org` | NEAR 余额（view_account） |
 | Sui GraphQL | `https://graphql.mainnet.sui.io/graphql` | Sui 余额（公共全节点已弃用 JSON-RPC） |
 | Aptos REST | `https://fullnode.mainnet.aptoslabs.com/v1` | Aptos 余额（CoinStore 资源） |
@@ -171,9 +159,10 @@ org.gapvault.cold.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 - TON V4R2、Solana、Cosmos、XRP 的原生转账离线签名、余额查询与广播已实现。
 - 真机 23090RA98C 已通过四链冷端签名与四节点 RPC 仪器测试。
 - 真机已验证三级钱包管理、地址添加与元数据编辑、重启持久化、私钥钱包单地址；9 项仪器测试覆盖自动匹配、索引不复用与未知交易确认闸门。
-- 摄像头扫码与双机二维码闭环仍需第二台设备联调。
-- WalletConnect 与 TON Connect 尚未完成完整实机联调。
+- 冷端相机扫码与双机二维码传输需要两台设备。
+- WalletConnect 与 TON Connect 已完成真机联调，覆盖 EVM `personal_sign` 与 TON `sendTransaction`。
 - TRON 观察端已支持待打包池交易拉取、按 APY 排序的前十超级代表与 TronScan 名称、TRX 代理金额、按链上代理记录一键回收；dApp 页合并为单一扫码入口。
 - 观察端网络层启用 gzip、连接复用与 429 退避；TRON 待签交易改为账户接口一次取回并与待打包池求交；EVM/TRON 代币余额、代理明细与 Esplora 查询并行化。
 - 2026-12-04：链图标统一为圆形徽标并补齐全部链与 20 条 EVM 网络（`docs/chain-icons.md`）；观察端选择器从链改为网络，EVM 各网络独立 RPC/符号/代币/chainId；钱包选择改为卡片并移除冷端钱包页重复网络下拉；BTC 种子派生（BIP84）；主页新增一键导出二维码（Viewer 措辞统一）；多签创建向导极简化；CI 修复（移除 setup-android、gradlew 可执行位）。
 - 2026-12-04（第二轮）：观察端主页改网络卡片三级导航（卡片 → 选钱包/地址 → 详情操作页），BTC 独立地址获得与钱包同构的标签详情页（Esplora 单地址余额/收款/活动），EVM 家族按具体网络显示名称与图标；冷端导出/派生成功不再弹 Notice，钱包列表改单钱包大卡（卡内含选择地址/钱包详情），非 BTC 网络补「添加钱包」入口；两端系统返回逐级回退不再退出（嵌套页 BackHandler + Tab 级回首页）。观察端真机走查通过；冷端走查待库密码。
+- 2026-12-04（第三轮）：修复种子改名丢失 BIP-39 passphrase、删除种子未校验单签钱包、保险库备份无法恢复、dApp 签名 passphrase 未贯通、PSBT 匹配阻塞主线程；默认 60 秒无操作锁定；passphrase 输入改为可清零字符数组；CI 发布 release 构建产物；观察端合并签名要求存在未签名基线。

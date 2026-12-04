@@ -69,6 +69,9 @@
     <string name="walletsc_backup_shamir">SLIP-39</string>
     <string name="walletsc_shamir_desc">Splits a 24-word seed into SLIP-39 shards; shard count and threshold are customizable.</string>
     <string name="walletsc_shard_total">Total shards</string>
+    <string name="walletsc_shard_total_optional">Total shards (optional)</string>
+    <string name="walletsc_shard_total_hint">Display only; SLIP-39 shards do not encode the total.</string>
+    <string name="walletsc_shard_total_invalid">Enter a total between 2 and 16.</string>
     <string name="walletsc_range_2_total">2–total</string>
     <string name="walletsc_recover_threshold">Recovery threshold</string>
     <string name="walletsc_threshold_equals_total_warning">Threshold equals total shards; losing any single shard makes recovery impossible. Redundancy is recommended.</string>

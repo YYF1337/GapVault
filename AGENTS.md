@@ -7,12 +7,12 @@
 | 项 | 值 |
 |---|---|
 | 名称 | GapVault |
-| 类型 | Android 气隙多签签名器 |
+| 类型 | Android 冷钱包 |
 | 仓库路径 | `E:\Dev\GapVault` |
 | 包名 | `org.gapvault` |
 | 应用 ID | `org.gapvault.cold` |
 | 许可证 | Apache-2.0 |
-| 当前阶段 | BTC 多签、EVM/TRON/Solana/Cosmos/XRP/TON、LTC/DOGE/BCH/ZEC 原生转账可用；钱包中心与统一签名页已重构 |
+| 当前阶段 | 多链冷钱包可用；BTC 多签与单签、EVM、TRON、Solana、Cosmos、XRP、TON、LTC、DOGE、BCH、ZEC 已完成签名与广播 |
 
 不要改名为 `ColdVault`。该名称与现有自托管钱包产品冲突。
 
@@ -41,8 +41,8 @@
 - 冷端签名记录：加密保存最近 200 条签名摘要，可在“记录”页查看；记录按 `networkKey` 隔离并包含钱包、地址、类型、收款地址与状态。
 - BC-UR v2 `crypto-psbt` 单帧与喷泉码动画二维码。
 - Android 冷端：扫码、核对、确认签名、二维码展示。
-- 多套助记词：生成 12/24 词、导入、命名、删除；助记词以字节驻留并加密落盘。
-- 种子创建时可选普通 BIP-39 备份或 SLIP-39 分片备份；分片份数 2–16、阈值 2–份数可自定义；SLIP-39 支持 group/member 阈值，官方向量 45 条验证。
+- 多套助记词：生成 12/24 词、导入、命名、删除；助记词以字节驻留并加密保存。
+- 种子创建时可选普通 BIP-39 备份或 SLIP-39 分片备份；分片份数 2–16、阈值 2–份数可自定义；SLIP-39 支持 group/member 阈值，官方向量 45 条验证。导入接受不少于阈值的分片；分片不编码成员总数，总份数可在导入时填写，未填写记为未知。
 - BIP-39 英文熵与助记词互转，作为 SLIP-39 主秘密来源；24 条 Trezor 官方向量验证。
 - 签名验证方式可在设置中勾选自定义密码与生物识别/设备密码，修改需口令复核；全部勾选方式通过后才解密私钥。
 - 只读数据框（地址、公钥、描述符、交易 ID）提供二维码展示；链切换使用 trustwallet/assets 图标；内容最大宽度 760dp，横竖屏与平板适配。
@@ -85,26 +85,24 @@
 - EVM 完整钱包：余额、nonce、EIP-1559、原生与 ERC-20/721/1155 转账、冷端签名、广播、本地记录。
 - TRON：TronGrid 构造 TRX/TRC-20，冷端校验 `raw_data_hex` 与 `txID` 后签名，观察端广播；质押/解押、提取到期解押、取消解押、资源代理、投票、领取投票奖励；按 txID 读取链上交易，`getsignweight` 权重判定，多签签名合并与 `GVT1` 二维码传递；拉取当前地址待打包交易；投票按官方公式计算 APY 并列出前十超级代表（TronScan 名称，失败回退 url 域名）；代理金额按 TRX 输入，回收按链上代理记录一键发起。
 - Solana、Cosmos、XRP：冷端离线解码并签署原生转账，观察端查询余额、构造请求、广播。
-- TON：V4R2 地址、StateInit、Cell/BOC 编解码与外部消息签名；首次转账附带 StateInit。
+- TON：V4R2 地址、StateInit、Cell/BOC 编解码与外部消息签名；首次转账附带 StateInit；Jetton 与 TEP-62 NFT 转移。
 - 观察端链切换、链账户页、EVM JSON-RPC 与 TronGrid 配置；应用名 `GapVault View`。
 - JVM 测试覆盖核心、UR、钱包导出、多链派生、私钥格式、TRON 原始交易、观察端配置、dApp 解码与 EVM 签名向量。
-- 冷端多链特殊功能解码与签名：TRON 10 类合约（转账、合约调用、Stake 2.0 质押/解质/提取/取消、资源代理与回收、SR 投票、权限变更仅展示不可签）、Cosmos 7 类消息（转账、委托/解绑/转委托、领取奖励、治理投票/押金、IBC 跨链）、Solana（System 转账、SPL Token transfer/transferChecked、ATA 幂等创建、Stake 委托/停用/提取、Versioned v0 且拒绝地址查找表）、XRP（Payment、TrustSet、NFTokenAcceptOffer、Escrow 创建/执行/取消）、TON Jetton 转账、EVM 13 类调用（含 Permit2、治理委托/投票、Safe 多签、ERC-4337、ETH2 存款）。
+- 冷端多链特殊功能解码与签名：TRON 10 类合约（转账、合约调用、Stake 2.0 质押/解质/提取/取消、资源代理与回收、SR 投票、权限变更仅展示不可签）、Cosmos 7 类消息（转账、委托/解绑/转委托、领取奖励、治理投票/押金、IBC 跨链）、Solana（System 转账、SPL Token transfer/transferChecked、ATA 幂等创建、Stake 委托/停用/提取、Versioned v0 且拒绝地址查找表）、XRP（Payment、TrustSet、NFTokenAcceptOffer、Escrow 创建/执行/取消）、TON Jetton 与 NFT 转移、EVM 13 类调用（含 Permit2、治理委托/投票、Safe 多签、ERC-4337、ETH2 存款）。
 - 观察端余额 USDT 换算：CoinGecko 价格缓存（5 分钟），BTC 与各链余额显示折算值。
 - 冷端钱包页顶端网络选择与钱包 chips 与观察端布局一致；多签与单签创建入口仅 BTC 网络显示。
 - 观察端手动添加地址的多签入口仅 BTC 网络显示。
 - 发布工程：release 变体启用 R8 与资源收缩、独立签名密钥（本地不入库）、INTERNET 权限校验覆盖 debug 与 release、CI 增加 lint/release 构建/wrapper 校验。
-- 观察端链操作增强：Cosmos 验证人 / 治理提案 / 委托列表链上查询下拉；TON Jetton 持仓列表；EVM 代币自动发现（最近 2000 块 Transfer 日志 + symbol/decimals 补查）；代币级 USDT 换算与链余额刷新按钮；各链节点预设备选；网络异常带排查建议；高级操作面板默认收起。
+- 观察端链操作增强：Cosmos 验证人 / 治理提案 / 委托列表链上查询下拉；TON Jetton 持仓列表与 NFT 自动拉取卡片；EVM 代币自动发现（最近 2000 块 Transfer 日志 + symbol/decimals 补查）；代币级 USDT 换算与链余额刷新按钮；各链节点预设备选；网络异常带排查建议；高级操作面板默认收起。
 - Solana：ATA 地址离线派生（PDA，on-curve 校验）与目标 ATA 不存在时自动前置幂等创建指令（双指令交易，冷端按白名单核对）。
 - 工程：lint 关闭不可靠的未使用资源/单复数检查，双端补充数据提取规则（禁云备份与设备迁移）。
 
 未实现：
 
-- TON Connect 通道的 Jetton 请求转发与 `ton_proof` 签名（冷端 Jetton 签名与观察端构造已实现）；NEAR、Sui、Aptos、Filecoin、CKB 的冷端签名、余额与转账。
-- 非 EVM 新链原生转账适配器：ADA、XLM、NEAR、SUI、APT、DOT、FIL、CKB、HBAR；Monero 原生签名与 LWS。
-- 观察端 40 网络选择、拖动排序与多网络 EVM 切换。
-- WalletConnect 实机联调（Project ID 已外置）。
+- NEAR、Sui、Aptos 的转账构造与冷端签名。
+- Filecoin、CKB、Cardano、Substrate、Hedera 的余额查询与转账。
+- Monero 原生交易签名。
 - 可复现构建。
-- 第三方安全审计。
 
 ## 4. 目录结构
 
@@ -168,11 +166,14 @@ GapVault/
 │       └── watch/             WatchStore.kt, WatchWallet.kt
 ├── docs/
 │   ├── requirements.md        需求基线
-│   ├── progress.md            开发进度、待办与配置说明
-│   ├── security-review.md     安全复审报告
-│   ├── multisig.md            多签实现说明
+│   ├── progress.md            开发状态、节点配置
+│   ├── security-review.md     安全设计与威胁模型
+│   ├── multisig.md            BTC 多签与 PSBT 实现
 │   ├── chain-adapters.md      全链适配器能力清单
-│   └── design/                设计文档历史
+│   ├── chain-icons.md         链图标规范
+│   ├── chain-priorities.md    链优先级
+│   ├── dapp-interop-2026-12-04.md  dApp 联调记录
+│   └── ux-backlog.md          UI 待办
 └── .github/workflows/build.yml
 ```
 
@@ -265,15 +266,7 @@ CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试�
 
 ## 8. 安全模型
 
-气隙定义：冷端不存在任何可传输数据的网络或物理链路。
-
-冷端要求：
-
-- 不安装 SIM / eSIM。
-- Wi-Fi、蓝牙、NFC、热点不可用。
-- 不接 USB 数据线，不接以太网。
-- 不登录账号，不开启开发者选项与 USB 调试。
-- 唯一通道为摄像头扫码与屏幕显示二维码。
+冷端与观察端的数据通道只有摄像头扫码与屏幕二维码。
 
 代码要求：
 
@@ -281,18 +274,10 @@ CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试�
 - 构建期任务扫描合并清单，发现 `INTERNET` 即失败。
 - 交易必须在冷端解析后展示；未知操作进入独立风险页并需显式确认，格式无效或账户不唯一时拒绝。
 - 私钥仅以字节数组存在；签名完成后显式覆盖清零。
-- 种子以 UTF-8 字节驻留，锁定时清零；落盘前使用 AES-256-GCM 加密。
+- 种子以 UTF-8 字节驻留，锁定时清零；写入文件前使用 AES-256-GCM 加密。
 - DEK 由 Android Keystore 密钥与 Argon2id 口令密钥分别包装，锁定时擦除。
 - 禁止截图、录屏、剪贴板复制敏感数据；Activity 启用 `FLAG_SECURE`。
 - 日志不得输出密钥、种子、签名原文。
-
-不保证：
-
-- 物理取证、拆机读取。
-- 供应链投毒、预装恶意固件。
-- 恶意二维码诱导签名。
-- 屏幕或摄像头被系统级恶意软件劫持。
-- 用户误操作。
 
 ## 9. 需求摘要
 
@@ -306,7 +291,6 @@ CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试�
 - 多套助记词，扫码自动匹配。
 - 观察端双轨：复用主流钱包与自研 App。
 - 链特有功能纳入适配器。
-- TRON 不纳入主链路。
 - EVM 不做多签。
 
 安全：
@@ -337,10 +321,9 @@ CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试�
 |---|---|
 | P0 | BTC 系 |
 | P0 | EVM 与 Layer2 |
-| P1 | TRON（仅适配器文档，主链路不纳入） |
-| P1 | Cosmos、Solana、Substrate |
+| P1 | TRON、Cosmos、Solana |
 | P2 | Cardano、Sui、Aptos、XRP |
-| P3 | TON、CKB、Filecoin、NEAR |
+| P3 | TON、CKB、Filecoin、NEAR、Monero |
 
 链适配器规则：
 
@@ -400,21 +383,17 @@ CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试�
 
 - `bdk-android` 要求 minSdk 24。
 - ML Kit 会向合并清单注入网络权限，已在 manifest 中移除。
-- 冷端尚未在真机完成端到端测试。
 - 冷端钱包使用内存 SQLite 连接，钱包对象按需创建并关闭。
 - 观察端已自研，仍可通过 Esplora 兼容现有节点。
 - BDK 的助记词与私钥表达式接口要求瞬时字符串，无法保证字符串可清零；字节缓冲区与 DEK 会显式清零。
 - Keystore 密钥未绑定生物识别或设备凭据，解锁认证为应用层闸门。
-- 未做第三方审计。
 
 ## 15. 后续顺序
 
-1. TON Connect 的 Jetton 转账与 `ton_proof` 签名。
-2. Solana SPL Token 与 Versioned Transaction。
-3. Cosmos 质押、治理与 authz。
-4. Substrate、NEAR、Sui、Aptos、Filecoin、CKB、Cardano。
-5. WalletConnect 实机联调。
-6. Shamir 分片、可复现构建、第三方审计。
+1. NEAR、Sui、Aptos 的转账构造与冷端签名。
+2. Filecoin、CKB、Cardano、Substrate 的余额查询与转账。
+3. Monero 原生交易签名。
+4. 可复现构建。
 
 ## 16. 代理操作清单
 
@@ -426,9 +405,9 @@ CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试�
 
 修改后：
 
-1. 运行 `./gradlew :core:test`。
+1. 运行 `./gradlew :shared:core:test`。
 2. 运行 `./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission`。
-3. 检查 APK 权限是否仅 `CAMERA`。
+3. 检查 APK 权限是否仅 `CAMERA`、`USE_BIOMETRIC`、`USE_FINGERPRINT`。
 4. 更新需求状态与相关文档。
 5. 提交信息使用英文祈使句，说明变更目的。
 
