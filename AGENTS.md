@@ -182,8 +182,8 @@ GapVault/
 | 组件 | 版本 / 说明 |
 |---|---|
 | Kotlin | 2.4.21 |
-| Gradle | 8.11.1，使用 Wrapper |
-| Android Gradle Plugin | 8.7.3 |
+| Gradle | 8.14.4，使用 Wrapper |
+| Android Gradle Plugin | 8.13.2 |
 | JDK | 17 |
 | compileSdk / targetSdk | 34 |
 | minSdk | 24，由 `bdk-android` 决定 |

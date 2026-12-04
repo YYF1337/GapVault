@@ -71,8 +71,7 @@ android {
 
     lint {
         // 资源经运行时拼接（R.string 动态索引），未使用资源报告不可靠。
-        // Kotlin 2.4 UAST 下 StringFormatMatches 会把 Int 格式参数误判为 String；
-        // 该检查在升级 AGP/lint 后应重新启用。
+        // Kotlin 2.4 UAST 仍会把 Int 格式参数误判为 String，待 lint 修复后再启用。
         disable += setOf("UnusedResources", "PluralsCandidate", "StringFormatMatches")
         abortOnError = true
     }
@@ -120,13 +119,13 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.0")
     implementation("androidx.camera:camera-view:1.4.0")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
-    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.zxing:core:3.5.4")
 
     // Argon2id 口令派生，native 覆盖 arm64-v8a、armeabi-v7a、x86、x86_64。
     implementation("com.lambdapioneer.argon2kt:argon2kt:1.6.0")
 
     testImplementation(kotlin("test-junit5"))
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.11.3")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
 
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")

@@ -33,7 +33,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Repository: issue and pull request templates, Dependabot for Gradle and GitHub Actions, code of conduct.
 
 ### Changed
-- Build: Kotlin JVM, Android and Compose compiler plugins are aligned on 2.4.21 so the individual Dependabot bumps cannot leave a mixed toolchain. AGP remains 8.7.3 and Gradle 8.11.1; both debug and release variants build, with R8 metadata warnings until AGP/R8 is upgraded.
+- Build: Kotlin JVM, Android and Compose compiler plugins are aligned on 2.4.21 so the individual Dependabot bumps cannot leave a mixed toolchain. Gradle is upgraded to 8.14.4 and AGP to 8.13.2; debug and release variants build. R8 still warns about Kotlin 2.4 metadata because its bundled parser is older, but packaging succeeds.
 - Module: the watch-side Android module was renamed from `app-watch` to `app-view` (Gradle path, APK name, CI and docs); package and application id remain `org.gapvault.view`.
 - WalletConnect: the supported EVM chain list now derives from `NetworkCatalog` (all 20 catalog networks); Fantom was removed because it has no catalog entry, and previously missing Cronos, ETC, Monad, X Layer, opBNB, Hyperliquid, Plasma and Ink now work.
 - Refactor: PSBT combine/finalize/extract moved to `shared/core` `PsbtOps`; chain and network icon assets plus mappings moved to `shared/ui`, removing duplicated PNG sets and mapping tables from both apps. View settings/dialogs and chain pages were split out of the oversized `WatchScreens.kt`.
@@ -63,7 +63,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Monero import: the private-key hint explains that only the official 25-word mnemonic is accepted; README no longer advertises spend-key import (deliberately removed earlier).
 
 ### Fixed
-- Build: `app-cold` lint disables `StringFormatMatches` under Kotlin 2.4 because the AGP 8.7 lint UAST misclassifies Int format arguments as String; re-enable after the AGP/R8 upgrade.
+- Build: `app-cold` lint keeps `StringFormatMatches` disabled under Kotlin 2.4 because the lint UAST still misclassifies Int format arguments as String even with AGP 8.13.2; re-enable when a compatible lint release is available.
 - Cold: sensitive-action grants now require a fresh `PasswordProof` plus either a `BiometricProof` or an explicit fallback risk acknowledgment; proofs and grants are single-use and time-limited. Keystore unlock also requires a fresh biometric proof instead of unlocking on a bare call.
 - View: the network detail page now sums the native balance of every address on that network instead of showing only the focused/first account; partial query failures surface a warning instead of silently understating the total (verified with TON).
 - Watch: the non-BTC address detail page now shows only the address you tapped instead of every address on the chain. Balance queries, NFT cards and transaction building follow the focused account; a newly imported address becomes focused automatically. TON balance queries no longer require a public key, so manually imported watch-only TON addresses display correctly.
