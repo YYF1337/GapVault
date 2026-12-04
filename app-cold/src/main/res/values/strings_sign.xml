@@ -35,6 +35,7 @@
     <string name="auth_gate_biometric_button">Biometrics or device credential</string>
     <string name="auth_gate_biometric_subtitle">Verify to continue</string>
     <string name="auth_gate_second_verified">Second factor verified</string>
+    <string name="auth_gate_second_required">Complete both authentication steps first.</string>
     <string name="auth_gate_second_unavailable">No biometric or device credential is configured.</string>
         <string name="auth_gate_step_fallback">Step 2 · Risk confirmation</string>
     <string name="auth_gate_second_fallback">No biometric or device credential is configured. You can continue with the vault password alone after confirming the risk.</string>

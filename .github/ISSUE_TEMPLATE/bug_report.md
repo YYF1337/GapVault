@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a defect in the cold app, watch app or shared core
+about: Report a defect in the cold app, view app or shared core
 title: "[Bug] "
 labels: bug
 ---
@@ -12,7 +12,7 @@ issue — use GitHub Private Vulnerability Reporting instead (see SECURITY.md).
 ## Component
 
 - [ ] Cold app (`app-cold`)
-- [ ] Watch-only app (`app-watch`)
+- [ ] View app (`app-view`)
 - [ ] Shared core (`shared/core`)
 - [ ] Build / CI
 

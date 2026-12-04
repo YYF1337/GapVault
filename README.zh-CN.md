@@ -29,7 +29,7 @@ EVM 网络：Ethereum、BNB Smart Chain、Polygon、Arbitrum One、Optimism、Ba
 | 模块 | 说明 |
 |---|---|
 | `app-cold` | 冷端。加密保险库、认证、钱包管理、交易核对与签名。权限仅 `CAMERA`、`USE_BIOMETRIC`、`USE_FINGERPRINT`。 |
-| `app-watch` | 观察端 `GapVault View`。只读钱包、节点查询、交易构造、签名合并、广播、WalletConnect v2 与 TON Connect。 |
+| `app-view` | 观察端 `GapVault View`。只读钱包、节点查询、交易构造、签名合并、广播、WalletConnect v2 与 TON Connect。 |
 | `shared/core` | 纯 Kotlin。描述符、PSBT、BC-UR、BIP39/SLIP39、多链派生与交易序列化。 |
 | `shared/ui` | Compose 主题、设计组件、扫码与二维码。 |
 
@@ -40,14 +40,14 @@ EVM 网络：Ethereum、BNB Smart Chain、Polygon、Arbitrum One、Optimism、Ba
 ```bash
 ./gradlew :shared:core:test
 ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission
-./gradlew :app-watch:assembleDebug
+./gradlew :app-view:assembleDebug
 ```
 
 产物：
 
 ```text
 app-cold/build/outputs/apk/debug/app-cold-debug.apk
-app-watch/build/outputs/apk/debug/app-watch-debug.apk
+app-view/build/outputs/apk/debug/app-view-debug.apk
 ```
 
 `local.properties` 写入 `sdk.dir`。观察端从 `local.properties` 或环境变量读取 `WALLETCONNECT_PROJECT_ID`；留空时 WalletConnect 不可用。
@@ -90,8 +90,8 @@ dApp 请求使用 `GVD1`、`GVS1` 信封。冷端完整解码交易后展示字�
 ```bash
 ./gradlew :shared:core:test
 ./gradlew :app-cold:testDebugUnitTest
-./gradlew :app-watch:testDebugUnitTest
-./gradlew :app-cold:lintDebug :app-watch:lintDebug
+./gradlew :app-view:testDebugUnitTest
+./gradlew :app-cold:lintDebug :app-view:lintDebug
 ```
 
 CI 执行核心测试、两端单测、Android lint、debug 与 release 构建、权限校验和 Gradle Wrapper 校验，配置见 `.github/workflows/build.yml`。仪器测试位于 `app-cold/src/androidTest/`，需要设备或模拟器。

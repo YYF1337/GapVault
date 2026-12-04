@@ -377,9 +377,9 @@ private fun UnlockScreen(vm: ColdViewModel) {
                         auth.authenticate(
                             title = ctx.getString(R.string.core_unlock_vault),
                             subtitle = ctx.getString(R.string.core_biometric_prompt_subtitle),
-                            onSuccess = {
+                            onSuccess = { proof ->
                                 vm.endAuth()
-                                vm.unlockWithKeystore { }
+                                vm.unlockWithKeystore(proof) { }
                             },
                             onFailure = {
                                 vm.endAuth()

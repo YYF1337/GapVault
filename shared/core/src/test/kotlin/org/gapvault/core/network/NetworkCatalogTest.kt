@@ -2,6 +2,7 @@ package org.gapvault.core.network
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class NetworkCatalogTest {
 
@@ -28,5 +29,13 @@ class NetworkCatalogTest {
         assertEquals("Hyperliquid", hyperliquid?.displayName)
         assertEquals(999L, hyperliquid?.evmChainId)
         assertEquals(true, hyperliquid?.supportsSigning)
+    }
+
+    @Test
+    fun evmChainIdsCoverCatalog() {
+        val expected = NetworkCatalog.all.mapNotNull { it.evmChainId }.toSet()
+        assertEquals(20, expected.size)
+        assertEquals(expected, NetworkCatalog.evmChainIds)
+        assertTrue(999L in NetworkCatalog.evmChainIds)
     }
 }

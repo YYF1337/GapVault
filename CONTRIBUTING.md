@@ -7,7 +7,7 @@ Prerequisites: JDK 17, Android SDK 35. `local.properties` must contain `sdk.dir`
 ```bash
 ./gradlew :shared:core:test
 ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission
-./gradlew :app-watch:assembleDebug
+./gradlew :app-view:assembleDebug
 ```
 
 Release builds enable R8 and resource shrinking. Signing is read from
@@ -35,7 +35,7 @@ before every published build.
 
 ## Tests
 
-Unit tests run on the JVM: `:shared:core:test`, `:app-cold:testDebugUnitTest`, `:app-watch:testDebugUnitTest`. Instrumented signing tests (`app-cold/src/androidTest/`) run against a device or emulator.
+Unit tests run on the JVM: `:shared:core:test`, `:app-cold:testDebugUnitTest`, `:app-view:testDebugUnitTest`. Instrumented signing tests (`app-cold/src/androidTest/`) run against a device or emulator.
 
 ## Commits
 

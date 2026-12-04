@@ -33,6 +33,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Repository: issue and pull request templates, Dependabot for Gradle and GitHub Actions, code of conduct.
 
 ### Changed
+- Build: Kotlin JVM, Android and Compose compiler plugins are aligned on 2.4.21 so the individual Dependabot bumps cannot leave a mixed toolchain. AGP remains 8.7.3 and Gradle 8.11.1; both debug and release variants build, with R8 metadata warnings until AGP/R8 is upgraded.
+- Module: the watch-side Android module was renamed from `app-watch` to `app-view` (Gradle path, APK name, CI and docs); package and application id remain `org.gapvault.view`.
+- WalletConnect: the supported EVM chain list now derives from `NetworkCatalog` (all 20 catalog networks); Fantom was removed because it has no catalog entry, and previously missing Cronos, ETC, Monad, X Layer, opBNB, Hyperliquid, Plasma and Ink now work.
+- Refactor: PSBT combine/finalize/extract moved to `shared/core` `PsbtOps`; chain and network icon assets plus mappings moved to `shared/ui`, removing duplicated PNG sets and mapping tables from both apps. View settings/dialogs and chain pages were split out of the oversized `WatchScreens.kt`.
+- Refactor: view wallet switching now closes the previous `WatchWallet` before opening another, and the WalletConnect listener is cleared with the ViewModel.
 - Watch home: the network dropdown is gone — networks render as cards in the same style as the cold app (icon, name, wallet/address count or "nothing imported", hot badge, imported networks first). Tapping a card opens the wallet list (address preview + balance), and tapping a wallet/address opens the detail or operations page; system back walks the stack. The manual-add dialog preselects the current network.
 - Cold: the network wallet list renders one large card per wallet/seed in sequence — name, note/type tag, address count and inline "Select address" / "Wallet detail" entries (tapping the card body selects addresses) — replacing the horizontal chip selector plus a single hero card.
 - Navigation: system back (gesture or button) now pops the in-app stack on both apps instead of exiting. The cold app unwinds management/records → wallet detail → address selection → network list in order; both apps return to the wallet home tab first when backing out of other tabs.
@@ -58,6 +63,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Monero import: the private-key hint explains that only the official 25-word mnemonic is accepted; README no longer advertises spend-key import (deliberately removed earlier).
 
 ### Fixed
+- Build: `app-cold` lint disables `StringFormatMatches` under Kotlin 2.4 because the AGP 8.7 lint UAST misclassifies Int format arguments as String; re-enable after the AGP/R8 upgrade.
+- Cold: sensitive-action grants now require a fresh `PasswordProof` plus either a `BiometricProof` or an explicit fallback risk acknowledgment; proofs and grants are single-use and time-limited. Keystore unlock also requires a fresh biometric proof instead of unlocking on a bare call.
+- View: the network detail page now sums the native balance of every address on that network instead of showing only the focused/first account; partial query failures surface a warning instead of silently understating the total (verified with TON).
 - Watch: the non-BTC address detail page now shows only the address you tapped instead of every address on the chain. Balance queries, NFT cards and transaction building follow the focused account; a newly imported address becomes focused automatically. TON balance queries no longer require a public key, so manually imported watch-only TON addresses display correctly.
 - TON: the external message envelope now targets the sender's own V4R2 wallet instead of the transfer recipient, and the deploy path writes the full `Maybe (Either StateInit ^StateInit)` tag. Jetton and NFT bodies now serialize `MsgAddress` with the `addr_std` tag. Without these fields a signed BOC is delivered to the wrong contract or rejected by the wallet.
 - Cold: SLIP-39 import accepts any superset of the required shards instead of rejecting extra ones, records the member threshold from the shard metadata, and adds an optional total-shard field for display because SLIP-39 does not encode the member count.
@@ -86,7 +94,7 @@ First pre-release.
 
 ### Added
 - Cold app (`app-cold`): cold wallet without `INTERNET` permission (build-time `verifyNoInternetPermission` gate on debug and release), AES-256-GCM vault with Keystore + Argon2id DEK wrapping, signing authentication, field-by-field transaction review, QR signing.
-- Watch-only app (`app-watch`): read-only wallets, PSBT build / merge / finalize / broadcast, WalletConnect v2 and TON Connect 2.0 request forwarding, balances with USDT conversion (CoinGecko, 5-minute cache).
+- Watch-only app (`app-view`): read-only wallets, PSBT build / merge / finalize / broadcast, WalletConnect v2 and TON Connect 2.0 request forwarding, balances with USDT conversion (CoinGecko, 5-minute cache).
 - Chains with full transfer + cold signing: BTC (descriptor multisig, P2WSH / P2SH-P2WSH / P2SH), EVM (EIP-155 / 1559 / 712, ERC-20/721/1155, Permit2, Safe, ERC-4337), TRON (incl. staking, resource delegation, SR voting, multisig weight), Litecoin, Dogecoin, Bitcoin Cash, Zcash (transparent v5 / ZIP-244), Cosmos (MsgSend, staking, governance, IBC), XRP (Payment, TrustSet, NFT offers, escrow), Solana (System transfer, SPL token, ATA, Stake Program), TON (V4R2, Jetton transfer).
 - Address-derivation / read-only chains: NEAR, Sui, Aptos, Filecoin, CKB, Stellar; partial: Cardano (enterprise addresses), Substrate (Ed25519 SS58), Monero (official 25-word import only).
 - Backup: BIP-39 and SLIP-39; Monero official 25-word import and export.

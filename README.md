@@ -4,11 +4,11 @@ English | [简体中文](README.zh-CN.md)
 
 GapVault is a lightweight Android cold wallet. Private keys stay on the offline device; transactions are built and broadcast on a networked device; the two devices exchange data through QR codes only.
 
-The cold app declares no `INTERNET` permission, and the watch app never holds private keys. Both are single-activity apps with no account system, push, analytics, or built-in node.
+The cold app declares no `INTERNET` permission, and the view app never holds private keys. Both are single-activity apps with no account system, push, analytics, or built-in node.
 
 ## Supported chains
 
-| Network | Cold signing | Watch app | Chain-specific operations |
+| Network | Cold signing | View app | Chain-specific operations |
 |---|---|---|---|
 | Bitcoin | Multisig PSBT, single-sig PSBT | Esplora balance, UTXOs, fee rates | Descriptor multisig (P2WSH, P2SH-P2WSH, P2SH), BIP44/49/84/86 single sig, change detection |
 | EVM (20 networks) | EIP-155, EIP-1559, EIP-712, personal_sign | JSON-RPC balance, nonce, tokens | ERC-20/721/1155, Permit2, governance delegation and voting, Safe `execTransaction`, ERC-4337, beacon deposits |
@@ -29,7 +29,7 @@ EVM networks: Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Base, 
 | Module | Purpose |
 |---|---|
 | `app-cold` | Cold app. Encrypted vault, authentication, wallet management, transaction review and signing. Permissions: `CAMERA`, `USE_BIOMETRIC`, `USE_FINGERPRINT`. |
-| `app-watch` | Watch app `GapVault View`. Read-only wallets, node queries, transaction building, signature merging, broadcasting, WalletConnect v2 and TON Connect. |
+| `app-view` | View app `GapVault View`. Read-only wallets, node queries, transaction building, signature merging, broadcasting, WalletConnect v2 and TON Connect. |
 | `shared/core` | Pure Kotlin. Descriptors, PSBT, BC-UR, BIP39/SLIP39, multi-chain derivation and transaction serialization. |
 | `shared/ui` | Compose theme, design components, camera scanning and QR rendering. |
 
@@ -40,17 +40,17 @@ Requirements: JDK 17, Android SDK 35.
 ```bash
 ./gradlew :shared:core:test
 ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission
-./gradlew :app-watch:assembleDebug
+./gradlew :app-view:assembleDebug
 ```
 
 Output:
 
 ```text
 app-cold/build/outputs/apk/debug/app-cold-debug.apk
-app-watch/build/outputs/apk/debug/app-watch-debug.apk
+app-view/build/outputs/apk/debug/app-view-debug.apk
 ```
 
-Set `sdk.dir` in `local.properties`. The watch app reads `WALLETCONNECT_PROJECT_ID` from `local.properties` or the environment; WalletConnect is unavailable when the value is empty.
+Set `sdk.dir` in `local.properties`. The view app reads `WALLETCONNECT_PROJECT_ID` from `local.properties` or the environment; WalletConnect is unavailable when the value is empty.
 
 ## Usage
 
@@ -90,8 +90,8 @@ dApp requests use the `GVD1` and `GVS1` envelopes. The cold app displays transac
 ```bash
 ./gradlew :shared:core:test
 ./gradlew :app-cold:testDebugUnitTest
-./gradlew :app-watch:testDebugUnitTest
-./gradlew :app-cold:lintDebug :app-watch:lintDebug
+./gradlew :app-view:testDebugUnitTest
+./gradlew :app-cold:lintDebug :app-view:lintDebug
 ```
 
 CI runs core tests, unit tests for both apps, Android lint, debug and release builds, the permission check, and Gradle wrapper validation; see `.github/workflows/build.yml`. Instrumented tests under `app-cold/src/androidTest/` need a device or emulator.
