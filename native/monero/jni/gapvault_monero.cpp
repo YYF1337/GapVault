@@ -438,7 +438,7 @@ Java_org_gapvault_core_monero_MoneroNative_nativeCreateTransfer(
             entry.amount = amount;
             entry.addr = info.address;
             entry.is_subaddress = info.is_subaddress;
-            entry.is_integrated = info.is_integrated;
+            entry.is_integrated = info.has_payment_id;
             targets.push_back(entry);
         }
         if (targets.empty()) {

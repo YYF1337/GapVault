@@ -250,4 +250,6 @@
     <string name="wvm_monero_broadcast_ok">Monero transaction broadcast: %1$s</string>
     <string name="wvm_monero_amount_invalid">Invalid Monero amount</string>
     <string name="wvm_monero_destination_invalid">Invalid Monero destination address</string>
+    <string name="wvm_monero_busy">The Monero wallet is syncing; wait for it to finish</string>
+    <string name="wvm_monero_integrated_unsupported">Integrated Monero addresses are not supported</string>
 </resources>

@@ -824,7 +824,8 @@ private fun MoneroOfflineSignCard(vm: WatchViewModel) {
                 stringResource(R.string.watch_monero_build)
             },
             onClick = { vm.buildMoneroUnsigned(destination, amount) },
-            enabled = !vm.moneroBuilding && destination.isNotBlank() && amount.isNotBlank(),
+            enabled = !vm.moneroBuilding && !vm.moneroSyncing &&
+                destination.isNotBlank() && amount.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         )
         vm.moneroSendError?.let {

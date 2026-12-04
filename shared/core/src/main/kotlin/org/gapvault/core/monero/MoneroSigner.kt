@@ -50,7 +50,7 @@ data class MoneroSignedResult(
  *
  * 完整私钥只在原生层驻留；[close] 会删除临时钱包文件。
  */
-class MoneroSigner internal constructor(private val handle: Long) : AutoCloseable {
+class MoneroSigner internal constructor(private var handle: Long) : AutoCloseable {
 
     fun address(): String = MoneroNative.nativeAddress(handle)
 
@@ -60,8 +60,13 @@ class MoneroSigner internal constructor(private val handle: Long) : AutoCloseabl
     fun sign(unsignedSet: ByteArray): MoneroSignedResult =
         MoneroJson.parseSigned(MoneroNative.nativeSignUnsigned(handle, unsignedSet))
 
+    @Synchronized
     override fun close() {
-        if (handle != 0L) MoneroNative.nativeClose(handle)
+        val current = handle
+        if (current != 0L) {
+            handle = 0
+            MoneroNative.nativeClose(current)
+        }
     }
 
     companion object {
@@ -89,7 +94,7 @@ class MoneroSigner internal constructor(private val handle: Long) : AutoCloseabl
  *
  * 只持有地址与 view key；同步与构造交易需要可达的 monerod。
  */
-class MoneroWatchWallet internal constructor(private val handle: Long) : AutoCloseable {
+class MoneroWatchWallet internal constructor(private var handle: Long) : AutoCloseable {
 
     fun setDaemon(url: String, trusted: Boolean): Boolean =
         MoneroNative.nativeSetDaemon(handle, url, trusted)
@@ -108,14 +113,22 @@ class MoneroWatchWallet internal constructor(private val handle: Long) : AutoClo
         require(destinations.isNotEmpty()) { "至少需要一个收款地址" }
         destinations.forEach { (address, amount) ->
             require(MoneroAddress.isValid(address)) { "Monero 收款地址无效" }
+            require(MoneroAddress.decode(address)?.type != MoneroAddressType.INTEGRATED) {
+                "暂不支持 Monero 集成地址"
+            }
             require(amount > 0) { "Monero 转账金额必须大于 0" }
         }
         val text = destinations.joinToString("\n") { (address, amount) -> "$address|$amount" }
         return MoneroNative.nativeCreateTransfer(handle, text, mixin, priority)
     }
 
+    @Synchronized
     override fun close() {
-        if (handle != 0L) MoneroNative.nativeClose(handle)
+        val current = handle
+        if (current != 0L) {
+            handle = 0
+            MoneroNative.nativeClose(current)
+        }
     }
 
     companion object {

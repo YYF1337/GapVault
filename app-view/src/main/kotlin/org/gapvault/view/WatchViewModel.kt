@@ -25,6 +25,7 @@ import org.gapvault.core.network.NetworkCatalog
 import org.gapvault.core.network.NetworkDescriptor
 import org.gapvault.core.chain.ImportedAccount
 import org.gapvault.core.monero.MoneroAddress
+import org.gapvault.core.monero.MoneroAddressType
 import org.gapvault.core.monero.MoneroNative
 import org.gapvault.core.monero.MoneroNetwork
 import org.gapvault.core.monero.MoneroQr
@@ -202,6 +203,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     private val moneroPasswords = MoneroWalletPasswordStore(application)
     private var moneroWallet: MoneroWatchWallet? = null
     private var moneroWalletAddress: String? = null
+    @Volatile
+    private var moneroClosePending = false
     var moneroNodeUrl by mutableStateOf(store.moneroNodeUrl)
         private set
     var moneroSyncHeight by mutableStateOf(0L)
@@ -1317,12 +1320,21 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun closeMoneroWallet() {
+        // 同步在原生层阻塞执行；此时关闭会导致 use-after-free，延后到同步结束。
+        if (moneroSyncing) {
+            moneroClosePending = true
+            return
+        }
         moneroWallet?.close()
         moneroWallet = null
         moneroWalletAddress = null
     }
 
-    private fun openMoneroWallet(restoreHeight: Long): MoneroWatchWallet {
+    private fun openMoneroWallet(
+        restoreHeight: Long,
+        allowDuringSync: Boolean = false
+    ): MoneroWatchWallet {
+        if (moneroSyncing && !allowDuringSync) error(str(R.string.wvm_monero_busy))
         val account = accountFor(Chain.XMR)
             ?: error(str(R.string.wvm_account_not_found_chain, Chain.XMR.displayName))
         moneroWallet?.let { existing ->
@@ -1332,8 +1344,11 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         if (!MoneroNative.isAvailable()) error(str(R.string.wvm_monero_native_missing))
         val viewKey = moneroKeys.get(account.address) ?: error(str(R.string.wvm_monero_viewkey_missing))
         val password = moneroPasswords.ensure(account.address)
-        val workDir = File(getApplication<Application>().filesDir, "monero-wallet2")
-            .apply { mkdirs() }
+        // 每个地址独立目录，避免不同观察账户覆盖 wallet2 缓存。
+        val workDir = File(
+            File(getApplication<Application>().filesDir, "monero-wallet2"),
+            account.address
+        ).apply { mkdirs() }
         val wallet = try {
             MoneroWatchWallet.watchOnly(
                 MoneroNetwork.MAINNET,
@@ -1363,9 +1378,13 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         moneroSendError = null
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { openMoneroWallet(restoreHeight).sync() }
+                runCatching { openMoneroWallet(restoreHeight, allowDuringSync = true).sync() }
             }
             moneroSyncing = false
+            if (moneroClosePending) {
+                moneroClosePending = false
+                closeMoneroWallet()
+            }
             result.onSuccess { moneroSyncHeight = it }.onFailure {
                 moneroSendError = it.message ?: str(R.string.wvm_monero_sync_failed)
                 message = moneroSendError
@@ -1389,6 +1408,11 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         val destination = address.trim()
         if (!MoneroAddress.isValid(destination, MoneroNetwork.MAINNET)) {
             moneroSendError = str(R.string.wvm_monero_destination_invalid)
+            onResult(false)
+            return
+        }
+        if (MoneroAddress.decode(destination)?.type == MoneroAddressType.INTEGRATED) {
+            moneroSendError = str(R.string.wvm_monero_integrated_unsupported)
             onResult(false)
             return
         }

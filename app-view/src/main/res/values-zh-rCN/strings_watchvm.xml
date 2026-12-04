@@ -250,4 +250,6 @@
     <string name="wvm_monero_broadcast_ok">Monero 交易已广播：%1$s</string>
     <string name="wvm_monero_amount_invalid">Monero 金额无效</string>
     <string name="wvm_monero_destination_invalid">Monero 收款地址无效</string>
+    <string name="wvm_monero_busy">Monero 钱包正在同步，请等待完成</string>
+    <string name="wvm_monero_integrated_unsupported">暂不支持 Monero 集成地址</string>
 </resources>
