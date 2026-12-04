@@ -2,7 +2,7 @@
 
 # GapVault
 
-GapVault 是轻量 Android 冷钱包。私钥保存在离线设备，交易由联网设备构造和广播，两端通过二维码交换数据。
+GapVault 是轻量 Android 冷钱包，旨在支持不同网络的生态，兼容各网络的独特功能，例如 TRON 多签与质押。私钥保存在离线设备，交易由联网设备构造和广播，两端通过二维码交换数据。
 
 冷端不声明 `INTERNET` 权限，观察端不接触私钥。两端各为一个单 Activity 应用，不含账户体系、推送、统计与内置节点。
 
@@ -76,12 +76,6 @@ dApp 请求使用 `GVD1`、`GVS1` 信封。冷端完整解码交易后展示字�
 
 | 文件 | 内容 |
 |---|---|
-| [docs/requirements.md](docs/requirements.md) | 需求基线 |
-| [docs/multisig.md](docs/multisig.md) | BTC 描述符多签与 PSBT |
-| [docs/chain-adapters.md](docs/chain-adapters.md) | 各链能力矩阵 |
-| [docs/chain-icons.md](docs/chain-icons.md) | 链图标规范 |
-| [docs/security-review.md](docs/security-review.md) | 安全设计与威胁模型 |
-| [docs/progress.md](docs/progress.md) | 开发状态、节点配置 |
 | [SECURITY.md](SECURITY.md) | 漏洞报告 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本记录 |
 

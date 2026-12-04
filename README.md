@@ -2,7 +2,7 @@ English | [简体中文](README.zh-CN.md)
 
 # GapVault
 
-GapVault is a lightweight Android cold wallet. Private keys stay on the offline device; transactions are built and broadcast on a networked device; the two devices exchange data through QR codes only.
+GapVault is a lightweight Android cold wallet intended to support the ecosystems of different networks and their network-specific features, including TRON multisig and staking. Private keys stay on the offline device; transactions are built and broadcast on a networked device; the two devices exchange data through QR codes only.
 
 The cold app declares no `INTERNET` permission, and the view app never holds private keys. Both are single-activity apps with no account system, push, analytics, or built-in node.
 
@@ -77,12 +77,6 @@ dApp requests use the `GVD1` and `GVS1` envelopes. The cold app displays transac
 
 | File | Content |
 |---|---|
-| [docs/requirements.md](docs/requirements.md) | Requirements baseline |
-| [docs/multisig.md](docs/multisig.md) | BTC descriptor multisig and PSBT |
-| [docs/chain-adapters.md](docs/chain-adapters.md) | Per-chain capability matrix |
-| [docs/chain-icons.md](docs/chain-icons.md) | Chain icon rules |
-| [docs/security-review.md](docs/security-review.md) | Security design and threat model |
-| [docs/progress.md](docs/progress.md) | Development status and node configuration |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
 
