@@ -2,41 +2,9 @@
 <!-- English is the default locale. Keep keys in sync with values-zh-rCN/strings.xml. -->
 <resources>
     <string name="app_name">GapVault</string>
-    <string name="app_subtitle">Cold wallet · multi-chain signing</string>
-    <string name="tab_wallet">Wallet</string>
-    <string name="tab_sign">Sign</string>
-    <string name="tab_settings">Settings</string>
-
-    <!-- Vault setup / unlock -->
-    <string name="vault_setup_title">Vault setup</string>
-    <string name="vault_setup_no_sim">The cold app declares no network permission</string>
-    <string name="vault_setup_no_usb">Keys and recovery phrases stay on this device</string>
-    <string name="vault_setup_offline_backup">No account, no analytics, no cloud backup</string>
-    <string name="vault_setup_password_title">Set access password</string>
-    <string name="vault_setup_password_hint">Access password (at least 8 characters)</string>
-    <string name="vault_setup_password_confirm">Confirm password</string>
-    <string name="vault_setup_password_mismatch">Passwords do not match</string>
-    <string name="vault_setup_create">Create vault</string>
-    <string name="vault_setup_creating">Creating vault…</string>
-    <string name="vault_unlock_title">Vault locked</string>
-    <string name="vault_unlock_password">Access password</string>
-    <string name="vault_unlock_button">Unlock</string>
-    <string name="vault_unlocking">Unlocking…</string>
-    <string name="vault_unlock_biometric">Unlock with biometrics or device credential</string>
-    <string name="vault_locked_badge">Vault locked</string>
-    <string name="vault_unlocked_badge">Vault unlocked · offline signing</string>
-    <string name="vault_dapp_badge">Signing request · offline signing</string>
-    <string name="vault_settings_badge">Settings</string>
     <string name="lock_now">Lock now</string>
 
     <!-- Wallet hub -->
-    <string name="hub_networks">Networks</string>
-    <string name="hub_management">Wallet &amp; backup management</string>
-    <string name="hub_records">Signing records</string>
-    <string name="hub_wallet_mnemonic">Recovery phrase wallet</string>
-    <string name="hub_wallet_private_key">Private key wallet</string>
-    <string name="hub_wallet_multisig">BTC multisig wallet</string>
-    <string name="hub_add_address">Add address</string>
     <string name="hub_address_preview">Preview · not saved</string>
     <string name="hub_address_saved">Saved</string>
     <string name="hub_deriving">Deriving…</string>
@@ -44,57 +12,23 @@
     <string name="hub_rename_address">Rename address #%1$d</string>
     <string name="hub_address_label_hint">Label (leave empty for default)</string>
     <string name="hub_address_delete_confirm">This only removes record #%1$d from the cold device; on-chain funds are not affected. The same index can be derived again.</string>
-    <string name="hub_wallet_deleted">Wallet deleted</string>
-    <string name="hub_phrase_imported">Recovery phrase wallet imported: %1$s</string>
 
     <!-- Wallet management -->
-    <string name="wallet_seeds_title">Recovery phrase wallets</string>
-    <string name="wallet_keys_title">Imported private keys</string>
-    <string name="wallet_multisig_title">BTC multisig wallets</string>
-    <string name="wallet_import_seed">Import recovery phrase</string>
-    <string name="wallet_create_seed">Create recovery phrase</string>
-    <string name="wallet_import_key">Import private key</string>
-    <string name="wallet_address_detail">Address detail</string>
-    <string name="wallet_view_backup">View backup</string>
     <string name="wallet_delete">Delete</string>
-    <string name="wallet_import_key_title">Import private key</string>
     <string name="wallet_select_chain">Select chain</string>
-    <string name="wallet_key_name_hint">Name (optional)</string>
-    <string name="wallet_key_secret_hint">Private key</string>
-    <string name="wallet_key_import">Import</string>
-    <string name="wallet_key_import_failed">Import failed</string>
     <string name="wallet_cancel">Cancel</string>
     <string name="wallet_close">Close</string>
     <string name="wallet_rename">Rename</string>
     <string name="wallet_qr">QR code</string>
     <string name="wallet_backup_words">Official backup words</string>
 
-    <!-- Signing -->
-    <string name="sign_title">Sign</string>
-    <string name="sign_scan_hint">Scan a request from the watch-only app</string>
-    <string name="sign_unknown_tx">Unknown transaction. Sign with caution.</string>
-    <string name="sign_risk_ack">I understand the risk and want to continue</string>
-    <string name="sign_data_calldata">Calldata / Input</string>
-    <string name="sign_data_bytecode">Contract Bytecode</string>
-    <string name="sign_data_raw">Raw transaction data</string>
-    <string name="sign_copy">Copy</string>
-    <string name="sign_expand">Show all</string>
-    <string name="sign_collapse">Collapse</string>
-    <string name="sign_confirm">Confirm and sign</string>
-    <string name="sign_signing">Signing…</string>
-
     <!-- Settings -->
-    <string name="settings_title">Settings</string>
-    <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">Follow system</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">Follow system</string>
     <string name="settings_auto_lock">Auto-lock after inactivity</string>
-    <string name="settings_security_policy">Signing authentication</string>
-    <string name="settings_security_check">Device security check</string>
-    <string name="settings_reset_baseline">Reset APK signature baseline</string>
     <string name="settings_wipe">Destroy vault</string>
 
     <!-- Security gate -->
@@ -137,5 +71,4 @@
     <string name="security_hide_detail">Hide detail</string>
     <string name="security_continue">Continue anyway</string>
     <string name="security_exit">Exit app</string>
-    <string name="security_signature_mismatch">Signature mismatch</string>
 </resources>

@@ -17,7 +17,6 @@
     <string name="qr_copied">已复制</string>
     <string name="qr_confirm_show">我已确认，显示</string>
     <string name="qr_privacy_notice">请确认周围无人、无摄像头，设备未录屏。禁止截图、拍照或复制到剪贴板。</string>
-    <string name="qr_pending_confirmation">待确认</string>
     <string name="qr_rate_unknown">无法估算</string>
     <string name="qr_warning_missing_prevout">缺少输入的前序交易信息，无法核对金额与手续费</string>
     <string name="qr_warning_foreign_input">存在不属于当前钱包的输入</string>

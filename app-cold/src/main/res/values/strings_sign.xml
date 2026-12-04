@@ -13,16 +13,7 @@
     <string name="signsc_biometric_unavailable">Biometric verification is enabled, but it is unavailable on this device</string>
     <string name="signsc_gate_hint_biometric_done">Biometric verification complete. Enter your access password.</string>
     <string name="signsc_gate_hint_password">Your access password is required before signing.</string>
-    <string name="signsc_gate_default_hint">This sensitive action requires re-verification.</string>
-    <string name="signsc_biometric_or_device">Biometrics or device credential</string>
-    <string name="signsc_verify_continue">Verify to continue</string>
-    <string name="signsc_or_password">Or enter your access password</string>
-    <string name="signsc_password_label">Access password</string>
-    <string name="signsc_verifying">Verifying…</string>
-    <string name="signsc_password_wrong">Incorrect password</string>
-    <string name="signsc_confirm">Confirm</string>
     <string name="signsc_cancel">Cancel</string>
-    <string name="signsc_close">Close</string>
 
     <!-- Sensitive action gate -->
     <string name="auth_gate_sensitive_hint">This action requires your access password and biometric/device credential.</string>
@@ -36,7 +27,6 @@
     <string name="auth_gate_biometric_subtitle">Verify to continue</string>
     <string name="auth_gate_second_verified">Second factor verified</string>
     <string name="auth_gate_second_required">Complete both authentication steps first.</string>
-    <string name="auth_gate_second_unavailable">No biometric or device credential is configured.</string>
         <string name="auth_gate_step_fallback">Step 2 · Risk confirmation</string>
     <string name="auth_gate_second_fallback">No biometric or device credential is configured. You can continue with the vault password alone after confirming the risk.</string>
     <string name="auth_gate_risk_ack">I understand and accept the reduced protection.</string>
@@ -136,5 +126,4 @@
     <string name="signsc_monero_destinations">Destinations</string>
     <string name="signsc_monero_risk">I have verified every destination address and the fee</string>
     <string name="signsc_monero_signed">Monero signed transaction</string>
-    <string name="signsc_monero_signed_hint">Scan this QR with GapVault View to broadcast the signed transaction.</string>
 </resources>

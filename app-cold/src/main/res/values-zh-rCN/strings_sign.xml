@@ -13,16 +13,7 @@
     <string name="signsc_biometric_unavailable">已启用生物识别验证，但当前设备不可用</string>
     <string name="signsc_gate_hint_biometric_done">已完成生物识别验证，请输入自定义密码。</string>
     <string name="signsc_gate_hint_password">签名前需要验证自定义密码。</string>
-    <string name="signsc_gate_default_hint">敏感操作需要重新验证身份。</string>
-    <string name="signsc_biometric_or_device">生物识别或设备密码</string>
-    <string name="signsc_verify_continue">验证后继续</string>
-    <string name="signsc_or_password">或输入自定义密码</string>
-    <string name="signsc_password_label">自定义密码</string>
-    <string name="signsc_verifying">验证中…</string>
-    <string name="signsc_password_wrong">口令错误</string>
-    <string name="signsc_confirm">确认</string>
     <string name="signsc_cancel">取消</string>
-    <string name="signsc_close">关闭</string>
 
     <!-- 敏感操作双因素验证 -->
     <string name="auth_gate_sensitive_hint">该操作需要自定义密码与生物识别/设备密码双重验证。</string>
@@ -36,7 +27,6 @@
     <string name="auth_gate_biometric_subtitle">验证后继续</string>
     <string name="auth_gate_second_verified">第二因素已验证</string>
     <string name="auth_gate_second_required">请先完成两步验证。</string>
-    <string name="auth_gate_second_unavailable">设备未设置生物识别或锁屏。</string>
         <string name="auth_gate_step_fallback">第 2 步 · 风险确认</string>
     <string name="auth_gate_second_fallback">设备未设置生物识别或锁屏凭据。确认风险后，可仅凭保险库密码继续。</string>
     <string name="auth_gate_risk_ack">我了解并接受保护强度降低。</string>
@@ -136,5 +126,4 @@
     <string name="signsc_monero_destinations">收款输出</string>
     <string name="signsc_monero_risk">我已核对全部收款地址与手续费</string>
     <string name="signsc_monero_signed">Monero 已签名交易</string>
-    <string name="signsc_monero_signed_hint">使用 GapVault View 扫描二维码以广播已签名交易。</string>
 </resources>

@@ -140,7 +140,6 @@
     <string name="wvm_broadcast_cosmos_failed">Cosmos 广播失败：%1$s</string>
     <string name="wvm_broadcast_xrp_success">XRP 交易已广播：%1$s</string>
     <string name="wvm_broadcast_xrp_failed">XRP 广播失败：%1$s</string>
-    <string name="wvm_tx_expired_rebuilt">交易已过期，已重新生成请求，请重新扫码签名。</string>
     <string name="wvm_tx_expired_retry">交易已过期，请重新发起转账以刷新区块引用。</string>
     <string name="wvm_broadcast_ton_success">TON 交易已广播：%1$s</string>
     <string name="wvm_broadcast_ton_failed">TON 广播失败：%1$s</string>

@@ -35,8 +35,6 @@
     <string name="hubsc_select_wallet">选择钱包</string>
     <string name="hubsc_empty_wallets">当前网络暂无可用钱包。可在“钱包与备份管理”中创建助记词或导入私钥。</string>
     <string name="hubsc_edit_wallet_info">编辑钱包信息</string>
-    <string name="hubsc_cd_edit_wallet">编辑钱包名称与备注</string>
-    <string name="hubsc_count_managed_addresses">%1$d 个已管理地址</string>
     <string name="hubsc_wallet_detail">钱包详情</string>
     <string name="hubsc_select_address">选择地址</string>
     <string name="hubsc_wallet_record_missing">钱包记录不存在或已损坏。</string>

@@ -35,8 +35,6 @@
     <string name="hubsc_select_wallet">Select wallet</string>
     <string name="hubsc_empty_wallets">No wallets on this network yet. Create a recovery phrase wallet or import a private key under \"Wallet &amp; backup management\".</string>
     <string name="hubsc_edit_wallet_info">Edit wallet info</string>
-    <string name="hubsc_cd_edit_wallet">Edit wallet name and note</string>
-    <string name="hubsc_count_managed_addresses">%1$d managed addresses</string>
     <string name="hubsc_wallet_detail">Wallet details</string>
     <string name="hubsc_select_address">Select address</string>
     <string name="hubsc_wallet_record_missing">Wallet record is missing or corrupted.</string>

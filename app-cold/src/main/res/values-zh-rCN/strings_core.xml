@@ -16,7 +16,6 @@
     <string name="core_wallet_delete_failed">删除钱包失败</string>
     <string name="core_wallet_create_failed">创建钱包失败</string>
     <string name="core_wallet_created">钱包已创建</string>
-    <string name="core_seed_account_derived">已派生 %1$s 地址 #%2$d</string>
     <string name="core_address_derive_failed">派生地址失败</string>
     <string name="core_label_save_failed">保存标签失败</string>
     <string name="core_wallet_info_save_failed">保存钱包信息失败</string>
@@ -34,7 +33,6 @@
     <string name="core_private_key_import_failed">导入私钥失败</string>
     <string name="core_private_key_delete_failed">删除私钥失败</string>
     <string name="core_select_wallet_required">请选择至少一个钱包</string>
-    <string name="core_wallets_exported">已导出 %1$d 个钱包与 %2$d 个导入账户</string>
     <string name="core_address_label_save_failed">保存地址标签失败</string>
     <string name="core_psbt_parse_failed">PSBT 解析失败：%1$s</string>
     <string name="core_no_wallet_matched">未匹配到本机钱包，请核对二维码来源</string>

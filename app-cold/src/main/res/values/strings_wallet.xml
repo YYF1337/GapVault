@@ -12,7 +12,6 @@
     <string name="walletsc_create_multisig_wallet">New multisig wallet</string>
     <string name="walletsc_default_p2wsh_note">Defaults to native SegWit multisig (P2WSH), 2-of-N with the keys below. Advanced options can change script type and threshold.</string>
     <string name="walletsc_advanced_options">Advanced options</string>
-    <string name="walletsc_export_to_watcher">Export wallets to viewer</string>
     <string name="walletsc_import_key_section_title">Imported private keys</string>
     <string name="walletsc_import_key_section_subtitle">Imported per chain, stored encrypted on the cold device, only addresses exported</string>
     <string name="walletsc_import_key_empty_hint">No private keys imported yet. Supports hex, WIF, Base58 and Solana 64-byte formats.</string>
@@ -35,7 +34,6 @@
 
     <!-- Hero -->
     <string name="walletsc_hero_badge">GAPVAULT · Cold device</string>
-    <string name="walletsc_hero_summary">%1$d wallets · %2$d seeds</string>
     <plurals name="walletsc_wallet_count">
         <item quantity="one">%1$d wallet</item>
         <item quantity="other">%1$d wallets</item>
@@ -97,8 +95,6 @@
     <string name="walletsc_threshold_m">Threshold m</string>
     <string name="walletsc_local_seeds">Local seeds</string>
     <string name="walletsc_seed_chip_label">%1$s (%2$d words)</string>
-    <string name="walletsc_local_pubkey">Local public key (give to the coordinator)</string>
-    <string name="walletsc_pubkey_secondary">Derivation path %1$s · fingerprint %2$s</string>
     <string name="walletsc_other_cosigners_hint">Other co-signer public keys, one per line</string>
     <string name="walletsc_cosigner_format_hint">Format: starts with [master fingerprint/path], e.g. [73c5da0a/48\'/0\'/0\'/2\']xpub…; exportable from wallet apps such as Sparrow or Nunchuk.</string>
     <string name="walletsc_create_failed">Creation failed</string>

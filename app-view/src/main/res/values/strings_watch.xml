@@ -115,9 +115,7 @@
     <string name="watch_tron_lock_days">Lock days (min 3)</string>
     <string name="watch_tron_lock_hint">Locked resource cannot be reclaimed until the period expires.</string>
     <string name="watch_tron_delegate">Delegate</string>
-    <string name="watch_tron_undelegate">Undelegate</string>
     <string name="watch_tron_vote_title">Voting</string>
-    <string name="watch_tron_witness">Super representative</string>
     <string name="watch_tron_vote_count">Votes</string>
     <string name="watch_tron_vote">Vote</string>
     <string name="watch_tron_claim">Claim voting rewards</string>
@@ -184,7 +182,6 @@
     <string name="watch_tron_permission_key_weight">Weight</string>
     <string name="watch_tron_permission_save">Save</string>
     <string name="watch_tron_permission_cancel">Cancel</string>
-    <string name="watch_tron_permission_invalid">Check the threshold, weights and addresses</string>
     <string name="watch_tron_permission_self_hint">The owner permission must keep this account address; otherwise the cold device refuses to sign.</string>
     <string name="watch_tron_permission_load_hint">Permissions are unavailable. Activate the account or refresh.</string>
     <string name="watch_tron_permission_keys_summary">Threshold %1$d · %2$d keys</string>
@@ -258,7 +255,6 @@
     <string name="watch_import_paste_hint">Paste GVW1 text exported from the cold device, or use the scanner</string>
     <string name="watch_paste_required">Paste the import text first</string>
     <string name="watch_manual_add_title">Add watch address manually</string>
-    <string name="watch_select_network">Select network</string>
     <string name="watch_address_label">Address</string>
     <string name="watch_manual_address_hint">Watching the %1$s address; transactions can be built here and signed by the cold device.</string>
     <string name="watch_address_only_banner">This wallet was imported from a pasted address. Transactions can be built here and signed by the cold device.</string>
@@ -401,7 +397,6 @@
     <string name="watch_scan_signed_psbt">Scan signed PSBT</string>
     <string name="watch_received">Received %1$d%%</string>
     <string name="watch_qr_align_hint">Aim at the cold device screen; multi-frame QR codes are stitched automatically.</string>
-    <string name="watch_not_confirmed">Pending confirmation</string>
     <string name="watch_cosmos_actions">Staking &amp; governance</string>
     <string name="watch_cosmos_validator">Validator (cosmosvaloper…)</string>
     <string name="watch_cosmos_new_validator">New validator</string>

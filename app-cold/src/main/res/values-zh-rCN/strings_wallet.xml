@@ -12,7 +12,6 @@
     <string name="walletsc_create_multisig_wallet">新建多签钱包</string>
     <string name="walletsc_default_p2wsh_note">默认创建原生隔离见证多签（P2WSH），按下方的公钥做 2-of-N；高级选项里可改脚本类型与阈值。</string>
     <string name="walletsc_advanced_options">高级选项</string>
-    <string name="walletsc_export_to_watcher">导出钱包到查看端</string>
     <string name="walletsc_import_key_section_title">导入私钥</string>
     <string name="walletsc_import_key_section_subtitle">按链导入，加密保存在冷端，仅导出地址</string>
     <string name="walletsc_import_key_empty_hint">尚未导入私钥。支持 hex、WIF、Base58 与 Solana 64 字节格式。</string>
@@ -35,7 +34,6 @@
 
     <!-- Hero -->
     <string name="walletsc_hero_badge">GAPVAULT · 冷端</string>
-    <string name="walletsc_hero_summary">%1$d 个钱包 · %2$d 套种子</string>
     <plurals name="walletsc_wallet_count">
         <item quantity="other">%1$d 个钱包</item>
     </plurals>
@@ -95,8 +93,6 @@
     <string name="walletsc_threshold_m">阈值 m</string>
     <string name="walletsc_local_seeds">本机种子</string>
     <string name="walletsc_seed_chip_label">%1$s（%2$d 词）</string>
-    <string name="walletsc_local_pubkey">本机公钥（交给协调方）</string>
-    <string name="walletsc_pubkey_secondary">派生路径 %1$s · 指纹 %2$s</string>
     <string name="walletsc_other_cosigners_hint">其他共同签名方公钥，每行一个</string>
     <string name="walletsc_cosigner_format_hint">格式：以 [主指纹/路径] 开头，例如 [73c5da0a/48\'/0\'/0\'/2\']xpub…，可由 Sparrow、Nunchuk 等观察端导出。</string>
     <string name="walletsc_create_failed">创建失败</string>

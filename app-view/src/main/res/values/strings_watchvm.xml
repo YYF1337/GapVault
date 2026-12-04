@@ -140,7 +140,6 @@
     <string name="wvm_broadcast_cosmos_failed">Cosmos broadcast failed: %1$s</string>
     <string name="wvm_broadcast_xrp_success">XRP transaction broadcast: %1$s</string>
     <string name="wvm_broadcast_xrp_failed">XRP broadcast failed: %1$s</string>
-    <string name="wvm_tx_expired_rebuilt">Transaction expired. A fresh request was generated; scan it again.</string>
     <string name="wvm_tx_expired_retry">Transaction expired. Submit the transfer again to refresh the block reference.</string>
     <string name="wvm_broadcast_ton_success">TON transaction broadcast: %1$s</string>
     <string name="wvm_broadcast_ton_failed">TON broadcast failed: %1$s</string>

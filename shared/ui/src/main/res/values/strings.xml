@@ -17,7 +17,6 @@
     <string name="qr_copied">Copied</string>
     <string name="qr_confirm_show">I confirm, show it</string>
     <string name="qr_privacy_notice">Confirm that no one is around, no camera is pointing at you, and the device is not screen-recording. Screenshots, photos, and copying to the clipboard are prohibited.</string>
-    <string name="qr_pending_confirmation">Pending confirmation</string>
     <string name="qr_rate_unknown">Cannot estimate</string>
     <string name="qr_warning_missing_prevout">Missing previous output info for an input; amounts and fee cannot be verified</string>
     <string name="qr_warning_foreign_input">Contains an input that does not belong to this wallet</string>
