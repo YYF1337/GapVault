@@ -124,6 +124,7 @@ internal fun WatchSettings(vm: WatchViewModel) {
     var xrpUrl by remember(vm.xrpRpc) { mutableStateOf(vm.xrpRpc) }
     var tonUrl by remember(vm.tonApi) { mutableStateOf(vm.tonApi) }
     var moneroUrl by remember(vm.moneroLwsUrl) { mutableStateOf(vm.moneroLwsUrl) }
+    var moneroNode by remember(vm.moneroNodeUrl) { mutableStateOf(vm.moneroNodeUrl) }
     val moneroHttpsError = stringResource(R.string.wvm_monero_lws_https)
     var wcProjectId by remember(vm.walletConnectProjectId) { mutableStateOf(vm.walletConnectProjectId) }
     var deleting by remember { mutableStateOf<WatchWalletConfig?>(null) }
@@ -372,6 +373,33 @@ internal fun WatchSettings(vm: WatchViewModel) {
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+
+        GvCard {
+            Text(
+                stringResource(R.string.watch_monero_node_title),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.watch_monero_node_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = moneroNode,
+                onValueChange = { moneroNode = it },
+                label = { Text("monerod") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_monero_node_save),
+                onClick = { vm.updateMoneroNode(moneroNode) },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         SectionHeader(stringResource(R.string.watch_section_connect))

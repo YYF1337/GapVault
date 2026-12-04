@@ -313,6 +313,21 @@ class WatchStore(context: Context) {
             prefs.edit().putString(KEY_MONERO_LWS, value.trim().trimEnd('/')).apply()
         }
 
+    /** monerod JSON-RPC 节点；wallet2 观察钱包用它同步区块并领取环成员。 */
+    var moneroNodeUrl: String
+        get() = prefs.getString(KEY_MONERO_NODE, DEFAULT_MONERO_NODE).orEmpty()
+            .ifBlank { DEFAULT_MONERO_NODE }
+        set(value) {
+            prefs.edit().putString(KEY_MONERO_NODE, value.trim().trimEnd('/')).apply()
+        }
+
+    fun moneroRestoreHeight(address: String): Long =
+        prefs.getLong(KEY_MONERO_HEIGHT + address, 0L)
+
+    fun setMoneroRestoreHeight(address: String, height: Long) {
+        prefs.edit().putLong(KEY_MONERO_HEIGHT + address, height).apply()
+    }
+
     /** WalletConnect Project ID；优先使用设置页保存的值。 */
     var walletConnectProjectId: String
         get() = prefs.getString(KEY_WC_PROJECT, null).orEmpty().ifBlank {
@@ -400,6 +415,8 @@ class WatchStore(context: Context) {
         const val KEY_XRP_RPC = "xrp_rpc"
         const val KEY_TON_API = "ton_api"
         const val KEY_MONERO_LWS = "monero_lws"
+        const val KEY_MONERO_NODE = "monero_node"
+        const val KEY_MONERO_HEIGHT = "monero_height_"
         const val KEY_WC_PROJECT = "wc_project"
         const val KEY_TOKENS = "tokens"
         const val KEY_TXS = "transactions"
@@ -412,5 +429,6 @@ class WatchStore(context: Context) {
         const val DEFAULT_XRP_RPC = "https://xrpl.ws"
         const val DEFAULT_TON_API = "https://toncenter.com/api/v2"
         const val DEFAULT_MONERO_LWS = "https://lws.monero.stackwallet.com"
+        const val DEFAULT_MONERO_NODE = "https://node.moneroworld.com:18089"
     }
 }

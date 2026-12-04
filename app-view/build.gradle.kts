@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    kotlin("android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -72,6 +71,13 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    sourceSets {
+        getByName("main") {
+            // Monero wallet2 由 native/monero/build.sh 生成；缺少产物时构建仍可通过。
+            jniLibs.srcDir(rootProject.file("native/monero/out"))
+        }
     }
 
     compileOptions {

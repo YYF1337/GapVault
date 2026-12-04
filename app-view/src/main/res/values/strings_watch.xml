@@ -422,4 +422,18 @@
     <string name="watch_address_readonly_hint">This BTC address is watch-only; sending goes through the multisig/single-sig wallet flow.</string>
     <string name="watch_address_send_hint">BTC sends start on the cold device: build and sign the PSBT there, then scan the signature back on the matching wallet page.</string>
     <string name="watch_activity_empty">No transactions for this address yet</string>
+    <!-- Monero wallet2 offline signing -->
+    <string name="watch_monero_offline_title">Monero offline signing</string>
+    <string name="watch_monero_offline_hint">Sync the watch-only wallet from a monerod node, build the unsigned transaction here, then scan it with the cold device.</string>
+    <string name="watch_monero_restore_height">Restore height</string>
+    <string name="watch_monero_sync">Sync wallet</string>
+    <string name="watch_monero_synced_height">Scanned height %1$d</string>
+    <string name="watch_monero_destination">Recipient address</string>
+    <string name="watch_monero_amount">Amount (XMR)</string>
+    <string name="watch_monero_build">Build unsigned transaction</string>
+    <string name="watch_monero_unsigned_ready">Scan this QR with the cold device</string>
+    <string name="watch_monero_scan_signed">Scan signed transaction</string>
+    <string name="watch_monero_node_title">Monerod node</string>
+    <string name="watch_monero_node_hint">Used only for wallet2 block scanning and broadcasting. HTTPS is required.</string>
+    <string name="watch_monero_node_save">Save node</string>
 </resources>
