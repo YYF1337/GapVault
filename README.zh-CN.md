@@ -95,3 +95,16 @@ CI 执行核心测试、两端单测、Android lint、debug 与 release 构建�
 ## 状态
 
 版本 0.1.0。采用 Apache-2.0 许可证，见 [LICENSE](LICENSE)。第三方组件见 [THIRD_PARTY.md](THIRD_PARTY.md)。缺陷通过 issue 反馈。
+
+## 捐赠
+
+| 网络 | 地址 |
+|---|---|
+| Bitcoin（Native SegWit） | `bc1qnfymjzxnac3c9d9rpam9gnfemtdr7k2nclcvuz` |
+| Bitcoin（Taproot） | `bc1pwljhwsjuaqz3zkjdae6cx7dglwct3d7nqlq8acxsc490g6shffqqaeh3kf` |
+| Ethereum | `0xd2519a2d9C4B01A9CD7e0931Dfba5ca7469110EA` |
+| TRON | `TV9GfAgQkAJs38WMLkdpfeDPjSfAyzoeuU` |
+| Solana | `4EGJwQ1XkwpQQifUFY5QYTYSx2ybDagpMNSXVcxfJ88c` |
+| TON | `UQDm8wrXxPmO9u8GjUhM4on0BTQGZ43JM-eAj08s4W1jUk7I` |
+
+请仅在对应网络转入资产。
