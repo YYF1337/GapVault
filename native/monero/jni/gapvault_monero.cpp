@@ -194,28 +194,28 @@ std::string describe_unsigned(wallet2 &wallet, const std::string &payload) {
 extern "C" {
 
 JNIEXPORT jlong JNICALL
-Java_org_gapvault_core_monero_MoneroNative_nativeCreateFromMnemonic(
-    JNIEnv *env, jclass, jint network, jbyteArray mnemonic, jbyteArray password,
+Java_org_gapvault_core_monero_MoneroNative_nativeCreateFromSpendKey(
+    JNIEnv *env, jclass, jint network, jbyteArray spend_key, jbyteArray password,
     jstring work_dir) {
     try {
         const cryptonote::network_type nettype = network_of(network);
-        epee::wipeable_string words = to_secret(env, mnemonic);
+        std::vector<uint8_t> key_bytes = to_bytes(env, spend_key);
+        if (key_bytes.size() != sizeof(crypto::secret_key)) {
+            throw std::runtime_error("invalid monero spend key");
+        }
+        crypto::secret_key recovery_key{};
+        memcpy(&recovery_key, key_bytes.data(), key_bytes.size());
+        memset(key_bytes.data(), 0, key_bytes.size());
         epee::wipeable_string secret = to_secret(env, password);
         const std::string directory = to_string(env, work_dir);
         if (directory.empty()) {
             throw std::runtime_error("work directory is required");
-        }
-        crypto::secret_key recovery_key;
-        std::string language;
-        if (!crypto::ElectrumWords::words_to_bytes(words, recovery_key, language)) {
-            throw std::runtime_error("invalid monero mnemonic");
         }
         auto handle = std::make_unique<WalletHandle>();
         handle->path = directory + "/wallet";
         remove_wallet_files(handle->path);
         handle->wallet = std::make_unique<wallet2>(nettype, 1, true);
         handle->wallet->generate(handle->path, secret, recovery_key, true, false, false);
-        handle->wallet->set_seed_language(language);
         handle->wallet->set_offline(true);
         handle->password = std::move(secret);
         return reinterpret_cast<jlong>(handle.release());

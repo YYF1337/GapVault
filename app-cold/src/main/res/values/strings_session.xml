@@ -53,4 +53,8 @@
     <string name="sess_hex_length_invalid">Invalid hex length</string>
     <string name="sess_vault_write_failed">Failed to write vault</string>
     <string name="sess_use_custom_password">Use custom password</string>
+    <string name="sess_monero_address_invalid">Invalid Monero address</string>
+    <string name="sess_monero_wallet_not_found">No matching Monero wallet</string>
+    <string name="sess_monero_not_prepared">Monero transaction is not ready</string>
+    <string name="sess_monero_risk_unconfirmed">Confirm the Monero transaction risks first</string>
 </resources>

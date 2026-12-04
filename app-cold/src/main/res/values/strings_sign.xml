@@ -125,4 +125,16 @@
     <string name="signsc_tx_id">Transaction ID</string>
     <string name="signsc_input">Input</string>
     <string name="signsc_output">Output</string>
+    <!-- Monero offline signing -->
+    <string name="signsc_monero_label">Monero unsigned transaction</string>
+    <string name="signsc_monero_address">Wallet address</string>
+    <string name="signsc_monero_inputs">%1$d inputs · ring %2$d</string>
+    <string name="signsc_monero_fee">Fee</string>
+    <string name="signsc_monero_payment">Payment</string>
+    <string name="signsc_monero_change">Change</string>
+    <string name="signsc_monero_unlock">Unlock height %1$d</string>
+    <string name="signsc_monero_destinations">Destinations</string>
+    <string name="signsc_monero_risk">I have verified every destination address and the fee</string>
+    <string name="signsc_monero_signed">Monero signed transaction</string>
+    <string name="signsc_monero_signed_hint">Scan this QR with GapVault View to broadcast the signed transaction.</string>
 </resources>

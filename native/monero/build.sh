@@ -177,6 +177,20 @@ make install
 popd >/dev/null
 rm -rf "$WORK_ROOT/unbound" "$WORK_ROOT/unbound.tar.gz"
 
+echo "== libzmq =="
+fetch "https://github.com/zeromq/libzmq/releases/download/v4.3.2/zeromq-4.3.2.tar.gz" \
+  "$WORK_ROOT/zmq.tar.gz"
+rm -rf "$WORK_ROOT/zmq"
+mkdir -p "$WORK_ROOT/zmq"
+tar -xzf "$WORK_ROOT/zmq.tar.gz" -C "$WORK_ROOT/zmq" --strip-components=1
+pushd "$WORK_ROOT/zmq" >/dev/null
+CC=clang CXX=clang++ ./configure --host="$TOOLCHAIN_TRIPLE" --prefix="$PREFIX" \
+  --enable-static --disable-shared
+make -j"$NPROC"
+make install
+popd >/dev/null
+rm -rf "$WORK_ROOT/zmq" "$WORK_ROOT/zmq.tar.gz"
+
 echo "== monero =="
 if [[ ! -d "$SOURCE_DIR/.git" ]]; then
   rm -rf "$SOURCE_DIR"

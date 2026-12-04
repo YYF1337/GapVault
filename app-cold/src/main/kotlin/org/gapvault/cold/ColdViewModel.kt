@@ -31,6 +31,9 @@ import org.gapvault.core.dapp.DappEnvelope
 import org.gapvault.core.dapp.DappRequest
 import org.gapvault.core.dapp.DappSignature
 import org.gapvault.core.evm.EvmKey
+import org.gapvault.core.monero.MoneroQr
+import org.gapvault.core.monero.MoneroSignedResult
+import org.gapvault.core.monero.MoneroUnsignedReview
 import org.gapvault.core.vault.WalletMatcher
 import org.gapvault.core.vault.BtcSingleSigProfile
 import org.gapvault.core.vault.WalletProfile
@@ -119,6 +122,18 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var dappError by mutableStateOf<String?>(null)
         private set
+
+    var moneroAddress by mutableStateOf<String?>(null)
+        private set
+    var moneroReview by mutableStateOf<MoneroUnsignedReview?>(null)
+        private set
+    var moneroSigned by mutableStateOf<MoneroSignedResult?>(null)
+        private set
+    var moneroSigning by mutableStateOf(false)
+        private set
+    var moneroError by mutableStateOf<String?>(null)
+        private set
+    private var moneroPendingText by mutableStateOf<String?>(null)
     private var dappDigest: String? = null
 
     fun clearMessage() {
@@ -917,6 +932,10 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onDappRaw(raw: String) {
         val text = raw.trim()
+        if (text.startsWith(MoneroQr.UNSIGNED_PREFIX)) {
+            onMoneroUnsigned(text)
+            return
+        }
         val request = runCatching { DappDecoder.decode(text) }.getOrElse {
             message = it.message ?: getApplication<Application>().getString(R.string.core_dapp_parse_failed)
             return
@@ -957,6 +976,73 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
         dappAccount = null
         dappError = null
         dappDigest = null
+    }
+
+    // ---- Monero 离线签名 ----
+
+    fun onMoneroUnsigned(text: String) {
+        val decoded = MoneroQr.decodeUnsigned(text)
+        if (decoded == null) {
+            message = getApplication<Application>().getString(R.string.core_monero_parse_failed)
+            return
+        }
+        resetTransaction()
+        resetDapp()
+        resetMonero()
+        moneroPendingText = text
+        moneroAddress = decoded.first
+        val (address, txSet) = decoded
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.Default) {
+                runCatching { session.prepareMoneroSign(address, txSet) }
+            }
+            if (moneroPendingText != text) return@launch
+            outcome.onSuccess { moneroReview = it }
+                .onFailure {
+                    moneroError = it.message
+                        ?: getApplication<Application>().getString(R.string.core_monero_parse_failed)
+                }
+        }
+    }
+
+    /** 使用已核对的交易集签名；调用方须先完成二次认证。 */
+    fun signMonero(acknowledgeRisks: Boolean, onResult: (Boolean) -> Unit = {}) {
+        if (moneroReview == null) {
+            message = moneroError
+                ?: getApplication<Application>().getString(R.string.core_monero_not_ready)
+            onResult(false)
+            return
+        }
+        if (moneroSigning) return
+        moneroSigning = true
+        moneroError = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.Default) {
+                runCatching { session.signMonero(acknowledgeRisks) }
+            }
+            moneroSigning = false
+            result.onSuccess {
+                moneroSigned = it
+                refresh()
+            }.onFailure {
+                moneroError = it.message
+                    ?: getApplication<Application>().getString(R.string.core_monero_sign_failed)
+                message = moneroError
+            }
+            onResult(result.isSuccess)
+        }
+    }
+
+    fun moneroSignedEnvelope(): String? = moneroSigned?.let { MoneroQr.encodeSigned(it) }
+
+    fun resetMonero() {
+        moneroPendingText = null
+        moneroAddress = null
+        moneroReview = null
+        moneroSigned = null
+        moneroSigning = false
+        moneroError = null
+        viewModelScope.launch(Dispatchers.Default) { runCatching { session.cancelMoneroSign() } }
     }
 
     private fun sha256Hex(text: String): String {

@@ -146,9 +146,18 @@ fun formatRate(rate: Double?, unknownLabel: String): String =
 fun AnimatedQr(content: String) {
     val isTextPayload = content.startsWith("GVW1") ||
         content.startsWith("GVD1") ||
-        content.startsWith("GVS1")
+        content.startsWith("GVS1") ||
+        content.startsWith("GVM1") ||
+        content.startsWith("GVM2")
     val frames = remember(content) {
-        if (isTextPayload) TextUr.encode(content) else PsbtUr.encode(content, maxFragmentLen = 120)
+        if (isTextPayload) {
+            TextUr.encode(
+                content,
+                maxFragmentLen = if (content.startsWith("GVM")) 400 else 120
+            )
+        } else {
+            PsbtUr.encode(content, maxFragmentLen = 120)
+        }
     }
     var index by remember(content) { mutableIntStateOf(0) }
 
