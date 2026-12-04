@@ -156,7 +156,7 @@ GapVault/
 │       │   ├── ui/            WalletHub, Sign, SeedDetail, Records, Settings, AuthGate, AppSettings
 │       │   └── vault/         VaultCrypto, VaultStore, VaultSession
 │       └── res/values/themes.xml, res/drawable/ic_launcher.xml
-├── app-watch/                 Android 观察端 GapVault View
+├── app-view/                 Android 观察端 GapVault View
 │   └── src/main/kotlin/org/gapvault/view/
 │       ├── MainActivity.kt
 │       ├── WatchViewModel.kt
@@ -181,7 +181,7 @@ GapVault/
 
 | 组件 | 版本 / 说明 |
 |---|---|
-| Kotlin | 2.1.10 |
+| Kotlin | 2.4.21 |
 | Gradle | 8.11.1，使用 Wrapper |
 | Android Gradle Plugin | 8.7.3 |
 | JDK | 17 |
@@ -210,14 +210,14 @@ GapVault/
 ```bash
 ./gradlew :shared:core:test
 ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission
-./gradlew :app-watch:assembleDebug :app-watch:testDebugUnitTest
+./gradlew :app-view:assembleDebug :app-view:testDebugUnitTest
 ```
 
 产物：
 
 ```
 app-cold/build/outputs/apk/debug/app-cold-debug.apk
-app-watch/build/outputs/apk/debug/app-watch-debug.apk
+app-view/build/outputs/apk/debug/app-view-debug.apk
 ```
 
 CI：`.github/workflows/build.yml`，执行共享核心测试、观察端测试与构建、冷端构建、权限校验。

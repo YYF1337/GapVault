@@ -7,7 +7,7 @@
 
 | 组件 | 说明 |
 |---|---|
-| 观察端 | `app-watch` debug 构建，WalletConnect SDK 1.35.2 |
+| 观察端 | `app-view` debug 构建，WalletConnect SDK 1.35.2 |
 | 冷端 | `app-cold` debug 构建，真实保险库（seed index 0，Argon2id + Keystore） |
 | TON dApp | 自写 Node 模拟器（`tweetnacl` + `https-proxy-agent`），直连 `bridge.tonapi.io` |
 | WC dApp | 官方 `@walletconnect/sign-client` + `global-agent`，经本机代理连 relay |

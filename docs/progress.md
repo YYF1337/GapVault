@@ -9,7 +9,7 @@
 | `:shared:core` | `org.gapvault.core` | 否 | 纯 Kotlin：BTC、UR、助记词、多链地址派生、私钥解析、EVM/TRON 签名、dApp 解码 |
 | `:shared:ui` | `org.gapvault.shared.ui` | 否 | Compose 共享组件、扫码、二维码 |
 | `:app-cold` | `org.gapvault.cold` | 否 | 冷端；无 `INTERNET` 权限 |
-| `:app-watch` | `org.gapvault.view` | 是 | 观察端，应用名 `GapVault View` |
+| `:app-view` | `org.gapvault.view` | 是 | 观察端，应用名 `GapVault View` |
 
 ## 2. 链能力
 
@@ -104,7 +104,7 @@ WALLETCONNECT_PROJECT_ID=你的项目ID
 或环境变量：
 
 ```bash
-WALLETCONNECT_PROJECT_ID=你的项目ID ./gradlew :app-watch:assembleDebug
+WALLETCONNECT_PROJECT_ID=你的项目ID ./gradlew :app-view:assembleDebug
 ```
 
 未配置时观察端显示“未配置 WalletConnect Project ID”，不发起连接。`local.properties` 已在 `.gitignore` 中。
@@ -140,7 +140,7 @@ WALLETCONNECT_PROJECT_ID=你的项目ID ./gradlew :app-watch:assembleDebug
 ```bash
 ./gradlew :shared:core:test
 ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission
-./gradlew :app-watch:assembleDebug :app-watch:testDebugUnitTest
+./gradlew :app-view:assembleDebug :app-view:testDebugUnitTest
 ```
 
 冷端 APK 权限应仅为：

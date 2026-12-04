@@ -79,21 +79,8 @@ class BtcSingleSigWallet private constructor(
     }
 
     /** 完成签名并提取原始交易；用于观察端广播。 */
-    fun finalizeAndExtract(psbtBase64: String): String {
-        val psbt = Psbt(psbtBase64)
-        try {
-            val result = psbt.finalize()
-            require(result.couldFinalize) { "PSBT 签名不足，无法完成" }
-            val finalized = result.psbt
-            try {
-                return finalized.extractTx().serialize().toHex()
-            } finally {
-                finalized.close()
-            }
-        } finally {
-            psbt.close()
-        }
-    }
+    fun finalizeAndExtract(psbtBase64: String): String =
+        requireNotNull(PsbtOps.finalizeAndExtract(psbtBase64)) { "PSBT 签名不足，无法完成" }
 
     private fun defaultSignOptions(): SignOptions = SignOptions(
         trustWitnessUtxo = true,
@@ -184,9 +171,6 @@ class BtcSingleSigWallet private constructor(
         }
     }
 }
-
-private fun List<UByte>.toHex(): String =
-    joinToString("") { it.toString(16).padStart(2, '0') }
 
 private fun String.hexToUByteList(): List<UByte> =
     chunked(2).map { it.toInt(16).toUByte() }

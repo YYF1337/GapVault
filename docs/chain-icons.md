@@ -1,6 +1,6 @@
 # 链图标规范
 
-两端（`app-cold` / `app-watch`）的 `res/drawable-nodpi/ic_chain_*.png` 是同一套素材，必须逐字节一致。
+链图标统一存放在 `shared/ui/src/main/res/drawable-nodpi/`，由 `shared/ui` 的 `chainIconRes` 与 `networkIconRes` 统一映射，冷端与观察端直接复用。
 
 ## 素材要求
 
@@ -15,14 +15,14 @@
 ## 缺图标时
 
 `ChainIcon` 在没有资源时画「品牌色圆盘 + 代币代号前两位」，不会出现空白或方图。
-`Chain.HBAR` 目前走这条兜底路径；拿到官方素材后按上表补 `ic_chain_hbar.png` 并加入两端的
-`chainIconRes` 映射即可。
+`Chain.HBAR` 目前走这条兜底路径；拿到官方素材后按上表补 `ic_chain_hbar.png` 并加入
+`shared/ui` 的 `chainIconRes` 映射即可。
 
 ## EVM 网络
 
 `Chain` 把 EVM 视作单链，但网络列表里的每条 EVM 网络有独立徽标：
-`res/drawable-nodpi/ic_net_<chainId>.png`（如 `ic_net_56.png` 为 BNB Smart Chain），
-由两端各自的 `networkIconRes(network)` 按 `evmChainId` 查表，未配置时回落到
+`shared/ui/src/main/res/drawable-nodpi/ic_net_<chainId>.png`（如 `ic_net_56.png` 为 BNB Smart Chain），
+由 `shared/ui` 的 `networkIconRes(network)` 按 `evmChainId` 查表，未配置时回落到
 `ic_chain_evm`。新增 EVM 网络时补一张 PNG、一条映射，并在 `ChainIcon.kt` 的
 `evmNetworkBrandColor` 里加上它的边缘主色。
 

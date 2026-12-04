@@ -11,7 +11,7 @@ Include the affected component, the preconditions, and reproduction steps. Do no
 ## Scope
 
 - `app-cold`: vault encryption, key handling, signing flow, transaction review, QR protocol.
-- `app-watch`: node configuration, request parsing, broadcasting.
+- `app-view`: node configuration, request parsing, broadcasting.
 - `shared/core`: derivation, PSBT and UR parsing, chain adapters, transaction serialization.
 
 Out of scope: the operating system, device firmware, third-party nodes and RPC providers.
@@ -28,7 +28,7 @@ Out of scope: the operating system, device firmware, third-party nodes and RPC p
 ```bash
 ./gradlew :shared:core:test
 ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission
-./gradlew :app-cold:assembleRelease :app-watch:assembleRelease
+./gradlew :app-cold:assembleRelease :app-view:assembleRelease
 ```
 
 `verifyNoInternetPermission` inspects both debug and release merged manifests. CI runs these checks, Android lint, and Gradle wrapper validation on every push.

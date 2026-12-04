@@ -20,4 +20,4 @@ rootProject.name = "GapVault"
 include(":shared:core")
 include(":shared:ui")
 include(":app-cold")
-include(":app-watch")
+include(":app-view")

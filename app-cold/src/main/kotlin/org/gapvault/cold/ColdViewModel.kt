@@ -11,6 +11,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.gapvault.cold.R
 import org.gapvault.cold.auth.AuthGrant
+import org.gapvault.cold.auth.BiometricProof
+import org.gapvault.cold.auth.PasswordProof
 import org.gapvault.cold.vault.AuthPolicy
 import org.gapvault.cold.vault.BackupType
 import org.gapvault.cold.vault.SeedAccountEntry
@@ -178,13 +180,13 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun unlockWithKeystore(onResult: (Boolean) -> Unit) {
+    fun unlockWithKeystore(proof: BiometricProof, onResult: (Boolean) -> Unit) {
         if (busy) return
         busy = true
         message = null
         viewModelScope.launch {
             val ok = runCatching {
-                withContext(Dispatchers.Default) { session.unlockWithKeystore() }
+                withContext(Dispatchers.Default) { session.unlockWithKeystore(proof) }
             }.getOrElse {
                 message = it.message ?: getApplication<Application>().getString(R.string.core_unlock_failed)
                 false
@@ -200,13 +202,13 @@ class ColdViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun verifyPassword(password: CharArray, onResult: (Boolean) -> Unit) {
+    fun verifyPassword(password: CharArray, onResult: (PasswordProof?) -> Unit) {
         viewModelScope.launch {
-            val ok = runCatching {
+            val proof = runCatching {
                 withContext(Dispatchers.Default) { session.verifyPassword(password) }
-            }.getOrDefault(false)
+            }.getOrNull()
             password.fill('\u0000')
-            onResult(ok)
+            onResult(proof)
         }
     }
 

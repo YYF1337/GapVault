@@ -135,6 +135,10 @@ object NetworkCatalog {
     val hot: List<NetworkDescriptor>
         get() = all.filter { it.hot }
 
+    /** EVM 兼容网络的 chainId 集合；WalletConnect 等协议按此声明支持范围。 */
+    val evmChainIds: Set<Long>
+        get() = all.mapNotNull { it.evmChainId }.toSet()
+
     val defaultOrder: List<String>
         get() = all.map { it.networkKey }
 

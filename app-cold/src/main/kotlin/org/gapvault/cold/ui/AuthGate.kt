@@ -34,7 +34,10 @@ import org.gapvault.cold.ColdViewModel
 import org.gapvault.cold.R
 import org.gapvault.cold.auth.AuthController
 import org.gapvault.cold.auth.AuthGrant
+import org.gapvault.cold.auth.BiometricProof
+import org.gapvault.cold.auth.PasswordProof
 import org.gapvault.cold.auth.SensitiveAction
+import org.gapvault.cold.auth.SensitiveAuthProof
 
 /**
  * 敏感操作前的二次认证。
@@ -55,16 +58,17 @@ internal fun SensitiveActionGate(
     val activity = context as? FragmentActivity
     val auth = remember(activity) { activity?.let { AuthController(it) } }
     val passwordState = rememberPasswordCharsState()
-    var passwordOk by remember { mutableStateOf(false) }
+    var passwordProof by remember { mutableStateOf<PasswordProof?>(null) }
     var verifying by remember { mutableStateOf(false) }
-    var biometricOk by remember { mutableStateOf(false) }
+    var biometricProof by remember { mutableStateOf<BiometricProof?>(null) }
     var riskAck by remember { mutableStateOf(false) }
     val dual = action != null
     val secondFactorAvailable = !dual || (allowBiometric && auth?.isAvailable() == true)
     // 设备没有锁屏/生物识别时不能把功能彻底锁死：退化为密码 + 显式风险确认。
     val passwordOnlyFallback = dual && !secondFactorAvailable
     val canContinue = if (dual) {
-        passwordOk && (biometricOk || (passwordOnlyFallback && riskAck))
+        passwordProof != null &&
+            (biometricProof != null || (passwordOnlyFallback && riskAck))
     } else {
         passwordState.length > 0
     }
@@ -104,19 +108,21 @@ internal fun SensitiveActionGate(
                     state = passwordState,
                     label = stringResource(R.string.auth_gate_password_label),
                     modifier = Modifier.fillMaxWidth(),
-                    onTextChanged = { passwordOk = false }
+                    onTextChanged = { passwordProof = null }
                 )
                 if (dual) {
-                    if (!passwordOk) {
+                    if (passwordProof == null) {
                         TextButton(
                             enabled = passwordState.length > 0 && !verifying,
                             onClick = {
                                 verifying = true
-                                vm.verifyPassword(passwordState.copy()) { ok ->
+                                vm.verifyPassword(passwordState.copy()) { proof ->
                                     verifying = false
                                     passwordState.wipe()
-                                    passwordOk = ok
-                                    if (!ok) vm.showMessage(context.getString(R.string.auth_gate_wrong_password))
+                                    passwordProof = proof
+                                    if (proof == null) {
+                                        vm.showMessage(context.getString(R.string.auth_gate_wrong_password))
+                                    }
                                 }
                             }
                         ) { Text(stringResource(R.string.auth_gate_verify_password)) }
@@ -146,16 +152,16 @@ internal fun SensitiveActionGate(
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-                        !biometricOk -> GvSecondaryButton(
+                        biometricProof == null -> GvSecondaryButton(
                             text = stringResource(R.string.auth_gate_biometric_button),
                             onClick = {
                                 vm.beginAuth()
                                 auth?.authenticate(
                                     title = title,
                                     subtitle = context.getString(R.string.auth_gate_biometric_subtitle),
-                                    onSuccess = {
+                                    onSuccess = { proof ->
                                         vm.endAuth()
-                                        biometricOk = true
+                                        biometricProof = proof
                                     },
                                     onFailure = {
                                         vm.endAuth()
@@ -188,15 +194,34 @@ internal fun SensitiveActionGate(
                 enabled = canContinue && !verifying,
                 onClick = {
                     if (dual) {
-                        val grant = action?.let { AuthGrant.issue(it) }
-                        onAuthorized(grant)
-                        dismiss()
+                        val proof = action?.let { act ->
+                            val password = passwordProof
+                            if (password == null) {
+                                null
+                            } else {
+                                runCatching {
+                                    SensitiveAuthProof.verified(
+                                        action = act,
+                                        password = password,
+                                        biometric = biometricProof,
+                                        fallbackAcknowledged = biometricProof == null &&
+                                            passwordOnlyFallback && riskAck
+                                    )
+                                }.getOrNull()
+                            }
+                        }
+                        if (proof == null) {
+                            vm.showMessage(context.getString(R.string.auth_gate_second_required))
+                        } else {
+                            onAuthorized(AuthGrant.issue(proof))
+                            dismiss()
+                        }
                     } else {
                         verifying = true
-                        vm.verifyPassword(passwordState.copy()) { ok ->
+                        vm.verifyPassword(passwordState.copy()) { proof ->
                             verifying = false
                             passwordState.wipe()
-                            if (ok) {
+                            if (proof != null) {
                                 onAuthorized(null)
                                 onDismiss()
                             } else {

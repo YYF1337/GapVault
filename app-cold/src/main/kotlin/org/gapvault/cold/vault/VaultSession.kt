@@ -3,6 +3,8 @@ package org.gapvault.cold.vault
 import android.content.Context
 import org.gapvault.cold.R
 import org.gapvault.cold.auth.AuthGrant
+import org.gapvault.cold.auth.BiometricProof
+import org.gapvault.cold.auth.PasswordProof
 import org.gapvault.cold.auth.SensitiveAction
 import org.gapvault.core.btc.BtcMultisigWallet
 import org.gapvault.core.btc.BtcAddressType
@@ -149,7 +151,9 @@ class VaultSession(private val context: Context) : AutoCloseable {
     }
 
     @Synchronized
-    fun unlockWithKeystore(): Boolean {
+    fun unlockWithKeystore(proof: BiometricProof): Boolean {
+        if (!proof.isFresh()) return false
+        proof.consume()
         val stored = readEnvelope() ?: return false
         val unwrapped = try {
             VaultCrypto.keystoreDecrypt(stored.keystoreWrap)
@@ -159,24 +163,24 @@ class VaultSession(private val context: Context) : AutoCloseable {
         return load(stored, unwrapped)
     }
 
-    /** 敏感操作前的口令复核，不解锁、不改变状态。 */
+    /** 敏感操作前的口令复核；成功时签发短期密码凭证。 */
     @Synchronized
-    fun verifyPassword(password: CharArray): Boolean {
-        val stored = envelope ?: readEnvelope() ?: return false
+    fun verifyPassword(password: CharArray): PasswordProof? {
+        val stored = envelope ?: readEnvelope() ?: return null
         val passwordKey = try {
             derivePasswordKey(password, stored.salt, stored.argon2)
         } catch (error: Exception) {
-            return false
+            return null
         }
         val unwrapped = try {
             VaultCrypto.aesGcmDecrypt(passwordKey, stored.passwordWrap)
         } catch (error: Exception) {
-            return false
+            return null
         } finally {
             passwordKey.fill(0)
         }
         unwrapped.fill(0)
-        return true
+        return PasswordProof.verified()
     }
 
     @Synchronized

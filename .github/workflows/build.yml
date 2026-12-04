@@ -33,20 +33,20 @@ jobs:
             "build-tools;34.0.0" "build-tools;35.0.0"
 
       - name: Core tests
-        run: ./gradlew :shared:core:test :app-cold:testDebugUnitTest :app-watch:testDebugUnitTest --no-daemon
+        run: ./gradlew :shared:core:test :app-cold:testDebugUnitTest :app-view:testDebugUnitTest --no-daemon
 
       - name: Android lint
-        run: ./gradlew :app-cold:lintDebug :app-watch:lintDebug --no-daemon
+        run: ./gradlew :app-cold:lintDebug :app-view:lintDebug --no-daemon
 
       - name: Build cold app
         run: ./gradlew :app-cold:assembleDebug :app-cold:verifyNoInternetPermission --no-daemon
 
-      - name: Build watch app
-        run: ./gradlew :app-watch:assembleDebug --no-daemon
+      - name: Build view app
+        run: ./gradlew :app-view:assembleDebug --no-daemon
 
       # release 变体使用 debug 签名（CI 无发布密钥库），作为 Release 资产来源。
       - name: Build release variants
-        run: ./gradlew :app-cold:assembleRelease :app-watch:assembleRelease --no-daemon
+        run: ./gradlew :app-cold:assembleRelease :app-view:assembleRelease --no-daemon
 
       - name: Upload APKs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -54,7 +54,7 @@ jobs:
           name: apks
           path: |
             app-cold/build/outputs/apk/**/*.apk
-            app-watch/build/outputs/apk/**/*.apk
+            app-view/build/outputs/apk/**/*.apk
 
       # 构建成功后自动发布 GitHub Release：tag 与标题用最新提交的短 SHA，
       # 不使用版本号；同 SHA 重跑则覆盖资产。PR 与非 main 分支只做校验不发布。
@@ -68,7 +68,7 @@ jobs:
           mkdir -p "$STAGE"
           cp app-cold/build/outputs/apk/release/app-cold-release.apk \
             "$STAGE/GapVault-cold-$TAG.apk"
-          cp app-watch/build/outputs/apk/release/app-watch-release.apk \
+          cp app-view/build/outputs/apk/release/app-view-release.apk \
             "$STAGE/GapVault-view-$TAG.apk"
           NOTES=$(printf 'Automated build of commit `%s`.\n\n- %s' \
             "$GITHUB_SHA" "$(git log -1 --pretty=%s)")

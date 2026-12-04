@@ -5,7 +5,6 @@ import org.bitcoindevkit.Amount
 import org.bitcoindevkit.Connection
 import org.bitcoindevkit.Descriptor
 import org.bitcoindevkit.FeeRate
-import org.bitcoindevkit.FinalizedPsbtResult
 import org.bitcoindevkit.KeychainKind
 import org.bitcoindevkit.Psbt
 import org.bitcoindevkit.SignOptions
@@ -90,44 +89,14 @@ class BtcMultisigWallet private constructor(
     }
 
     /** 合并多个部分签名 PSBT。 */
-    fun combine(vararg psbtBase64: String): String {
-        require(psbtBase64.size >= 2) { "至少需要两个 PSBT" }
-        var merged = Psbt(psbtBase64.first())
-        try {
-            for (i in 1 until psbtBase64.size) {
-                val next = Psbt(psbtBase64[i])
-                val combined = merged.combine(next)
-                next.close()
-                merged.close()
-                merged = combined
-            }
-            return merged.serialize()
-        } finally {
-            merged.close()
-        }
-    }
+    fun combine(vararg psbtBase64: String): String = PsbtOps.combine(*psbtBase64)
 
     /** 完成签名并生成最终 PSBT。 */
-    fun finalize(psbtBase64: String): String {
-        val psbt = Psbt(psbtBase64)
-        try {
-            val result: FinalizedPsbtResult = psbt.finalize()
-            require(result.couldFinalize) { "PSBT 签名不足，无法完成" }
-            return result.psbt.serialize()
-        } finally {
-            psbt.close()
-        }
-    }
+    fun finalize(psbtBase64: String): String = PsbtOps.finalize(psbtBase64)
 
     /** 从已完成签名的 PSBT 提取可广播交易，返回原始交易十六进制。 */
-    fun extractTransaction(psbtBase64: String): String {
-        val psbt = Psbt(psbtBase64)
-        try {
-            return psbt.extractTx().serialize().toHex()
-        } finally {
-            psbt.close()
-        }
-    }
+    fun extractTransaction(psbtBase64: String): String =
+        PsbtOps.extractTransaction(psbtBase64)
 
     override fun close() {
         wallet.close()
@@ -142,9 +111,6 @@ class BtcMultisigWallet private constructor(
         allowGrinding = false
     )
 }
-
-private fun List<UByte>.toHex(): String =
-    joinToString("") { it.toString(16).padStart(2, '0') }
 
 private fun String.hexToUByteList(): List<UByte> =
     chunked(2).map { it.toInt(16).toUByte() }

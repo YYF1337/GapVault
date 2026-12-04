@@ -71,7 +71,9 @@ android {
 
     lint {
         // 资源经运行时拼接（R.string 动态索引），未使用资源报告不可靠。
-        disable += setOf("UnusedResources", "PluralsCandidate")
+        // Kotlin 2.4 UAST 下 StringFormatMatches 会把 Int 格式参数误判为 String；
+        // 该检查在升级 AGP/lint 后应重新启用。
+        disable += setOf("UnusedResources", "PluralsCandidate", "StringFormatMatches")
         abortOnError = true
     }
 }

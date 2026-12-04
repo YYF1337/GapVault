@@ -13,7 +13,7 @@
 ## Checklist
 
 - [ ] `./gradlew :shared:core:test` passes
-- [ ] `./gradlew :app-cold:testDebugUnitTest :app-watch:testDebugUnitTest` passes
+- [ ] `./gradlew :app-cold:testDebugUnitTest :app-view:testDebugUnitTest` passes
 - [ ] New chain decoding/signing logic includes test vectors (normal, boundary, malicious)
 - [ ] Cold app changes do NOT introduce `INTERNET` / `ACCESS_NETWORK_STATE`
       (`./gradlew :app-cold:verifyNoInternetPermission` passes)

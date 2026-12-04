@@ -108,7 +108,7 @@ internal fun SignScreen(vm: ColdViewModel) {
                 auth.authenticate(
                     title = ctx.getString(R.string.signsc_auth_title),
                     subtitle = ctx.getString(R.string.signsc_auth_subtitle),
-                    onSuccess = {
+                    onSuccess = { _ ->
                         vm.endAuth()
                         if (policy.requirePassword) gate = true else performSign(ack)
                     },
