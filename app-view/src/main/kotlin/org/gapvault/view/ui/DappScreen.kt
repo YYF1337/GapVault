@@ -216,9 +216,13 @@ private fun WalletConnectCard(vm: WatchViewModel, onConnect: () -> Unit) {
                         Text(session.name, style = MaterialTheme.typography.bodyMedium)
                         Text(
                             session.chains.joinToString { ref ->
-                                val chainId = ref.removePrefix("eip155:").toLongOrNull()
-                                NetworkCatalog.all
-                                    .firstOrNull { it.evmChainId == chainId }?.displayName ?: ref
+                                if (ref.startsWith("tron:")) {
+                                    "TRON"
+                                } else {
+                                    val chainId = ref.removePrefix("eip155:").toLongOrNull()
+                                    NetworkCatalog.all
+                                        .firstOrNull { it.evmChainId == chainId }?.displayName ?: ref
+                                }
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -247,11 +251,22 @@ private fun WalletConnectCard(vm: WatchViewModel, onConnect: () -> Unit) {
 @Composable
 private fun WcProposalDialog(vm: WatchViewModel, proposal: com.walletconnect.web3.wallet.client.Wallet.Model.SessionProposal) {
     // dApp 只用 optionalNamespaces 时 required 为空，回落到可选链，避免「Chains:」空白。
-    val required = proposal.requiredNamespaces["eip155"]?.chains.orEmpty()
-    val optional = proposal.optionalNamespaces["eip155"]?.chains.orEmpty()
-    val chains = required.ifEmpty { optional }
+    val requiredEvm = proposal.requiredNamespaces["eip155"]?.chains.orEmpty()
+    val optionalEvm = proposal.optionalNamespaces["eip155"]?.chains.orEmpty()
+    val requiredTron = proposal.requiredNamespaces["tron"]?.chains.orEmpty()
+    val optionalTron = proposal.optionalNamespaces["tron"]?.chains.orEmpty()
+    val evmChains = requiredEvm.ifEmpty { optionalEvm }
+    val tronChains = requiredTron.ifEmpty { optionalTron }
+    val chains = evmChains + tronChains
+    val needsEvm = requiredEvm.isNotEmpty() ||
+        (proposal.requiredNamespaces.isEmpty() && optionalEvm.isNotEmpty())
+    val needsTron = requiredTron.isNotEmpty() ||
+        (proposal.requiredNamespaces.isEmpty() && optionalTron.isNotEmpty())
     val wallet = vm.selectedWallet?.takeIf { it.evmAddress != null }
         ?: vm.wallets.firstOrNull { it.evmAddress != null }
+    val tronAddress = vm.walletConnectTronAddress()
+    val evmReady = !needsEvm || wallet?.evmAddress != null
+    val tronReady = !needsTron || tronAddress != null
     AlertDialog(
         onDismissRequest = vm::rejectWalletConnect,
         title = { Text(stringResource(R.string.watch_connect_name, proposal.name)) },
@@ -262,19 +277,48 @@ private fun WcProposalDialog(vm: WatchViewModel, proposal: com.walletconnect.web
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(stringResource(R.string.watch_chains_label, chains.joinToString { it.removePrefix("eip155:") }))
                 Text(
                     stringResource(
-                        R.string.watch_account_label,
-                        wallet?.evmAddress ?: stringResource(R.string.watch_no_evm_address)
-                    ),
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.labelSmall
+                        R.string.watch_chains_label,
+                        chains.joinToString { ref ->
+                            when {
+                                ref.startsWith("tron:") -> "TRON"
+                                else -> ref.removePrefix("eip155:")
+                            }
+                        }
+                    )
                 )
-                if (wallet?.evmAddress == null) {
+                if (needsEvm) {
+                    Text(
+                        stringResource(
+                            R.string.watch_account_label,
+                            wallet?.evmAddress ?: stringResource(R.string.watch_no_evm_address)
+                        ),
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                if (needsTron) {
+                    Text(
+                        stringResource(
+                            R.string.watch_account_label,
+                            tronAddress ?: stringResource(R.string.wvm_no_tron_account)
+                        ),
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                if (!evmReady) {
                     // 没有 EVM 账户时批准必然失败；直接给出原因，避免用户点了没反应。
                     Text(
                         stringResource(R.string.wvm_reexport_for_evm),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (!tronReady) {
+                    Text(
+                        stringResource(R.string.wvm_no_tron_account),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -287,7 +331,7 @@ private fun WcProposalDialog(vm: WatchViewModel, proposal: com.walletconnect.web
         confirmButton = {
             Button(
                 onClick = vm::approveWalletConnect,
-                enabled = !vm.wcProposalBusy && wallet?.evmAddress != null
+                enabled = !vm.wcProposalBusy && evmReady && tronReady
             ) { Text(stringResource(R.string.watch_approve)) }
         },
         dismissButton = {

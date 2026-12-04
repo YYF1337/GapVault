@@ -81,4 +81,7 @@
     <string name="core_tab_wallet">钱包</string>
     <string name="core_tab_sign">签名</string>
     <string name="core_tab_settings">设置</string>
+    <string name="core_monero_parse_failed">无法解析 Monero 未签名交易集</string>
+    <string name="core_monero_not_ready">Monero 交易尚未核对</string>
+    <string name="core_monero_sign_failed">Monero 签名失败</string>
 </resources>

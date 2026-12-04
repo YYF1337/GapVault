@@ -52,6 +52,7 @@ import org.gapvault.cold.auth.AuthController
 import org.gapvault.core.btc.PsbtReview
 import org.gapvault.core.dapp.DappRecognition
 import org.gapvault.core.dapp.DappRequest
+import org.gapvault.core.monero.MoneroUnsignedReview
 import org.gapvault.core.ur.SignQrDecoder
 import org.gapvault.core.ur.SignQrPayload
 import java.util.concurrent.atomic.AtomicBoolean
@@ -79,6 +80,7 @@ internal fun SignScreen(vm: ColdViewModel) {
     fun restart() {
         vm.resetTransaction()
         vm.resetDapp()
+        vm.resetMonero()
         scanning = true
         progress = 0.0
         scannerError = null
@@ -88,6 +90,7 @@ internal fun SignScreen(vm: ColdViewModel) {
     fun performSign(ack: Boolean) {
         gate = false
         when {
+            vm.moneroReview != null -> vm.signMonero(ack)
             vm.dappRequest != null -> vm.signDapp(ack)
             vm.pendingPsbt != null && (vm.selectedSingleSig != null || vm.singleSigReview != null) ->
                 vm.signSingleSigSelected(ack) { }
@@ -134,6 +137,26 @@ internal fun SignScreen(vm: ColdViewModel) {
         )
 
         when {
+            vm.moneroSigned != null -> {
+                SignedCard(
+                    label = stringResource(R.string.signsc_monero_signed),
+                    address = vm.moneroAddress.orEmpty(),
+                    qr = vm.moneroSignedEnvelope().orEmpty(),
+                    onNext = ::restart
+                )
+            }
+
+            vm.moneroAddress != null || vm.moneroReview != null || vm.moneroError != null -> {
+                MoneroReviewCard(
+                    address = vm.moneroAddress,
+                    review = vm.moneroReview,
+                    error = vm.moneroError,
+                    signing = vm.moneroSigning,
+                    onSign = { ack -> beginSignAuth(ack) },
+                    onCancel = ::restart
+                )
+            }
+
             vm.dappSigned != null -> {
                 SignedCard(
                     label = "${vm.dappSigned!!.chain} · ${vm.dappSigned!!.method}",
@@ -200,7 +223,7 @@ internal fun SignScreen(vm: ColdViewModel) {
                                 is SignQrPayload.Text -> vm.onDappRaw(payload.value)
                             }
                         }
-                    } else if (text.startsWith("GVD1") || text.startsWith("{")) {
+                    } else if (text.startsWith("GVD1") || text.startsWith("GVM1") || text.startsWith("{")) {
                         if (delivered.compareAndSet(false, true)) {
                             showScanner = false
                             scanning = false
@@ -245,7 +268,7 @@ internal fun SignScreen(vm: ColdViewModel) {
                             is SignQrPayload.Text -> vm.onDappRaw(payload.value)
                         }
                     }
-                } else if (text.startsWith("GVD1") || text.startsWith("{")) {
+                } else if (text.startsWith("GVD1") || text.startsWith("GVM1") || text.startsWith("{")) {
                     if (delivered.compareAndSet(false, true)) {
                         showScanner = false
                         scanning = false
@@ -438,6 +461,127 @@ private fun SignedCard(label: String, address: String, qr: String, onNext: () ->
         )
     }
 }
+
+@Composable
+private fun MoneroReviewCard(
+    address: String?,
+    review: MoneroUnsignedReview?,
+    error: String?,
+    signing: Boolean,
+    onSign: (Boolean) -> Unit,
+    onCancel: () -> Unit
+) {
+    var checked by remember(review) { mutableStateOf(false) }
+    GvCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.signsc_monero_label), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Monero · XMR",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            StatusTag(
+                stringResource(R.string.signsc_pending_tag),
+                container = MaterialTheme.colorScheme.primaryContainer,
+                content = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+        if (address != null) {
+            Spacer(Modifier.height(8.dp))
+            GvKeyValue(stringResource(R.string.signsc_monero_address), address, mono = true)
+        }
+        Spacer(Modifier.height(10.dp))
+        GvDivider()
+        Spacer(Modifier.height(10.dp))
+        when {
+            error != null -> GvBanner(error, error = true)
+            review == null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.signsc_reviewing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            else -> review.txs.forEachIndexed { index, tx ->
+                if (index > 0) {
+                    Spacer(Modifier.height(10.dp))
+                    GvDivider()
+                    Spacer(Modifier.height(10.dp))
+                }
+                Text(
+                    stringResource(R.string.signsc_monero_inputs, tx.inputs, tx.ringSize),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                GvKeyValue(stringResource(R.string.signsc_monero_fee), formatXmr(tx.fee))
+                GvKeyValue(stringResource(R.string.signsc_monero_payment), formatXmr(tx.paymentTotal))
+                if (tx.changeTotal > 0) {
+                    GvKeyValue(stringResource(R.string.signsc_monero_change), formatXmr(tx.changeTotal))
+                }
+                if (tx.unlockTime > 0) {
+                    Spacer(Modifier.height(6.dp))
+                    GvBanner(
+                        stringResource(R.string.signsc_monero_unlock, tx.unlockTime),
+                        error = true
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.signsc_monero_destinations),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                tx.destinations.forEach { destination ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (destination.change) {
+                                stringResource(R.string.signsc_monero_change)
+                            } else {
+                                destination.address
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(formatXmr(destination.amount), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+        if (review != null && error == null) {
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = checked, onCheckedChange = { checked = it })
+                Text(
+                    stringResource(R.string.signsc_monero_risk),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GvPrimaryButton(
+                text = stringResource(R.string.signsc_sign_verified),
+                onClick = { onSign(true) },
+                enabled = checked && review != null && error == null && !signing,
+                modifier = Modifier.weight(1f)
+            )
+            GvSecondaryButton(
+                text = stringResource(R.string.signsc_cancel),
+                onClick = onCancel,
+                enabled = !signing
+            )
+        }
+    }
+}
+
+private fun formatXmr(piconero: Long): String =
+    java.math.BigDecimal.valueOf(piconero).movePointLeft(12).stripTrailingZeros().toPlainString() +
+        " XMR"
 
 @Composable
 private fun DappReview(

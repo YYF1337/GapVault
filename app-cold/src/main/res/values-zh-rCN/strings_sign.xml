@@ -125,4 +125,16 @@
     <string name="signsc_tx_id">交易 ID</string>
     <string name="signsc_input">输入</string>
     <string name="signsc_output">输出</string>
+    <!-- Monero 离线签名 -->
+    <string name="signsc_monero_label">Monero 未签名交易</string>
+    <string name="signsc_monero_address">钱包地址</string>
+    <string name="signsc_monero_inputs">%1$d 个输入 · 环大小 %2$d</string>
+    <string name="signsc_monero_fee">手续费</string>
+    <string name="signsc_monero_payment">转账金额</string>
+    <string name="signsc_monero_change">找零</string>
+    <string name="signsc_monero_unlock">解锁高度 %1$d</string>
+    <string name="signsc_monero_destinations">收款输出</string>
+    <string name="signsc_monero_risk">我已核对全部收款地址与手续费</string>
+    <string name="signsc_monero_signed">Monero 已签名交易</string>
+    <string name="signsc_monero_signed_hint">使用 GapVault View 扫描二维码以广播已签名交易。</string>
 </resources>

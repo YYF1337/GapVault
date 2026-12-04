@@ -11,8 +11,12 @@ import org.gapvault.core.btc.BtcAddressType
 import org.gapvault.core.btc.BtcNetwork
 import org.gapvault.core.btc.BtcSingleSigWallet
 import org.gapvault.core.backup.monero.MoneroMnemonic
+import org.gapvault.core.monero.MoneroAddress
 import org.gapvault.core.monero.MoneroNetwork
+import org.gapvault.core.monero.MoneroSignedResult
+import org.gapvault.core.monero.MoneroSigner
 import org.gapvault.core.monero.MoneroSubaddress
+import org.gapvault.core.monero.MoneroUnsignedReview
 import org.gapvault.core.btc.CosignerKey
 import org.gapvault.core.btc.MultisigDescriptor
 import org.gapvault.core.btc.PsbtReview
@@ -48,6 +52,7 @@ import org.gapvault.core.vault.BtcDerivation
 import org.gapvault.core.vault.BtcSingleSigProfile
 import org.gapvault.core.vault.SeedMaterial
 import org.gapvault.core.vault.WalletProfile
+import java.io.File
 import java.math.BigInteger
 import java.nio.CharBuffer
 import java.security.MessageDigest
@@ -77,6 +82,8 @@ class VaultSession(private val context: Context) : AutoCloseable {
     private val seedAccounts = mutableMapOf<String, SeedAccountEntry>()
     private val seedHiddenNetworks = mutableMapOf<String, MutableSet<String>>()
     private var authPolicy = AuthPolicy()
+    private var moneroSigner: MoneroSigner? = null
+    private var moneroPendingSet: ByteArray? = null
 
     val hasVault: Boolean
         get() = VaultStore.exists(context)
@@ -1017,6 +1024,77 @@ class VaultSession(private val context: Context) : AutoCloseable {
         }
     }
 
+    /**
+     * 准备 Monero 离线签名：按请求地址匹配本机 XMR 私钥，创建临时 wallet2 并解析交易集。
+     *
+     * 交易集原样保留，签名阶段不接受新数据，避免核对内容被替换。
+     */
+    @Synchronized
+    fun prepareMoneroSign(addressText: String, unsignedSet: ByteArray): MoneroUnsignedReview {
+        requireUnlocked()
+        cancelMoneroSign()
+        require(MoneroAddress.isValid(addressText, MoneroNetwork.MAINNET)) {
+            context.getString(R.string.sess_monero_address_invalid)
+        }
+        val record = keyRecords.firstOrNull { record ->
+            record.chain == Chain.XMR && moneroAddressOf(record) == addressText
+        } ?: error(context.getString(R.string.sess_monero_wallet_not_found))
+        val spendKey = record.secretCopy()
+        val password = VaultCrypto.randomBytes(32)
+        val workDir = File(context.cacheDir, "monero-sign").apply { mkdirs() }
+        workDir.listFiles()?.forEach { it.delete() }
+        try {
+            val signer = MoneroSigner.fromSpendKey(
+                MoneroNetwork.MAINNET, spendKey, password, workDir.absolutePath
+            )
+            val review = try {
+                signer.review(unsignedSet)
+            } catch (error: Throwable) {
+                signer.close()
+                throw error
+            }
+            moneroSigner = signer
+            moneroPendingSet = unsignedSet.copyOf()
+            return review
+        } finally {
+            spendKey.fill(0)
+            password.fill(0)
+        }
+    }
+
+    /** 使用已核对的交易集签名；调用前必须完成二次认证。 */
+    @Synchronized
+    fun signMonero(acknowledgeRisks: Boolean): MoneroSignedResult {
+        requireUnlocked()
+        require(acknowledgeRisks) { context.getString(R.string.sess_monero_risk_unconfirmed) }
+        val signer = moneroSigner ?: error(context.getString(R.string.sess_monero_not_prepared))
+        val unsignedSet = moneroPendingSet ?: error(context.getString(R.string.sess_monero_not_prepared))
+        return try {
+            signer.sign(unsignedSet)
+        } finally {
+            cancelMoneroSign()
+        }
+    }
+
+    @Synchronized
+    fun cancelMoneroSign() {
+        moneroSigner?.close()
+        moneroSigner = null
+        moneroPendingSet?.fill(0)
+        moneroPendingSet = null
+    }
+
+    private fun moneroAddressOf(record: KeyRecord): String? {
+        val spendKey = record.secretCopy()
+        return try {
+            MoneroSubaddress.fromSpendKey(spendKey, MoneroNetwork.MAINNET, 0, 0).address
+        } catch (_: Throwable) {
+            null
+        } finally {
+            spendKey.fill(0)
+        }
+    }
+
     /** 保存 BTC 地址名称与备注；空白名称删除自定义名称。 */
     @Synchronized
     fun renameAddress(
@@ -1246,6 +1324,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
 
     private fun chainOf(payload: DappSignPayload): Chain = when (payload) {
         is DappSignPayload.TronTransaction -> Chain.TRON
+        is DappSignPayload.TronMessage -> Chain.TRON
         is DappSignPayload.SolanaTransfer -> Chain.SOLANA
         is DappSignPayload.CosmosBankSend -> Chain.COSMOS
         is DappSignPayload.XrpPaymentRequest -> Chain.XRP
@@ -1262,6 +1341,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         is DappSignPayload.EvmMessage -> payload.address
         is DappSignPayload.EvmTypedData -> payload.address
         is DappSignPayload.TronTransaction -> null
+        is DappSignPayload.TronMessage -> payload.address
         is DappSignPayload.SolanaTransfer -> payload.review.feePayer
         is DappSignPayload.CosmosBankSend -> payload.review.from
         is DappSignPayload.XrpPaymentRequest -> payload.review.account
@@ -1338,7 +1418,9 @@ class VaultSession(private val context: Context) : AutoCloseable {
         ) {
             return signNativeTransfer(payload, seedId, keyId, request, seedIndex)
         }
-        val chain = if (payload is DappSignPayload.TronTransaction) Chain.TRON else Chain.EVM
+        val chain = if (payload is DappSignPayload.TronTransaction ||
+            payload is DappSignPayload.TronMessage
+        ) Chain.TRON else Chain.EVM
         require(chain.supportsSigning) { context.getString(R.string.sess_chain_sign_unsupported, chain.displayName) }
 
         val key: EvmKey
@@ -1381,10 +1463,13 @@ class VaultSession(private val context: Context) : AutoCloseable {
                 is DappSignPayload.EvmMessage -> payload.address
                 is DappSignPayload.EvmTypedData -> payload.address
                 is DappSignPayload.TronTransaction -> request.from
+                is DappSignPayload.TronMessage -> payload.address
                 else -> null
             }
             if (!expected.isNullOrBlank()) {
-                if (payload is DappSignPayload.TronTransaction) {
+                if (payload is DappSignPayload.TronTransaction ||
+                    payload is DappSignPayload.TronMessage
+                ) {
                     val text = expected.trim()
                     val hexAddress = "41" + evmAddress.removePrefix("0x").lowercase()
                     val matched = when {
@@ -1440,6 +1525,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
                     }
                     "0x" + hex(key.signDigest(digest))
                 }
+                is DappSignPayload.TronMessage -> "0x" + hex(key.tronMessageSign(payload.message))
                 else -> error(context.getString(R.string.sess_unexpected_payload))
             }
             val recordId = when (payload) {
@@ -1755,6 +1841,7 @@ class VaultSession(private val context: Context) : AutoCloseable {
         runCatching { VaultStore.read(context) }.getOrNull()
 
     private fun clearState() {
+        cancelMoneroSign()
         seedRecords.forEach { it.zeroize() }
         seedRecords.clear()
         keyRecords.forEach { it.zeroize() }

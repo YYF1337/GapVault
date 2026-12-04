@@ -53,4 +53,8 @@
     <string name="sess_hex_length_invalid">十六进制长度非法</string>
     <string name="sess_vault_write_failed">保险库写入失败</string>
     <string name="sess_use_custom_password">使用自定义密码</string>
+    <string name="sess_monero_address_invalid">Monero 地址无效</string>
+    <string name="sess_monero_wallet_not_found">未找到匹配的 Monero 钱包</string>
+    <string name="sess_monero_not_prepared">Monero 交易尚未核对</string>
+    <string name="sess_monero_risk_unconfirmed">必须先确认 Monero 交易风险</string>
 </resources>

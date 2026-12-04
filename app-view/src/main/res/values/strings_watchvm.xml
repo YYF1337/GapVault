@@ -86,6 +86,7 @@
     <string name="wvm_invalid_tron_address">Invalid TRON recipient address</string>
     <string name="wvm_tron_no_raw_tx">Node returned no raw transaction data</string>
     <string name="wvm_build_tron_failed">Failed to build TRON transaction</string>
+    <string name="wvm_tron_sign_failed">Unable to merge TRON signature</string>
     <string name="wvm_no_solana_account">No Solana account found</string>
     <string name="wvm_amount_out_of_range">Amount out of range</string>
     <string name="wvm_build_solana_failed">Failed to build Solana transaction</string>
@@ -237,4 +238,18 @@
     <string name="wvm_tc_request_received">TON Connect request received from %1$s</string>
     <string name="wvm_node_timeout">节点响应超时，请稍后重试或更换节点</string>
     <string name="wvm_node_unreachable">无法连接节点（%1$s），请检查网络或更换节点</string>
+    <!-- Monero wallet2 offline signing -->
+    <string name="wvm_monero_node_https">The Monero node must use https://</string>
+    <string name="wvm_monero_node_saved">Monero node saved</string>
+    <string name="wvm_monero_native_missing">This APK does not bundle the Monero native library</string>
+    <string name="wvm_monero_viewkey_missing">Import the Monero view key first</string>
+    <string name="wvm_monero_sync_failed">Failed to sync the Monero wallet</string>
+    <string name="wvm_monero_build_failed">Failed to build the Monero unsigned transaction</string>
+    <string name="wvm_monero_signed_invalid">Invalid signed Monero transaction</string>
+    <string name="wvm_monero_broadcast_failed">Failed to broadcast the Monero transaction</string>
+    <string name="wvm_monero_broadcast_ok">Monero transaction broadcast: %1$s</string>
+    <string name="wvm_monero_amount_invalid">Invalid Monero amount</string>
+    <string name="wvm_monero_destination_invalid">Invalid Monero destination address</string>
+    <string name="wvm_monero_busy">The Monero wallet is syncing; wait for it to finish</string>
+    <string name="wvm_monero_integrated_unsupported">Integrated Monero addresses are not supported</string>
 </resources>

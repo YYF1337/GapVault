@@ -86,6 +86,7 @@
     <string name="wvm_invalid_tron_address">TRON 收款地址格式不正确</string>
     <string name="wvm_tron_no_raw_tx">节点未返回原始交易数据</string>
     <string name="wvm_build_tron_failed">构造 TRON 交易失败</string>
+    <string name="wvm_tron_sign_failed">无法合并 TRON 签名</string>
     <string name="wvm_no_solana_account">未找到 Solana 账户</string>
     <string name="wvm_amount_out_of_range">金额超出范围</string>
     <string name="wvm_build_solana_failed">构造 Solana 交易失败</string>
@@ -237,4 +238,18 @@
     <string name="wvm_tc_request_received">收到来自 %1$s 的 TON Connect 请求</string>
     <string name="wvm_node_timeout">Node response timed out. Retry or switch to another endpoint.</string>
     <string name="wvm_node_unreachable">Cannot reach the node (%1$s). Check your network or switch endpoints.</string>
+    <!-- Monero wallet2 离线签名 -->
+    <string name="wvm_monero_node_https">Monero 节点必须使用 https://</string>
+    <string name="wvm_monero_node_saved">Monero 节点已保存</string>
+    <string name="wvm_monero_native_missing">当前 APK 未包含 Monero 原生库</string>
+    <string name="wvm_monero_viewkey_missing">请先导入 Monero view key</string>
+    <string name="wvm_monero_sync_failed">Monero 钱包同步失败</string>
+    <string name="wvm_monero_build_failed">无法构造 Monero 未签名交易</string>
+    <string name="wvm_monero_signed_invalid">已签名 Monero 交易格式无效</string>
+    <string name="wvm_monero_broadcast_failed">Monero 交易广播失败</string>
+    <string name="wvm_monero_broadcast_ok">Monero 交易已广播：%1$s</string>
+    <string name="wvm_monero_amount_invalid">Monero 金额无效</string>
+    <string name="wvm_monero_destination_invalid">Monero 收款地址无效</string>
+    <string name="wvm_monero_busy">Monero 钱包正在同步，请等待完成</string>
+    <string name="wvm_monero_integrated_unsupported">暂不支持 Monero 集成地址</string>
 </resources>

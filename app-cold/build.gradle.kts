@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    kotlin("android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -69,10 +68,16 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
 
+    sourceSets {
+        getByName("main") {
+            // Monero wallet2 由 native/monero/build.sh 生成；缺少产物时构建仍可通过。
+            jniLibs.srcDir(rootProject.file("native/monero/out"))
+        }
+    }
+
     lint {
         // 资源经运行时拼接（R.string 动态索引），未使用资源报告不可靠。
-        // Kotlin 2.4 UAST 仍会把 Int 格式参数误判为 String，待 lint 修复后再启用。
-        disable += setOf("UnusedResources", "PluralsCandidate", "StringFormatMatches")
+        disable += setOf("UnusedResources", "PluralsCandidate")
         abortOnError = true
     }
 }

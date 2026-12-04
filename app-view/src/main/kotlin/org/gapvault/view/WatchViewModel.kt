@@ -24,6 +24,12 @@ import org.gapvault.core.chain.ChainAccount
 import org.gapvault.core.network.NetworkCatalog
 import org.gapvault.core.network.NetworkDescriptor
 import org.gapvault.core.chain.ImportedAccount
+import org.gapvault.core.monero.MoneroAddress
+import org.gapvault.core.monero.MoneroAddressType
+import org.gapvault.core.monero.MoneroNative
+import org.gapvault.core.monero.MoneroNetwork
+import org.gapvault.core.monero.MoneroQr
+import org.gapvault.core.monero.MoneroWatchWallet
 import org.gapvault.core.cosmos.CosmosTransaction
 import org.gapvault.core.dapp.DappDecoder
 import org.gapvault.core.dapp.DappEnvelope
@@ -49,6 +55,7 @@ import org.gapvault.view.dapp.AptosRpc
 import org.gapvault.view.dapp.CosmosRpc
 import org.gapvault.view.dapp.EvmRpc
 import org.gapvault.view.dapp.FiatPrice
+import org.gapvault.view.dapp.MoneroDaemon
 import org.gapvault.view.dapp.MoneroLws
 import org.gapvault.view.dapp.NearRpc
 import org.gapvault.view.dapp.SolanaRpc
@@ -62,6 +69,7 @@ import org.gapvault.view.dapp.RpcStrings
 import org.gapvault.view.dapp.WalletConnectManager
 import org.gapvault.view.watch.EsploraAddress
 import org.gapvault.view.watch.MoneroViewKeyStore
+import org.gapvault.view.watch.MoneroWalletPasswordStore
 import org.gapvault.view.watch.WatchAddressParser
 import org.gapvault.view.watch.WatchStore
 import org.gapvault.view.watch.WatchToken
@@ -72,6 +80,7 @@ import org.gapvault.view.watch.WatchWalletConfig
 import com.walletconnect.web3.wallet.client.Wallet
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
@@ -189,6 +198,27 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     /** view key 存储变更计数；用于触发界面刷新。 */
     var moneroKeyVersion by mutableIntStateOf(0)
         private set
+
+    // ---- Monero wallet2 离线构造与广播 ----
+    private val moneroPasswords = MoneroWalletPasswordStore(application)
+    private var moneroWallet: MoneroWatchWallet? = null
+    private var moneroWalletAddress: String? = null
+    @Volatile
+    private var moneroClosePending = false
+    var moneroNodeUrl by mutableStateOf(store.moneroNodeUrl)
+        private set
+    var moneroSyncHeight by mutableStateOf(0L)
+        private set
+    var moneroSyncing by mutableStateOf(false)
+        private set
+    var moneroBuilding by mutableStateOf(false)
+        private set
+    var moneroBroadcasting by mutableStateOf(false)
+        private set
+    var moneroUnsignedQr by mutableStateOf<String?>(null)
+        private set
+    var moneroSendError by mutableStateOf<String?>(null)
+        private set
     var chainLoading by mutableStateOf(false)
         private set
     var forwarding by mutableStateOf<String?>(null)
@@ -297,7 +327,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         topic = session.topic,
                         name = session.metaData?.name ?: "dApp",
                         url = session.metaData?.url.orEmpty(),
-                        chains = session.namespaces["eip155"]?.chains.orEmpty()
+                        chains = session.namespaces["eip155"]?.chains.orEmpty() +
+                            session.namespaces["tron"]?.chains.orEmpty()
                     )
                 }
             }
@@ -399,6 +430,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         awaitingTon = false
         awaitingUtxoChain = null
         message = null
+        closeMoneroWallet()
         if (network.chain != Chain.BTC) loadChain(network.chain)
     }
 
@@ -418,6 +450,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         // 切换钱包前显式关闭旧 BDK 钱包，释放 SQLite 连接与原生句柄。
         wallet?.close()
         wallet = null
+        closeMoneroWallet()
         open(id)
     }
 
@@ -1211,6 +1244,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             onResult(false)
             return
         }
+        closeMoneroWallet()
         moneroKeys.put(account.address, normalized).let { stored ->
             if (!stored) {
                 message = str(R.string.wvm_monero_viewkey_store_failed)
@@ -1225,6 +1259,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun removeMoneroViewKey() {
+        closeMoneroWallet()
         accountFor(Chain.XMR)?.let { moneroKeys.remove(it.address) }
         moneroInfo = null
         moneroTxs = emptyList()
@@ -1261,6 +1296,182 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 moneroError = text
                 message = text
             }
+        }
+    }
+
+    // ---- Monero wallet2 离线构造与广播 ----
+
+    /** 更新 monerod 节点；离线构造交易需要本地扫描区块。 */
+    fun updateMoneroNode(url: String) {
+        val normalized = url.trim().trimEnd('/')
+        if (normalized.isNotEmpty() && !normalized.startsWith("https://")) {
+            message = str(R.string.wvm_monero_node_https)
+            return
+        }
+        store.moneroNodeUrl = normalized
+        moneroNodeUrl = store.moneroNodeUrl
+        closeMoneroWallet()
+        message = str(R.string.wvm_monero_node_saved)
+    }
+
+    fun moneroRestoreHeight(): Long {
+        val account = accountFor(Chain.XMR) ?: return 0L
+        return store.moneroRestoreHeight(account.address)
+    }
+
+    private fun closeMoneroWallet() {
+        // 同步在原生层阻塞执行；此时关闭会导致 use-after-free，延后到同步结束。
+        if (moneroSyncing) {
+            moneroClosePending = true
+            return
+        }
+        moneroWallet?.close()
+        moneroWallet = null
+        moneroWalletAddress = null
+    }
+
+    private fun openMoneroWallet(
+        restoreHeight: Long,
+        allowDuringSync: Boolean = false
+    ): MoneroWatchWallet {
+        if (moneroSyncing && !allowDuringSync) error(str(R.string.wvm_monero_busy))
+        val account = accountFor(Chain.XMR)
+            ?: error(str(R.string.wvm_account_not_found_chain, Chain.XMR.displayName))
+        moneroWallet?.let { existing ->
+            if (moneroWalletAddress == account.address) return existing
+            closeMoneroWallet()
+        }
+        if (!MoneroNative.isAvailable()) error(str(R.string.wvm_monero_native_missing))
+        val viewKey = moneroKeys.get(account.address) ?: error(str(R.string.wvm_monero_viewkey_missing))
+        val password = moneroPasswords.ensure(account.address)
+        // 每个地址独立目录，避免不同观察账户覆盖 wallet2 缓存。
+        val workDir = File(
+            File(getApplication<Application>().filesDir, "monero-wallet2"),
+            account.address
+        ).apply { mkdirs() }
+        val wallet = try {
+            MoneroWatchWallet.watchOnly(
+                MoneroNetwork.MAINNET,
+                account.address,
+                viewKey,
+                password,
+                workDir.absolutePath,
+                store.moneroRestoreHeight(account.address)
+            )
+        } finally {
+            password.fill(0)
+        }
+        if (!wallet.setDaemon(moneroNodeUrl, trusted = false)) {
+            wallet.close()
+            error(str(R.string.wvm_monero_sync_failed))
+        }
+        if (restoreHeight > 0) store.setMoneroRestoreHeight(account.address, restoreHeight)
+        moneroWallet = wallet
+        moneroWalletAddress = account.address
+        return wallet
+    }
+
+    /** 同步 Monero 观察钱包；首次同步耗时取决于恢复高度。 */
+    fun syncMoneroWallet(restoreHeight: Long, onResult: (Boolean) -> Unit = {}) {
+        if (moneroSyncing) return
+        moneroSyncing = true
+        moneroSendError = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { openMoneroWallet(restoreHeight, allowDuringSync = true).sync() }
+            }
+            moneroSyncing = false
+            if (moneroClosePending) {
+                moneroClosePending = false
+                closeMoneroWallet()
+            }
+            result.onSuccess { moneroSyncHeight = it }.onFailure {
+                moneroSendError = it.message ?: str(R.string.wvm_monero_sync_failed)
+                message = moneroSendError
+            }
+            onResult(result.isSuccess)
+        }
+    }
+
+    /** 构造未签名 RingCT 交易集并生成冷端二维码。 */
+    fun buildMoneroUnsigned(
+        address: String,
+        amountText: String,
+        onResult: (Boolean) -> Unit = {}
+    ) {
+        if (moneroBuilding) return
+        val account = accountFor(Chain.XMR) ?: run {
+            message = str(R.string.wvm_account_not_found_chain, Chain.XMR.displayName)
+            onResult(false)
+            return
+        }
+        val destination = address.trim()
+        if (!MoneroAddress.isValid(destination, MoneroNetwork.MAINNET)) {
+            moneroSendError = str(R.string.wvm_monero_destination_invalid)
+            onResult(false)
+            return
+        }
+        if (MoneroAddress.decode(destination)?.type == MoneroAddressType.INTEGRATED) {
+            moneroSendError = str(R.string.wvm_monero_integrated_unsupported)
+            onResult(false)
+            return
+        }
+        val amount = runCatching {
+            BigDecimal(amountText.trim()).movePointRight(12).toBigIntegerExact()
+        }.getOrNull()?.takeIf { it.signum() > 0 && it.bitLength() < 63 }?.toLong()
+        if (amount == null) {
+            moneroSendError = str(R.string.wvm_monero_amount_invalid)
+            onResult(false)
+            return
+        }
+        moneroBuilding = true
+        moneroSendError = null
+        moneroUnsignedQr = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val wallet = moneroWallet ?: openMoneroWallet(0)
+                    val unsigned = wallet.createTransfer(listOf(destination to amount))
+                    MoneroQr.encodeUnsigned(account.address, unsigned)
+                }
+            }
+            moneroBuilding = false
+            result.onSuccess { moneroUnsignedQr = it }.onFailure {
+                moneroSendError = it.message ?: str(R.string.wvm_monero_build_failed)
+                message = moneroSendError
+            }
+            onResult(result.isSuccess)
+        }
+    }
+
+    fun clearMoneroUnsigned() {
+        moneroUnsignedQr = null
+    }
+
+    /** 扫描冷端 GVM2 结果并广播其中的原始交易。 */
+    fun broadcastMoneroSigned(text: String, onResult: (Boolean) -> Unit = {}) {
+        val signed = MoneroQr.decodeSigned(text.trim())
+        if (signed == null || signed.raw.isEmpty()) {
+            moneroSendError = str(R.string.wvm_monero_signed_invalid)
+            onResult(false)
+            return
+        }
+        if (moneroBroadcasting) return
+        moneroBroadcasting = true
+        moneroSendError = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { signed.raw.map { MoneroDaemon.broadcast(moneroNodeUrl, it) } }
+            }
+            moneroBroadcasting = false
+            result.onSuccess { ids ->
+                moneroUnsignedQr = null
+                message = str(R.string.wvm_monero_broadcast_ok, ids.joinToString(", "))
+            }.onFailure {
+                moneroSendError = it.message ?: str(R.string.wvm_monero_broadcast_failed)
+                message = moneroSendError
+            }
+            onResult(result.isSuccess)
         }
     }
 
@@ -3236,6 +3447,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         dappSignature = result
+        val wcPending = awaitingWc
+        if (wcPending != null) {
+            awaitingWc = null
+            resetAwaitingBroadcast()
+            respondWalletConnect(wcPending, result)
+            onResult(true)
+            return
+        }
         val evmTx = awaitingEvmTx
         if (evmTx != null) {
             awaitingEvmTx = null
@@ -3291,14 +3510,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             onResult(true)
             return
         }
-        val pending = awaitingWc
-        awaitingWc = null
-        if (pending == null) {
-            message = null
-            onResult(true)
-            return
-        }
-        respondWalletConnect(pending, result)
+        message = null
         onResult(true)
     }
 
@@ -3897,18 +4109,33 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** TronLink WalletConnect 使用的 TRON 主网账户地址。 */
+    fun walletConnectTronAddress(): String? = tronAccount()?.address
+
     fun approveWalletConnect() {
         val proposal = wcProposal ?: return
-        val target = selectedWallet?.takeIf { it.evmAddress != null }
-            ?: wallets.firstOrNull { it.evmAddress != null }
-        val address = target?.evmAddress
-        if (address == null) {
+        val requiresEvm = proposal.requiredNamespaces.containsKey("eip155") ||
+            (proposal.requiredNamespaces.isEmpty() && proposal.optionalNamespaces.containsKey("eip155"))
+        val requiresTron = proposal.requiredNamespaces.containsKey("tron") ||
+            (proposal.requiredNamespaces.isEmpty() && proposal.optionalNamespaces.containsKey("tron"))
+        val evmAddress = if (requiresEvm) {
+            selectedWallet?.takeIf { it.evmAddress != null }?.evmAddress
+                ?: wallets.firstOrNull { it.evmAddress != null }?.evmAddress
+        } else {
+            null
+        }
+        if (requiresEvm && evmAddress == null) {
             message = str(R.string.wvm_reexport_for_evm)
+            return
+        }
+        val tronAddress = if (requiresTron) walletConnectTronAddress() else null
+        if (requiresTron && tronAddress == null) {
+            message = str(R.string.wvm_no_tron_account)
             return
         }
         if (wcProposalBusy) return
         wcProposalBusy = true
-        WalletConnectManager.approve(proposal, address) { ok, error ->
+        WalletConnectManager.approve(proposal, evmAddress, tronAddress) { ok, error ->
             viewModelScope.launch {
                 wcProposalBusy = false
                 if (ok) {
@@ -3979,6 +4206,57 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             message = str(R.string.wvm_signature_missing_wc_info)
             return
         }
+        if (pending.rawMethod == "tron_signMessage") {
+            val payload = JSONObject().put("signature", result.signature).toString()
+            WalletConnectManager.respond(topic, id, payload) { ok, error ->
+                viewModelScope.launch {
+                    message = if (ok) str(R.string.wvm_signature_returned) else error
+                }
+            }
+            return
+        }
+        if (pending.rawMethod == "tron_signTransaction" ||
+            pending.rawMethod == "tron_sendTransaction"
+        ) {
+            val signed = tronSignedTransaction(pending.raw, result.signature)
+            if (signed == null) {
+                WalletConnectManager.respondError(topic, id, -32000, str(R.string.wvm_tron_sign_failed))
+                message = str(R.string.wvm_tron_sign_failed)
+                return
+            }
+            if (pending.rawMethod == "tron_signTransaction") {
+                WalletConnectManager.respond(topic, id, signed.toString()) { ok, error ->
+                    viewModelScope.launch {
+                        message = if (ok) str(R.string.wvm_signature_returned) else error
+                    }
+                }
+            } else {
+                viewModelScope.launch {
+                    val broadcast = withContext(Dispatchers.IO) {
+                        runCatching { TronRpc.broadcast(tronApi, signed) }
+                    }
+                    broadcast.onSuccess { response ->
+                        val hash = response.optString("txid").ifBlank {
+                            response.optJSONObject("transaction")?.optString("txID").orEmpty()
+                        }
+                        WalletConnectManager.respond(topic, id, hash) { ok, error ->
+                            viewModelScope.launch {
+                                message = if (ok) str(R.string.wvm_broadcast_wc_success, hash) else error
+                            }
+                        }
+                    }.onFailure {
+                        WalletConnectManager.respondError(
+                            topic,
+                            id,
+                            -32000,
+                            it.message ?: str(R.string.wvm_broadcast_failed_plain)
+                        )
+                        message = str(R.string.wvm_broadcast_failed, it.message ?: "")
+                    }
+                }
+            }
+            return
+        }
         if (pending.rawMethod != "eth_sendTransaction") {
             WalletConnectManager.respond(topic, id, result.signature) { ok, error ->
                 viewModelScope.launch {
@@ -4003,6 +4281,27 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 message = str(R.string.wvm_broadcast_failed, it.message ?: "")
             }
         }
+    }
+
+    /** 将冷端返回的 0x 签名合并进 TronLink 请求中的交易对象。 */
+    private fun tronSignedTransaction(raw: String, signature: String): JSONObject? {
+        val root = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val params = root.opt("params")
+        val holder = when (params) {
+            is JSONObject -> params
+            is JSONArray -> params.optJSONObject(0)
+            else -> null
+        } ?: return null
+        val wrapper = holder.optJSONObject("transaction")
+        val tx = when {
+            wrapper == null -> holder
+            wrapper.has("transaction") -> wrapper.optJSONObject("transaction")
+            else -> wrapper
+        } ?: return null
+        val signatures = tx.optJSONArray("signature") ?: JSONArray()
+        signatures.put(signature.removePrefix("0x"))
+        tx.put("signature", signatures)
+        return tx
     }
 
     private fun open(id: String) {
@@ -4080,6 +4379,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         WalletConnectManager.listener = null
         wallet?.close()
         wallet = null
+        closeMoneroWallet()
         super.onCleared()
     }
 

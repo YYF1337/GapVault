@@ -115,6 +115,67 @@ class DappSignPayloadTest {
     }
 
     @Test
+    fun `parses walletconnect tron transaction shape`() {
+        val owner = "41" + "11".repeat(20)
+        val to = "41" + "22".repeat(20)
+        val rawData = tronTransfer(owner, to, 1_000_000L)
+        val rawHex = org.gapvault.core.chain.Hashes.bytesToHex(rawData)
+        val txId = org.gapvault.core.chain.Hashes.bytesToHex(
+            org.gapvault.core.chain.Hashes.sha256(rawData)
+        )
+        val display = """
+            {
+              "contract":[{
+                "type":"TransferContract",
+                "parameter":{"value":{
+                  "owner_address":"$owner",
+                  "to_address":"$to",
+                  "amount":1000000
+                }}
+              }],
+              "ref_block_bytes":"0012",
+              "ref_block_num":100,
+              "ref_block_hash":"0102030405060708",
+              "expiration":1700000000000,
+              "timestamp":1699999999000
+            }
+        """.trimIndent()
+        val raw = """
+            {"method":"tron_signTransaction","params":{
+              "address":"$owner",
+              "transaction":{"transaction":{
+                "raw_data":$display,
+                "raw_data_hex":"$rawHex",
+                "txID":"$txId"
+              }}
+            }}
+        """.trimIndent()
+
+        val payload = DappSignPayload.parse(raw) as DappSignPayload.TronTransaction
+        assertEquals(txId, payload.txId)
+        assertTrue(payload.rawData.contentEquals(rawData))
+    }
+
+    @Test
+    fun `parses and decodes tron sign message`() {
+        val owner = "41" + "11".repeat(20)
+        val raw = """
+            {"method":"tron_signMessage","params":{
+              "address":"$owner",
+              "message":"Hello TRON"
+            }}
+        """.trimIndent()
+
+        val payload = DappSignPayload.parse(raw) as DappSignPayload.TronMessage
+        assertEquals(owner, payload.address)
+        assertEquals("Hello TRON", String(payload.message))
+        val request = DappDecoder.decode(raw)
+        assertTrue(request.canSign)
+        assertEquals(owner, request.from)
+        assertTrue(request.fields.any { it.value == "Hello TRON" })
+    }
+
+    @Test
     fun `parses utxo transfer and exposes review fields`() {
         val privateKey = ByteArray(32).also { it[31] = 1 }
         val address = ChainAddresses.dogecoinP2pkh(

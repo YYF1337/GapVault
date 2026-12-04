@@ -81,4 +81,7 @@
     <string name="core_tab_wallet">Wallet</string>
     <string name="core_tab_sign">Sign</string>
     <string name="core_tab_settings">Settings</string>
+    <string name="core_monero_parse_failed">Failed to parse the Monero unsigned transaction set</string>
+    <string name="core_monero_not_ready">The Monero transaction is not ready</string>
+    <string name="core_monero_sign_failed">Monero signing failed</string>
 </resources>

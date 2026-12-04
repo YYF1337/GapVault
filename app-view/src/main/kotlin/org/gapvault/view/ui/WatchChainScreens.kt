@@ -98,6 +98,7 @@ import org.gapvault.core.watch.WatchExport
 import org.gapvault.core.network.NetworkCatalog
 import org.gapvault.core.network.NetworkDescriptor
 import org.gapvault.view.R
+import org.gapvault.core.monero.MoneroNative
 import org.gapvault.view.WatchViewModel
 import androidx.compose.ui.platform.LocalClipboardManager
 import org.gapvault.view.dapp.AccountChainRpcSupport
@@ -695,6 +696,8 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
         )
     }
 
+    MoneroOfflineSignCard(vm)
+
     if (vm.moneroTxs.isNotEmpty()) {
         SectionHeader(stringResource(R.string.watch_monero_history))
         vm.moneroTxs.take(20).forEach { tx ->
@@ -740,6 +743,147 @@ private fun MoneroWatchCard(vm: WatchViewModel) {
             confirmButton = {
                 TextButton(onClick = { infoOpen = false }) {
                     Text(stringResource(R.string.watch_monero_info_close))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MoneroOfflineSignCard(vm: WatchViewModel) {
+    if (!MoneroNative.isAvailable()) return
+    var restoreHeight by remember { mutableStateOf(vm.moneroRestoreHeight().toString()) }
+    var destination by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var scanning by remember { mutableStateOf(false) }
+
+    GvCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.watch_monero_offline_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f)
+            )
+            StatusTag("wallet2")
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.watch_monero_offline_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = restoreHeight,
+            onValueChange = { restoreHeight = it.filter(Char::isDigit) },
+            label = { Text(stringResource(R.string.watch_monero_restore_height)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GvPrimaryButton(
+                text = if (vm.moneroSyncing) {
+                    stringResource(R.string.watch_querying)
+                } else {
+                    stringResource(R.string.watch_monero_sync)
+                },
+                onClick = { vm.syncMoneroWallet(restoreHeight.toLongOrNull() ?: 0L) },
+                enabled = !vm.moneroSyncing,
+                modifier = Modifier.weight(1f)
+            )
+            if (vm.moneroSyncHeight > 0) {
+                Text(
+                    stringResource(R.string.watch_monero_synced_height, vm.moneroSyncHeight),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = destination,
+            onValueChange = { destination = it.trim() },
+            label = { Text(stringResource(R.string.watch_monero_destination)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = amount,
+            onValueChange = { amount = it.trim() },
+            label = { Text(stringResource(R.string.watch_monero_amount)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        GvPrimaryButton(
+            text = if (vm.moneroBuilding) {
+                stringResource(R.string.watch_querying)
+            } else {
+                stringResource(R.string.watch_monero_build)
+            },
+            onClick = { vm.buildMoneroUnsigned(destination, amount) },
+            enabled = !vm.moneroBuilding && !vm.moneroSyncing &&
+                destination.isNotBlank() && amount.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        vm.moneroSendError?.let {
+            Spacer(Modifier.height(6.dp))
+            GvBanner(it, error = true)
+        }
+        vm.moneroUnsignedQr?.let { payload ->
+            Spacer(Modifier.height(10.dp))
+            GvDivider()
+            Spacer(Modifier.height(10.dp))
+            Text(
+                stringResource(R.string.watch_monero_unsigned_ready),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            AnimatedQr(payload)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                vm.moneroNodeUrl,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        GvSecondaryButton(
+            text = stringResource(R.string.watch_monero_scan_signed),
+            onClick = { scanning = true },
+            enabled = !vm.moneroBroadcasting,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    if (scanning) {
+        val decoder = remember { TextUrDecoder() }
+        AlertDialog(
+            onDismissRequest = { scanning = false },
+            title = { Text(stringResource(R.string.watch_monero_scan_signed)) },
+            text = {
+                QrScanner { raw ->
+                    val text = raw.trim()
+                    if (text.startsWith("UR:", ignoreCase = true)) {
+                        val payload = runCatching { decoder.receive(text) }.getOrNull()
+                        if (payload != null) {
+                            scanning = false
+                            vm.broadcastMoneroSigned(payload)
+                        }
+                    } else if (text.startsWith("GVM2")) {
+                        scanning = false
+                        vm.broadcastMoneroSigned(text)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { scanning = false }) {
+                    Text(stringResource(R.string.watch_cancel))
                 }
             }
         )

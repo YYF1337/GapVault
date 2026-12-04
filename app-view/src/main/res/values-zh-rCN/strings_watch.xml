@@ -422,4 +422,18 @@
     <string name="watch_address_readonly_hint">该 BTC 地址仅观察收款；转账需通过多签/单签钱包流程完成。</string>
     <string name="watch_address_send_hint">BTC 转账由冷端发起：在冷端构建并签名 PSBT，再回到对应钱包页扫码完成广播。</string>
     <string name="watch_activity_empty">该地址暂无交易记录</string>
+    <!-- Monero wallet2 离线签名 -->
+    <string name="watch_monero_offline_title">Monero 离线签名</string>
+    <string name="watch_monero_offline_hint">从 monerod 节点同步观察钱包，在本机构造未签名交易后交给冷端扫码签名。</string>
+    <string name="watch_monero_restore_height">恢复高度</string>
+    <string name="watch_monero_sync">同步钱包</string>
+    <string name="watch_monero_synced_height">已扫描高度 %1$d</string>
+    <string name="watch_monero_destination">收款地址</string>
+    <string name="watch_monero_amount">金额（XMR）</string>
+    <string name="watch_monero_build">生成未签名交易</string>
+    <string name="watch_monero_unsigned_ready">使用冷端扫描此二维码</string>
+    <string name="watch_monero_scan_signed">扫描已签名交易</string>
+    <string name="watch_monero_node_title">Monerod 节点</string>
+    <string name="watch_monero_node_hint">仅用于 wallet2 扫描区块与广播，必须使用 HTTPS。</string>
+    <string name="watch_monero_node_save">保存节点</string>
 </resources>
