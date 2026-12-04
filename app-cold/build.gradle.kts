@@ -120,7 +120,7 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.0")
     implementation("androidx.camera:camera-view:1.4.0")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
-    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.zxing:core:3.5.4")
 
     // Argon2id 口令派生，native 覆盖 arm64-v8a、armeabi-v7a、x86、x86_64。
     implementation("com.lambdapioneer.argon2kt:argon2kt:1.6.0")
