@@ -222,6 +222,88 @@ class TronRawTransactionTest {
     }
 
     @Test
+    fun `permission operations mismatch rejected`() {
+        val operations = "7f".repeat(32)
+        val raw = envelope(
+            permissionUpdate(
+                owner = owner,
+                ownerPermission = permission(
+                    typeName = "Owner",
+                    id = 0,
+                    name = "owner",
+                    threshold = 1,
+                    keys = listOf(owner to 1L)
+                ),
+                actives = listOf(
+                    permission(
+                        typeName = "Active",
+                        id = 2,
+                        name = "active",
+                        threshold = 1,
+                        operations = operations,
+                        keys = listOf(owner to 1L)
+                    )
+                )
+            )
+        )
+        val json = json(
+            contract(
+                "AccountPermissionUpdateContract",
+                mapOf(
+                    "owner_address" to owner,
+                    "owner" to permissionJson(
+                        "Owner", 0, "owner", 1,
+                        listOf(mapOf("address" to owner, "weight" to 1))
+                    ),
+                    "actives" to listOf(
+                        permissionJson(
+                            "Active", 2, "active", 1,
+                            listOf(mapOf("address" to owner, "weight" to 1)),
+                            "3f".repeat(32)
+                        )
+                    )
+                )
+            )
+        )
+        assertFailsWith<DappDecodeException> {
+            TronRawTransaction.verify(raw, json)
+        }
+    }
+
+    @Test
+    fun `permission review exposes owner keys`() {
+        val raw = envelope(
+            permissionUpdate(
+                owner = owner,
+                ownerPermission = permission(
+                    typeName = "Owner",
+                    id = 0,
+                    name = "owner",
+                    threshold = 2,
+                    keys = listOf(owner to 1L, to to 1L)
+                ),
+                actives = listOf(
+                    permission(
+                        typeName = "Active",
+                        id = 2,
+                        name = "active",
+                        threshold = 1,
+                        operations = "7f".repeat(32),
+                        keys = listOf(owner to 1L)
+                    )
+                )
+            )
+        )
+        val review = TronRawTransaction.permissionReview(raw)
+        assertEquals(2L, review?.ownerThreshold)
+        assertEquals(listOf(owner, to), review?.ownerKeys?.map { it.address })
+        assertEquals(1, review?.actives?.size)
+
+        val transfer = envelope(transfer(owner, to, 1_000_000L))
+        assertEquals(null, TronRawTransaction.permissionReview(transfer))
+    }
+
+    @Test
     fun `unsupported contract type rejected`() {
         // type 16 ProposalCreateContract 不在白名单
         val value = varintField(1, 16)

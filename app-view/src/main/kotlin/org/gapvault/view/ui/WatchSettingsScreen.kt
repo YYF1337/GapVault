@@ -183,7 +183,7 @@ internal fun WatchSettings(vm: WatchViewModel) {
             OutlinedTextField(
                 value = evmUrl,
                 onValueChange = { evmUrl = it },
-                label = { Text("EVM JSON-RPC（可选）") },
+                label = { Text(stringResource(R.string.watch_evm_rpc_optional)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

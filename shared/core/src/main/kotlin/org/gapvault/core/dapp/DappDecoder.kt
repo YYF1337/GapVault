@@ -8,6 +8,7 @@ import java.math.BigInteger
 import java.math.BigDecimal
 import java.math.MathContext
 import java.nio.charset.CodingErrorAction
+import org.gapvault.core.tron.TronPermission
 import org.gapvault.core.tron.TronRawTransaction
 
 /**
@@ -629,12 +630,24 @@ object DappDecoder {
             }
             "AccountPermissionUpdateContract" -> {
                 to = null
-                fields += DappField("操作", "账户权限变更（高危）")
-                value.get("owner")?.asJsonObjectOrNull()?.let { fields += permissionFields("Owner 权限", it) }
-                value.get("witness")?.asJsonObjectOrNull()?.let { fields += permissionFields("Witness 权限", it) }
-                value.get("actives")?.asJsonArray?.forEachIndexed { index, element ->
-                    element.asJsonObjectOrNull()?.let {
-                        fields += permissionFields("Active 权限 ${index + 1}", it)
+                fields += DappField("操作", "账户权限变更（最高危）")
+                val ownerPermission = value.get("owner")?.asJsonObjectOrNull()
+                if (ownerPermission == null) {
+                    risks += DappRisk.MALFORMED_PAYLOAD
+                } else {
+                    fields += permissionFields("Owner 权限", ownerPermission)
+                }
+                value.get("witness")?.asJsonObjectOrNull()?.let {
+                    if (it.entrySet().isNotEmpty()) fields += permissionFields("Witness 权限", it)
+                }
+                val actives = value.get("actives")?.asJsonArray
+                if (actives == null || actives.size() == 0) {
+                    fields += DappField("Active 权限", "无，账户将只剩 Owner 权限")
+                } else {
+                    actives.forEachIndexed { index, element ->
+                        element.asJsonObjectOrNull()?.let {
+                            fields += permissionFields("Active 权限 ${index + 1}", it)
+                        }
                     }
                 }
                 risks += DappRisk.PERMISSION_CHANGE
@@ -653,9 +666,8 @@ object DappDecoder {
         rawData.text("expiration")?.let { fields += DappField("过期时间", it) }
 
         // 展示白名单与签名层 TronRawTransaction 保持一致；
-        // 权限变更仅展示不签名，其余类型经核对后可签。
-        val signableType = type != "AccountPermissionUpdateContract" &&
-            TronRawTransaction.SUPPORTED_TYPE_NAMES.contains(type)
+        // 权限变更需完整核对并显式确认风险后签名。
+        val signableType = TronRawTransaction.SUPPORTED_TYPE_NAMES.contains(type)
         return DappRequest(
             protocol = DappProtocol.TRONLINK,
             method = if (type == "TransferContract" || type == "TriggerSmartContract") {
@@ -672,8 +684,7 @@ object DappDecoder {
             amount = amount,
             fields = fields,
             risks = risks.distinct(),
-            // 签名层白名单仅 TransferContract 与 TriggerSmartContract；
-            // 其余类型（权限变更、资源质押、投票）即使展示也不提供签名入口。
+            // 白名单类型经核对后可签名；权限变更额外要求确认风险。
             signable = signableType,
             raw = raw,
             recognition = recognition,
@@ -724,12 +735,33 @@ object DappDecoder {
         )
     }
 
-    /** 权限结构展示字段：名称、阈值、密钥与权重。 */
+    /** 权限结构展示字段：名称、ID、阈值、操作位图、密钥与权重。 */
     private fun permissionFields(label: String, permission: JsonObject): List<DappField> {
         val fields = mutableListOf<DappField>()
         fields += DappField("$label 名称", permission.text("permission_name").orEmpty())
+        permission.text("id")?.let { fields += DappField("$label ID", it) }
+        permission.text("parent_id")?.let { fields += DappField("$label 父权限", it) }
         val threshold = Eip155.parseQuantity(permission.text("threshold"))
         fields += DappField("$label 阈值", threshold?.toString() ?: "未知")
+        val operations = permission.text("operations").orEmpty()
+        if (TronPermission.isAllOperations(operations)) {
+            fields += DappField("$label 操作", "全部")
+        } else {
+            val allowed = TronPermission.allowedOperationCount(operations)
+            fields += DappField("$label 操作", "允许 $allowed 类合约")
+            val names = TronPermission.operationLabels(operations)
+            if (names.isNotEmpty()) {
+                fields += DappField("$label 允许操作", names.joinToString("、"))
+            }
+            fields += DappField("$label 操作位图", operations, mono = true)
+            if (TronPermission.hasOperation(
+                    operations,
+                    TronPermission.PERMISSION_UPDATE_CONTRACT_TYPE
+                )
+            ) {
+                fields += DappField("$label 高危", "包含权限变更操作")
+            }
+        }
         val keys = permission.get("keys") as? JsonArray
         keys?.forEachIndexed { index, element ->
             val key = element.asJsonObjectOrNull() ?: return@forEachIndexed

@@ -45,6 +45,7 @@
     <string name="sess_select_seed">请选择签名种子</string>
     <string name="sess_address_mismatch">本地地址 %1$s 与请求地址 %2$s 不一致</string>
     <string name="sess_tron_txid_mismatch">TRON 交易 ID 与原始数据不一致</string>
+    <string name="sess_tron_permission_owner_must_include_signer">新 Owner 权限必须包含本机签名地址，否则账户将失去控制</string>
     <string name="sess_missing_gasprice">缺少 gasPrice</string>
     <string name="sess_unexpected_payload">非 EVM/TRON 签名载荷</string>
     <string name="sess_unexpected_native_payload">非原生转账载荷</string>

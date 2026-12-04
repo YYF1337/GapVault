@@ -42,6 +42,7 @@ import org.gapvault.core.ton.TonNftTransfer
 import org.gapvault.core.ton.TonTransfer
 import org.gapvault.core.ton.TonWalletV4R2
 import org.gapvault.core.ton.connect.TonConnectLinks
+import org.gapvault.core.tron.TronPermission
 import org.gapvault.core.tron.TronWitness
 import org.gapvault.core.tron.TronWitnesses
 import org.gapvault.core.utxo.ZcashAddress
@@ -147,6 +148,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     var tronBalance by mutableStateOf(BigInteger.ZERO)
         private set
     var tronState by mutableStateOf<TronState?>(null)
+    var tronPermissions by mutableStateOf<TronPermissions?>(null)
+        private set
+    val tronAccountAddress: String?
+        get() = tronAccount()?.address
     var tronMultisig by mutableStateOf<TronMultisig?>(null)
         private set
     var tronTokenBalances by mutableStateOf<Map<String, BigInteger>>(emptyMap())
@@ -1578,6 +1583,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                             balance = BigInteger.valueOf(infoValue.optLong("balance", 0L)),
                             tokens = balances.await(),
                             state = parseTronState(infoValue, resource.await()),
+                            permissions = parseTronPermissions(infoValue, account.address),
                             delegations = delegations.await()
                         )
                     }
@@ -1588,6 +1594,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 tronBalance = it.balance
                 tronTokenBalances = it.tokens
                 tronState = it.state
+                tronPermissions = it.permissions
                 tronDelegations = it.delegations
             }.onFailure {
                 message = str(R.string.wvm_query_failed_tron, it.message ?: "")
@@ -1764,6 +1771,193 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             activeKeyCount = activePermission?.optJSONArray("keys")?.length() ?: 0,
             activePermissionId = activePermission?.optInt("id", 2) ?: 2
         )
+    }
+
+    /** 链上 owner 与 active 权限；账户未激活时返回 null。 */
+    private fun parseTronPermissions(info: JSONObject, ownerAddress: String): TronPermissions? {
+        val ownerObject = info.optJSONObject("owner_permission") ?: return null
+        val owner = parseTronPermission(ownerObject, TronPermission.TYPE_OWNER, 0, "owner")
+        val actives = mutableListOf<TronPermissionDraft>()
+        info.optJSONArray("active_permission")?.let { array ->
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                actives += parseTronPermission(item, TronPermission.TYPE_ACTIVE, index + 2, "active")
+            }
+        }
+        if (actives.isEmpty()) {
+            actives += TronPermissionDraft(
+                type = TronPermission.TYPE_ACTIVE,
+                id = 2,
+                name = "active",
+                threshold = 1,
+                parentId = 0,
+                operations = TronPermission.DEFAULT_ACTIVE_OPERATIONS,
+                keys = listOf(TronPermissionKey(ownerAddress, 1))
+            )
+        }
+        return TronPermissions(owner, actives)
+    }
+
+    private fun parseTronPermission(
+        obj: JSONObject,
+        type: Int,
+        fallbackId: Int,
+        fallbackName: String
+    ): TronPermissionDraft {
+        val keys = mutableListOf<TronPermissionKey>()
+        obj.optJSONArray("keys")?.let { array ->
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val raw = item.optString("address")
+                val address = runCatching { TronRpc.normalizeBase58(raw) }.getOrDefault(raw)
+                keys += TronPermissionKey(address, item.optInt("weight", 1))
+            }
+        }
+        val operations = obj.optString("operations")
+        return TronPermissionDraft(
+            type = type,
+            id = obj.optInt("id", fallbackId),
+            name = obj.optString("permission_name").ifBlank { fallbackName },
+            threshold = obj.optInt("threshold", 1),
+            parentId = obj.optInt("parent_id", 0),
+            operations = if (type == TronPermission.TYPE_ACTIVE && operations.isBlank()) {
+                TronPermission.DEFAULT_ACTIVE_OPERATIONS
+            } else {
+                operations
+            },
+            keys = keys
+        )
+    }
+
+    /** 构造账户权限变更交易并进入签名队列。 */
+    fun buildTronPermissionUpdate(
+        owner: TronPermissionDraft,
+        actives: List<TronPermissionDraft>,
+        onResult: (String?) -> Unit
+    ) {
+        val account = tronAccount() ?: run {
+            message = str(R.string.wvm_no_tron_account)
+            onResult(null)
+            return
+        }
+        validateTronPermissions(account.address, owner, actives)?.let {
+            message = it
+            onResult(null)
+            return
+        }
+        if (busy) return
+        busy = true
+        message = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val activesJson = JSONArray()
+                    actives.forEach { activesJson.put(tronPermissionJson(it, active = true)) }
+                    val tx = TronRpc.accountPermissionUpdate(
+                        tronApi,
+                        account.address,
+                        tronPermissionJson(owner, active = false),
+                        activesJson
+                    )
+                    if (tx.optString("raw_data_hex").isBlank()) {
+                        error(str(R.string.wvm_tron_no_raw_tx))
+                    }
+                    tx
+                }
+            }
+            busy = false
+            result.onSuccess { tx ->
+                resetAwaitingBroadcast()
+                awaitingTronTx = tx
+                waitingBroadcastValue = "permission"
+                forwarding = DappEnvelope.encode(
+                    DappDecoder.decode(buildDappRequest("tron_signTransaction", JSONArray().put(tx)))
+                )
+                message = str(R.string.wvm_scan_to_sign)
+                onResult(forwarding)
+            }.onFailure {
+                message = it.message ?: str(R.string.wvm_build_tron_failed)
+                onResult(null)
+            }
+        }
+    }
+
+    private fun validateTronPermissions(
+        ownerAddress: String,
+        owner: TronPermissionDraft,
+        actives: List<TronPermissionDraft>
+    ): String? {
+        if (owner.keys.none { it.address.equals(ownerAddress, ignoreCase = true) }) {
+            return str(R.string.wvm_tron_permission_owner_requires_self)
+        }
+        validateTronPermission(owner, owner = true)?.let { return it }
+        if (actives.isEmpty()) return str(R.string.wvm_tron_permission_no_active)
+        if (actives.size > TronPermission.MAX_ACTIVES) {
+            return str(R.string.wvm_tron_permission_too_many_actives, TronPermission.MAX_ACTIVES)
+        }
+        val ids = actives.map { it.id }
+        if (ids.distinct().size != ids.size) {
+            return str(R.string.wvm_tron_permission_duplicate_id)
+        }
+        actives.forEach { permission ->
+            validateTronPermission(permission, owner = false)?.let { return it }
+        }
+        return null
+    }
+
+    private fun validateTronPermission(
+        permission: TronPermissionDraft,
+        owner: Boolean
+    ): String? {
+        if (permission.keys.isEmpty()) return str(R.string.wvm_tron_permission_no_keys)
+        if (permission.keys.size > TronPermission.MAX_KEYS) {
+            return str(R.string.wvm_tron_permission_too_many_keys, TronPermission.MAX_KEYS)
+        }
+        if (permission.name.toByteArray(Charsets.UTF_8).size > 32) {
+            return str(R.string.wvm_tron_permission_name_too_long)
+        }
+        if (permission.keys.any { it.weight <= 0 }) {
+            return str(R.string.wvm_tron_permission_bad_weight)
+        }
+        val total = permission.keys.sumOf { it.weight }
+        if (permission.threshold <= 0 || permission.threshold > total) {
+            return str(R.string.wvm_tron_permission_bad_threshold)
+        }
+        if (permission.keys.any { !it.address.startsWith("T") || it.address.length != 34 }) {
+            return str(R.string.wvm_invalid_tron_address)
+        }
+        if (!owner && !TronPermission.isValidOperations(permission.operations)) {
+            return str(R.string.wvm_tron_permission_bad_operations)
+        }
+        return null
+    }
+
+    private fun tronPermissionJson(permission: TronPermissionDraft, active: Boolean): JSONObject {
+        val json = JSONObject()
+            .put("type", permission.type)
+            .put("id", permission.id)
+            .put("permission_name", permission.name)
+            .put("threshold", permission.threshold)
+            .put("parent_id", permission.parentId)
+            .put(
+                "keys",
+                JSONArray().apply {
+                    permission.keys.forEach { key ->
+                        put(
+                            JSONObject()
+                                .put("address", TronRpc.hexAddress(key.address))
+                                .put("weight", key.weight)
+                        )
+                    }
+                }
+            )
+        if (active) {
+            json.put(
+                "operations",
+                TronPermission.normalizeActiveOperations(permission.operations)
+            )
+        }
+        return json
     }
 
     /** 构造 TRON 质押、代理、投票与奖励交易。 */
@@ -2807,7 +3001,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 awaitingSolana = true
                 waitingBroadcastValue = "Stake account create"
                 forwarding = DappEnvelope.encode(DappDecoder.decode(raw))
-                message = "Stake account: $derived"
+                message = str(R.string.wvm_solana_stake_account, derived)
                 onResult(forwarding)
             }.onFailure {
                 message = it.message ?: str(R.string.wvm_build_solana_failed)
@@ -4440,6 +4634,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         val balance: BigInteger,
         val tokens: Map<String, BigInteger>,
         val state: TronState,
+        val permissions: TronPermissions?,
         val delegations: List<TronDelegation>
     )
 
@@ -4461,6 +4656,23 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             get() = ownerThreshold > 1 || ownerKeyCount > 1 ||
                 activeThreshold > 1 || activeKeyCount > 1
     }
+
+    data class TronPermissionKey(val address: String, val weight: Int)
+
+    data class TronPermissionDraft(
+        val type: Int,
+        val id: Int,
+        val name: String,
+        val threshold: Int,
+        val parentId: Int,
+        val operations: String,
+        val keys: List<TronPermissionKey>
+    )
+
+    data class TronPermissions(
+        val owner: TronPermissionDraft,
+        val actives: List<TronPermissionDraft>
+    )
 
     data class TronMultisig(
         val txId: String,

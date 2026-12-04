@@ -86,10 +86,21 @@
     <string name="wvm_invalid_tron_address">TRON 收款地址格式不正确</string>
     <string name="wvm_tron_no_raw_tx">节点未返回原始交易数据</string>
     <string name="wvm_build_tron_failed">构造 TRON 交易失败</string>
+    <string name="wvm_tron_permission_owner_requires_self">Owner 权限必须包含本账户地址</string>
+    <string name="wvm_tron_permission_no_active">至少保留一个 Active 权限</string>
+    <string name="wvm_tron_permission_too_many_actives">Active 权限最多 %1$d 个</string>
+    <string name="wvm_tron_permission_duplicate_id">Active 权限 ID 不能重复</string>
+    <string name="wvm_tron_permission_no_keys">每个权限至少需要一个密钥</string>
+    <string name="wvm_tron_permission_too_many_keys">每个权限最多 %1$d 个密钥</string>
+    <string name="wvm_tron_permission_name_too_long">权限名称超过 32 字节</string>
+    <string name="wvm_tron_permission_bad_weight">密钥权重必须为正数</string>
+    <string name="wvm_tron_permission_bad_threshold">阈值必须在 1 与权重总和之间</string>
+    <string name="wvm_tron_permission_bad_operations">操作位图必须为 32 字节十六进制</string>
     <string name="wvm_tron_sign_failed">无法合并 TRON 签名</string>
     <string name="wvm_no_solana_account">未找到 Solana 账户</string>
     <string name="wvm_amount_out_of_range">金额超出范围</string>
     <string name="wvm_build_solana_failed">构造 Solana 交易失败</string>
+    <string name="wvm_solana_stake_account">质押账户：%1$s</string>
     <string name="wvm_no_cosmos_account">未找到 Cosmos 账户</string>
     <string name="wvm_cosmos_missing_pubkey">Cosmos 账户缺少公钥</string>
     <string name="wvm_build_cosmos_failed">构造 Cosmos 交易失败</string>
@@ -238,8 +249,8 @@
     <string name="wvm_tc_expired">dApp 请求已过期</string>
     <string name="wvm_tc_wrong_account">请求的发送方与所选 TON 账户不一致</string>
     <string name="wvm_tc_request_received">收到来自 %1$s 的 TON Connect 请求</string>
-    <string name="wvm_node_timeout">Node response timed out. Retry or switch to another endpoint.</string>
-    <string name="wvm_node_unreachable">Cannot reach the node (%1$s). Check your network or switch endpoints.</string>
+    <string name="wvm_node_timeout">节点响应超时，请稍后重试或更换节点</string>
+    <string name="wvm_node_unreachable">无法连接节点（%1$s），请检查网络或更换节点</string>
     <!-- Monero wallet2 离线签名 -->
     <string name="wvm_monero_node_https">Monero 节点必须使用 https://</string>
     <string name="wvm_monero_node_saved">Monero 节点已保存</string>

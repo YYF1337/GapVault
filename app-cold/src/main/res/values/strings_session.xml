@@ -45,6 +45,7 @@
     <string name="sess_select_seed">Please select a recovery phrase to sign</string>
     <string name="sess_address_mismatch">Local address %1$s does not match the requested address %2$s</string>
     <string name="sess_tron_txid_mismatch">TRON transaction ID does not match the raw data</string>
+    <string name="sess_tron_permission_owner_must_include_signer">New owner permission must include the signing address; otherwise the account loses control</string>
     <string name="sess_missing_gasprice">Missing gasPrice</string>
     <string name="sess_unexpected_payload">Not an EVM/TRON signing payload</string>
     <string name="sess_unexpected_native_payload">Not a native transfer payload</string>

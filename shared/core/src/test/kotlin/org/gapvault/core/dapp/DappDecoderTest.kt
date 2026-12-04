@@ -457,4 +457,75 @@ class DappDecoderTest {
         assertTrue(request.canSign)
         assertTrue(request.fields.any { it.label == "钱包状态" && it.value == "已激活" })
     }
+
+    @Test
+    fun `permission update requires risk confirmation but is signable`() {
+        val ownerHex = "41" + "11".repeat(20)
+        val raw = """
+            {
+              "method": "tron_signTransaction",
+              "chainId": "tron:mainnet",
+              "params": [{
+                "txID": "${"00".repeat(32)}",
+                "raw_data": {
+                  "contract": [{
+                    "type": "AccountPermissionUpdateContract",
+                    "parameter": {"value": {
+                      "owner_address": "$ownerHex",
+                      "owner": {
+                        "type": 0, "id": 0, "permission_name": "owner", "threshold": 2,
+                        "keys": [
+                          {"address": "$ownerHex", "weight": 1},
+                          {"address": "$ownerHex", "weight": 1}
+                        ]
+                      },
+                      "actives": [{
+                        "type": 2, "id": 2, "permission_name": "active", "threshold": 1,
+                        "operations": "7fff1fc0033e0000000000000000000000000000000000000000000000000000",
+                        "keys": [{"address": "$ownerHex", "weight": 1}]
+                      }]
+                    }}
+                  }]
+                }
+              }]
+            }
+        """.trimIndent()
+
+        val request = DappDecoder.decode(raw)
+        assertEquals(DappMethod.SIGN_TRANSACTION, request.method)
+        assertTrue(request.signable)
+        assertTrue(request.canSign)
+        assertTrue(request.risks.contains(DappRisk.PERMISSION_CHANGE))
+        assertTrue(request.requiresAcknowledgment)
+        assertEquals(DappRecognition.UNKNOWN, request.recognition)
+        assertTrue(request.fields.any { it.label == "Owner 权限 阈值" && it.value == "2" })
+        assertTrue(
+            request.fields.any {
+                it.label == "Active 权限 1 操作" && it.value.startsWith("允许")
+            }
+        )
+    }
+
+    @Test
+    fun `permission update without owner permission is blocked`() {
+        val ownerHex = "41" + "11".repeat(20)
+        val raw = """
+            {
+              "method": "tron_signTransaction",
+              "params": [{
+                "txID": "${"00".repeat(32)}",
+                "raw_data": {
+                  "contract": [{
+                    "type": "AccountPermissionUpdateContract",
+                    "parameter": {"value": {"owner_address": "$ownerHex"}}
+                  }]
+                }
+              }]
+            }
+        """.trimIndent()
+
+        val request = DappDecoder.decode(raw)
+        assertTrue(request.risks.contains(DappRisk.MALFORMED_PAYLOAD))
+        assertFalse(request.canSign)
+    }
 }

@@ -46,6 +46,7 @@ import org.gapvault.core.network.NetworkCatalog
 import org.gapvault.core.solana.SolanaTransaction
 import org.gapvault.core.ton.TonAddress
 import org.gapvault.core.ton.TonWalletV4R2
+import org.gapvault.core.tron.TronRawTransaction
 import org.gapvault.core.utxo.UtxoTransaction
 import org.gapvault.core.xrp.XrpTransaction
 import org.gapvault.core.vault.BtcDerivation
@@ -1518,6 +1519,14 @@ class VaultSession(private val context: Context) : AutoCloseable {
                 is DappSignPayload.EvmTypedData ->
                     "0x" + hex(key.signDigest(key.eip712Digest(payload.json)))
                 is DappSignPayload.TronTransaction -> {
+                    // 权限变更后若本机地址不在新 owner 权限中，账户将失去控制，直接拒绝。
+                    val review = TronRawTransaction.permissionReview(payload.rawData)
+                    if (review != null) {
+                        val signer = "41" + evmAddress.removePrefix("0x").lowercase()
+                        require(review.ownerKeys.any { it.address.equals(signer, ignoreCase = true) }) {
+                            context.getString(R.string.sess_tron_permission_owner_must_include_signer)
+                        }
+                    }
                     val digest = MessageDigest.getInstance("SHA-256").digest(payload.rawData)
                     val txId = payload.txId?.removePrefix("0x")?.lowercase()
                     if (txId != null) {

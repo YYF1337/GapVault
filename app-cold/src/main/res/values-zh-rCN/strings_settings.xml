@@ -72,10 +72,10 @@
     <string name="setsc_gate_monero_backup">查看 Monero 备份词</string>
     <string name="setsc_monero_backup_title">Monero 官方 25 词备份</string>
     <string name="setsc_monero_backup_warning">这是 Monero 钱包的完整恢复凭据，任何持有者可转走全部 Monero 资产。仅可离线抄写，禁止截图、拍照或云端存储。</string>
-    <string name="setsc_monero_viewkey">View key</string>
+    <string name="setsc_monero_viewkey">查看密钥</string>
     <string name="setsc_gate_monero_viewkey">导出 Monero view key</string>
-    <string name="setsc_monero_viewkey_title">Monero view key</string>
-    <string name="setsc_monero_viewkey_warning">view key 可读取本钱包全部收支记录。仅用于创建观察钱包；它不能转走资金，但一旦泄露，财务隐私即完全暴露。</string>
+    <string name="setsc_monero_viewkey_title">Monero 查看密钥</string>
+    <string name="setsc_monero_viewkey_warning">查看密钥可读取本钱包全部收支记录。仅用于创建观察钱包；它不能转走资金，但一旦泄露，财务隐私即完全暴露。</string>
     <string name="setsc_rename_key">重命名私钥</string>
     <string name="setsc_key_name_reset_hint">名称（留空恢复默认）</string>
     <string name="setsc_delete_key_title">删除导入私钥</string>

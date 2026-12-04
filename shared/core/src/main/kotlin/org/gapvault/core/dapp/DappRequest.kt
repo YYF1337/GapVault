@@ -41,7 +41,7 @@ enum class DappRisk(val label: String, val detail: String, val blocking: Boolean
     CONTRACT_CREATION("创建合约", "接收方为空，将部署新合约"),
     HIGH_VALUE("大额", "金额超过常见小额阈值"),
     PAYLOAD_PRESENT("附带数据", "交易带有未解码的附加 payload"),
-    PERMISSION_CHANGE("权限变更", "将改写账户签名权限，冷端不支持签名")
+    PERMISSION_CHANGE("权限变更", "将改写账户签名权限，核对新权限后谨慎签名")
 }
 
 data class DappField(

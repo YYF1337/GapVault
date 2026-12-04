@@ -195,6 +195,25 @@ object TronRpc {
         )
     }
 
+    /**
+     * 账户权限变更：提交完整 owner 与 active 权限结构。
+     *
+     * witness 权限由超级代表账户维护，普通账户不提交，节点保持原值。
+     */
+    fun accountPermissionUpdate(
+        api: String,
+        owner: String,
+        ownerPermission: JSONObject,
+        actives: JSONArray
+    ): JSONObject = signed(
+        post(
+            "$api/wallet/accountpermissionupdate",
+            stakeBody(owner)
+                .put("owner", ownerPermission)
+                .put("actives", actives)
+        )
+    )
+
     private fun stakeBody(owner: String): JSONObject =
         JSONObject().put("owner_address", hexAddress(owner)).put("visible", false)
 

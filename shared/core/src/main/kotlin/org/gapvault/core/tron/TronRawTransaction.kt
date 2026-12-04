@@ -69,6 +69,13 @@ object TronRawTransaction {
         val keys: List<VoteEntry>
     )
 
+    /** 权限变更交易的签名前核对数据。 */
+    data class PermissionReview(
+        val ownerThreshold: Long,
+        val ownerKeys: List<VoteEntry>,
+        val actives: List<PermissionEntry>
+    )
+
     internal data class Raw(
         val type: Int,
         val ownerAddress: String,
@@ -251,6 +258,13 @@ object TronRawTransaction {
             requireHex("$label.keys[$index].address", item.get("address")?.asString, key.address)
             requireNumber("$label.keys[$index].weight", item.get("weight")?.asString, key.count)
         }
+        // 操作位图决定 active 权限可执行哪些合约，必须与原始字节一致。
+        val shownOperations = shown.get("operations")?.asString
+            ?.removePrefix("0x")?.removePrefix("0X")?.lowercase()
+            .orEmpty()
+        if (shownOperations != actual.operationsHex.lowercase()) {
+            throw DappDecodeException("TRON $label.operations 与原始数据不一致")
+        }
     }
 
     private fun requireNumber(label: String, shown: String?, actual: Long) {
@@ -387,6 +401,20 @@ object TronRawTransaction {
             }
             out.write(byte or 0x80)
         }
+    }
+
+    /**
+     * 读取权限变更交易的新权限结构；非权限变更返回 null。
+     *
+     * 缺少 owner 权限时直接拒绝，避免签名后账户失控。
+     */
+    fun permissionReview(raw: ByteArray): PermissionReview? {
+        val parsed = parse(raw)
+        if (parsed.type != TYPE_PERMISSION_UPDATE) return null
+        val owner = parsed.ownerPermission
+            ?: throw DappDecodeException("TRON 权限变更缺少 owner 权限，禁止签名")
+        if (owner.keys.isEmpty()) throw DappDecodeException("TRON owner 权限缺少密钥，禁止签名")
+        return PermissionReview(owner.threshold, owner.keys, parsed.activePermissions)
     }
 
     internal fun parse(raw: ByteArray): Raw {

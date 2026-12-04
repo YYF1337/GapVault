@@ -86,10 +86,21 @@
     <string name="wvm_invalid_tron_address">Invalid TRON recipient address</string>
     <string name="wvm_tron_no_raw_tx">Node returned no raw transaction data</string>
     <string name="wvm_build_tron_failed">Failed to build TRON transaction</string>
+    <string name="wvm_tron_permission_owner_requires_self">The owner permission must include this account address</string>
+    <string name="wvm_tron_permission_no_active">Keep at least one active permission</string>
+    <string name="wvm_tron_permission_too_many_actives">At most %1$d active permissions</string>
+    <string name="wvm_tron_permission_duplicate_id">Active permission IDs must be unique</string>
+    <string name="wvm_tron_permission_no_keys">Each permission needs at least one key</string>
+    <string name="wvm_tron_permission_too_many_keys">At most %1$d keys per permission</string>
+    <string name="wvm_tron_permission_name_too_long">Permission name exceeds 32 bytes</string>
+    <string name="wvm_tron_permission_bad_weight">Key weight must be positive</string>
+    <string name="wvm_tron_permission_bad_threshold">Threshold must be between 1 and the total weight</string>
+    <string name="wvm_tron_permission_bad_operations">Operations must be a 32-byte hex bitmap</string>
     <string name="wvm_tron_sign_failed">Unable to merge TRON signature</string>
     <string name="wvm_no_solana_account">No Solana account found</string>
     <string name="wvm_amount_out_of_range">Amount out of range</string>
     <string name="wvm_build_solana_failed">Failed to build Solana transaction</string>
+    <string name="wvm_solana_stake_account">Stake account: %1$s</string>
     <string name="wvm_no_cosmos_account">No Cosmos account found</string>
     <string name="wvm_cosmos_missing_pubkey">Cosmos account has no public key</string>
     <string name="wvm_build_cosmos_failed">Failed to build Cosmos transaction</string>
@@ -238,8 +249,8 @@
     <string name="wvm_tc_expired">The dApp request has expired</string>
     <string name="wvm_tc_wrong_account">The requested sender does not match the selected TON account</string>
     <string name="wvm_tc_request_received">TON Connect request received from %1$s</string>
-    <string name="wvm_node_timeout">节点响应超时，请稍后重试或更换节点</string>
-    <string name="wvm_node_unreachable">无法连接节点（%1$s），请检查网络或更换节点</string>
+    <string name="wvm_node_timeout">Node response timed out. Retry or switch to another endpoint.</string>
+    <string name="wvm_node_unreachable">Cannot reach the node (%1$s). Check your network or switch endpoints.</string>
     <!-- Monero wallet2 offline signing -->
     <string name="wvm_monero_node_https">The Monero node must use https://</string>
     <string name="wvm_monero_node_saved">Monero node saved</string>

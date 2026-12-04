@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
@@ -45,7 +46,10 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
@@ -73,9 +77,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -1082,7 +1088,13 @@ private fun TronActionsCard(vm: WatchViewModel) {
     var votes by remember { mutableStateOf("") }
     var txIdInput by remember { mutableStateOf("") }
     var signedJsonInput by remember { mutableStateOf("") }
+    var permissions by remember { mutableStateOf<WatchViewModel.TronPermissions?>(null) }
+    var editingOwner by remember { mutableStateOf(false) }
+    var editingActive by remember { mutableStateOf(-1) }
     val state = vm.tronState
+    LaunchedEffect(vm.tronPermissions) {
+        if (vm.tronPermissions != null) permissions = vm.tronPermissions
+    }
 
     GvCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1123,6 +1135,76 @@ private fun TronActionsCard(vm: WatchViewModel) {
                     content = MaterialTheme.colorScheme.onTertiaryContainer
                 )
             }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.watch_tron_permission_title),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.watch_tron_permission_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val current = permissions
+        if (current == null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.watch_tron_permission_load_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            TronPermissionRow(
+                label = "Owner",
+                permission = current.owner,
+                onEdit = { editingOwner = true }
+            )
+            current.actives.forEachIndexed { index, permission ->
+                TronPermissionRow(
+                    label = "Active ${permission.id}",
+                    permission = permission,
+                    onEdit = { editingActive = index }
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            GvSecondaryButton(
+                text = stringResource(R.string.watch_tron_permission_add_active),
+                enabled = !vm.busy && current.actives.size < 8 &&
+                    vm.tronAccountAddress != null,
+                onClick = {
+                    val address = vm.tronAccountAddress ?: return@GvSecondaryButton
+                    val nextId = (current.actives.maxOfOrNull { it.id } ?: 1) + 1
+                    val draft = WatchViewModel.TronPermissionDraft(
+                        type = 2,
+                        id = nextId,
+                        name = "active",
+                        threshold = 1,
+                        parentId = 0,
+                        operations = org.gapvault.core.tron.TronPermission.DEFAULT_ACTIVE_OPERATIONS,
+                        keys = listOf(WatchViewModel.TronPermissionKey(address, 1))
+                    )
+                    permissions = current.copy(actives = current.actives + draft)
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.watch_tron_permission_self_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            GvPrimaryButton(
+                text = stringResource(R.string.watch_tron_permission_submit),
+                enabled = !vm.busy,
+                onClick = { vm.buildTronPermissionUpdate(current.owner, current.actives) {} },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(Modifier.height(12.dp))
@@ -1399,8 +1481,597 @@ private fun TronActionsCard(vm: WatchViewModel) {
         )
     }
 
+    val editable = permissions
+    if (editingOwner && editable != null) {
+        TronPermissionDialog(
+            title = "Owner",
+            initial = editable.owner,
+            active = false,
+            onDismiss = { editingOwner = false },
+            onConfirm = { updated ->
+                permissions = editable.copy(owner = updated)
+                editingOwner = false
+            }
+        )
+    }
+    if (editingActive >= 0 && editable != null && editingActive < editable.actives.size) {
+        val index = editingActive
+        TronPermissionDialog(
+            title = "Active ${editable.actives[index].id}",
+            initial = editable.actives[index],
+            active = true,
+            onDismiss = { editingActive = -1 },
+            onRemove = if (editable.actives.size > 1) {
+                {
+                    permissions = editable.copy(
+                        actives = editable.actives.filterIndexed { position, _ ->
+                            position != index
+                        }
+                    )
+                    editingActive = -1
+                }
+            } else {
+                null
+            },
+            onConfirm = { updated ->
+                val actives = editable.actives.toMutableList().apply { this[index] = updated }
+                permissions = editable.copy(actives = actives)
+                editingActive = -1
+            }
+        )
+    }
+
     vm.tronMultisig?.let { pending ->
         TronMultisigDialog(vm, pending)
+    }
+}
+
+@Composable
+private fun TronPermissionRow(
+    label: String,
+    permission: WatchViewModel.TronPermissionDraft,
+    onEdit: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "$label · ${permission.name}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    stringResource(
+                        R.string.watch_tron_permission_keys_summary,
+                        permission.threshold,
+                        permission.keys.size
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (permission.type == org.gapvault.core.tron.TronPermission.TYPE_ACTIVE) {
+                    Text(
+                        stringResource(
+                            R.string.watch_tron_permission_operations_summary,
+                            org.gapvault.core.tron.TronPermission.allowedOperationCount(
+                                permission.operations
+                            )
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            TextButton(onClick = onEdit) {
+                Text(stringResource(R.string.watch_tron_permission_edit))
+            }
+        }
+        permission.keys.forEach { key ->
+            Text(
+                "${key.address} · ${key.weight}",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+private data class TronPermissionKeyDraft(
+    val address: String,
+    val weight: String
+)
+
+private val TronLinkBlue = Color(0xFF2B6BF3)
+
+private data class TronOperationGroup(
+    val titleRes: Int,
+    val options: List<Pair<Int, Int>>
+)
+
+/** 与 TronLink 权限页一致的操作分组与顺序。 */
+private val TRON_OPERATION_GROUPS = listOf(
+    TronOperationGroup(
+        R.string.watch_tron_perm_group_assets,
+        listOf(
+            1 to R.string.watch_tron_perm_op_transfer,
+            54 to R.string.watch_tron_perm_op_freeze_v2,
+            55 to R.string.watch_tron_perm_op_unfreeze_v2,
+            59 to R.string.watch_tron_perm_op_cancel_unfreeze,
+            56 to R.string.watch_tron_perm_op_withdraw,
+            57 to R.string.watch_tron_perm_op_delegate,
+            58 to R.string.watch_tron_perm_op_undelegate,
+            11 to R.string.watch_tron_perm_op_freeze_v1,
+            12 to R.string.watch_tron_perm_op_unfreeze_v1
+        )
+    ),
+    TronOperationGroup(
+        R.string.watch_tron_perm_group_contract,
+        listOf(
+            31 to R.string.watch_tron_perm_op_trigger_contract,
+            30 to R.string.watch_tron_perm_op_create_contract,
+            33 to R.string.watch_tron_perm_op_update_setting,
+            45 to R.string.watch_tron_perm_op_update_energy,
+            48 to R.string.watch_tron_perm_op_clear_abi
+        )
+    ),
+    TronOperationGroup(
+        R.string.watch_tron_perm_group_account,
+        listOf(
+            0 to R.string.watch_tron_perm_op_create_account,
+            46 to R.string.watch_tron_perm_op_update_permissions,
+            10 to R.string.watch_tron_perm_op_update_name
+        )
+    ),
+    TronOperationGroup(
+        R.string.watch_tron_perm_group_representatives,
+        listOf(
+            4 to R.string.watch_tron_perm_op_vote,
+            13 to R.string.watch_tron_perm_op_reward,
+            16 to R.string.watch_tron_perm_op_proposal_create,
+            17 to R.string.watch_tron_perm_op_proposal_approve,
+            18 to R.string.watch_tron_perm_op_proposal_delete,
+            5 to R.string.watch_tron_perm_op_sr_create,
+            8 to R.string.watch_tron_perm_op_sr_update,
+            49 to R.string.watch_tron_perm_op_brokerage
+        )
+    ),
+    TronOperationGroup(
+        R.string.watch_tron_perm_group_trc10,
+        listOf(
+            2 to R.string.watch_tron_perm_op_trc10_transfer,
+            9 to R.string.watch_tron_perm_op_trc10_participate,
+            6 to R.string.watch_tron_perm_op_trc10_issue,
+            15 to R.string.watch_tron_perm_op_trc10_update,
+            14 to R.string.watch_tron_perm_op_trc10_unfreeze
+        )
+    ),
+    TronOperationGroup(
+        R.string.watch_tron_perm_group_bancor,
+        listOf(
+            44 to R.string.watch_tron_perm_op_bancor_execute,
+            41 to R.string.watch_tron_perm_op_bancor_create,
+            42 to R.string.watch_tron_perm_op_bancor_inject,
+            43 to R.string.watch_tron_perm_op_bancor_withdraw
+        )
+    )
+)
+
+@Composable
+private fun TronOperationSelector(
+    operations: String,
+    onChange: (String) -> Unit
+) {
+    var pickerOpen by remember { mutableStateOf(false) }
+    val selected = org.gapvault.core.tron.TronPermission.allowedOperationCount(operations)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.watch_tron_permission_operations_selected, selected),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = { pickerOpen = true }) {
+            Text(stringResource(R.string.watch_tron_permission_edit))
+        }
+    }
+    if (pickerOpen) {
+        TronOperationPickerDialog(
+            initial = operations,
+            onDismiss = { pickerOpen = false },
+            onConfirm = { updated ->
+                onChange(updated)
+                pickerOpen = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun TronOperationPickerDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var operations by remember { mutableStateOf(initial) }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 680.dp)
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    Text(
+                        stringResource(R.string.watch_tron_permission_operations),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(
+                            R.string.watch_tron_permission_operations_selected,
+                            org.gapvault.core.tron.TronPermission
+                                .allowedOperationCount(operations)
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    HorizontalDivider()
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        TRON_OPERATION_GROUPS.forEach { group ->
+                            Text(
+                                stringResource(group.titleRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
+                            )
+                            group.options.forEach { (type, labelRes) ->
+                                val checked = org.gapvault.core.tron.TronPermission
+                                    .hasOperation(operations, type)
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            operations = org.gapvault.core.tron.TronPermission
+                                                .setOperation(operations, type, !checked)
+                                        }
+                                        .padding(vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TronLinkCheckbox(checked)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        stringResource(labelRes),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    HorizontalDivider()
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(stringResource(R.string.watch_tron_permission_cancel))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = { onConfirm(operations) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = TronLinkBlue
+                            )
+                        ) {
+                            Text(
+                                stringResource(R.string.watch_tron_permission_operations_confirm)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TronLinkCheckbox(checked: Boolean) {
+    val color = if (checked) TronLinkBlue else MaterialTheme.colorScheme.outline
+    Box(
+        Modifier
+            .size(22.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (checked) TronLinkBlue else Color.Transparent)
+            .border(1.5.dp, color, RoundedCornerShape(6.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (checked) {
+            Icon(
+                Icons.Outlined.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TronPermissionDialog(
+    title: String,
+    initial: WatchViewModel.TronPermissionDraft,
+    active: Boolean,
+    onDismiss: () -> Unit,
+    onRemove: (() -> Unit)? = null,
+    onConfirm: (WatchViewModel.TronPermissionDraft) -> Unit
+) {
+    var name by remember { mutableStateOf(initial.name) }
+    var threshold by remember { mutableStateOf(initial.threshold.toString()) }
+    var operations by remember { mutableStateOf(initial.operations) }
+    var keys by remember {
+        mutableStateOf(
+            initial.keys.map { TronPermissionKeyDraft(it.address, it.weight.toString()) }
+        )
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    val contentScroll = rememberScrollState()
+    var previousKeyCount by remember { mutableStateOf(keys.size) }
+    LaunchedEffect(keys.size) {
+        if (keys.size > previousKeyCount) {
+            withFrameNanos { }
+            withFrameNanos { }
+            contentScroll.animateScrollTo(contentScroll.maxValue)
+        }
+        previousKeyCount = keys.size
+    }
+    val noKeysMessage = stringResource(R.string.wvm_tron_permission_no_keys)
+    val tooManyKeysMessage = stringResource(
+        R.string.wvm_tron_permission_too_many_keys,
+        org.gapvault.core.tron.TronPermission.MAX_KEYS
+    )
+    val badWeightMessage = stringResource(R.string.wvm_tron_permission_bad_weight)
+    val badThresholdMessage = stringResource(R.string.wvm_tron_permission_bad_threshold)
+    val badAddressMessage = stringResource(R.string.wvm_invalid_tron_address)
+    val nameTooLongMessage = stringResource(R.string.wvm_tron_permission_name_too_long)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 600.dp)
+            ) {
+                Column(Modifier.padding(24.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(12.dp))
+                    Column(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(contentScroll),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            label = {
+                                Text(stringResource(R.string.watch_tron_permission_name))
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = threshold,
+                            onValueChange = { threshold = it.filter(Char::isDigit) },
+                            label = {
+                                Text(stringResource(R.string.watch_tron_permission_threshold))
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (active) {
+                            Text(
+                                stringResource(R.string.watch_tron_permission_operations),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            TronOperationSelector(operations) { updated ->
+                                operations = updated
+                            }
+                            Text(
+                                stringResource(
+                                    R.string.watch_tron_permission_operations_preserved
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                stringResource(R.string.watch_tron_permission_keys),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                enabled = keys.size <
+                                    org.gapvault.core.tron.TronPermission.MAX_KEYS,
+                                onClick = {
+                                    keys = keys + TronPermissionKeyDraft("", "1")
+                                    error = null
+                                }
+                            ) {
+                                Text(stringResource(R.string.watch_tron_permission_add_key))
+                            }
+                        }
+                        keys.forEachIndexed { index, key ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = key.address,
+                                    onValueChange = { value ->
+                                        keys = keys.toMutableList().apply {
+                                            this[index] = key.copy(address = value.trim())
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            stringResource(
+                                                R.string.watch_tron_permission_key_address
+                                            )
+                                        )
+                                    },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                OutlinedTextField(
+                                    value = key.weight,
+                                    onValueChange = { value ->
+                                        keys = keys.toMutableList().apply {
+                                            this[index] = key.copy(
+                                                weight = value.filter(Char::isDigit)
+                                            )
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            stringResource(
+                                                R.string.watch_tron_permission_key_weight
+                                            )
+                                        )
+                                    },
+                                    singleLine = true,
+                                    modifier = Modifier.width(84.dp)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        keys = keys.filterIndexed { position, _ ->
+                                            position != index
+                                        }
+                                    },
+                                    enabled = keys.size > 1
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Delete,
+                                        contentDescription = stringResource(
+                                            R.string.watch_tron_permission_remove
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                    }
+                    // 错误提示固定在滚动区外，键盘弹出时仍可见。
+                    error?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        onRemove?.let { remove ->
+                            TextButton(onClick = remove) {
+                                Text(
+                                    stringResource(R.string.watch_tron_permission_remove),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = onDismiss) {
+                            Text(stringResource(R.string.watch_tron_permission_cancel))
+                        }
+                        TextButton(
+                            onClick = {
+                                val value = threshold.toIntOrNull()
+                                val parsedKeys = keys.map { draft ->
+                                    WatchViewModel.TronPermissionKey(
+                                        draft.address.trim(),
+                                        draft.weight.toIntOrNull() ?: 0
+                                    )
+                                }
+                                val invalid = when {
+                                    parsedKeys.isEmpty() -> noKeysMessage
+                                    parsedKeys.size >
+                                        org.gapvault.core.tron.TronPermission.MAX_KEYS ->
+                                        tooManyKeysMessage
+                                    parsedKeys.any { it.weight <= 0 } -> badWeightMessage
+                                    parsedKeys.any {
+                                        !it.address.startsWith("T") ||
+                                            it.address.length != 34
+                                    } -> badAddressMessage
+                                    parsedKeys.map { it.address.lowercase() }.distinct().size !=
+                                        parsedKeys.size -> badAddressMessage
+                                    value == null || value < 1 ||
+                                        value > parsedKeys.sumOf { it.weight } ->
+                                        badThresholdMessage
+                                    name.trim().toByteArray(Charsets.UTF_8).size > 32 ->
+                                        nameTooLongMessage
+                                    else -> null
+                                }
+                                if (invalid != null) {
+                                    error = invalid
+                                    return@TextButton
+                                }
+                                onConfirm(
+                                    initial.copy(
+                                        name = name.trim().ifBlank { initial.name },
+                                        threshold = value ?: 1,
+                                        operations = operations,
+                                        keys = parsedKeys
+                                    )
+                                )
+                            }
+                        ) {
+                            Text(stringResource(R.string.watch_tron_permission_save))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
