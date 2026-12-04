@@ -223,6 +223,6 @@ if [[ ! -f "$BUILT" ]]; then
   echo "native library was not produced: $BUILT" >&2
   exit 1
 fi
-"$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$BUILT"
+"$TOOLCHAIN_DIR/bin/${TOOLCHAIN_TRIPLE}-strip" --strip-unneeded "$BUILT"
 cp "$BUILT" "$OUT_DIR/libgapvault_monero.so"
 ls -lh "$OUT_DIR/libgapvault_monero.so"
