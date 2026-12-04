@@ -191,6 +191,18 @@ std::string describe_unsigned(wallet2 &wallet, const std::string &payload) {
 
 }  // namespace
 
+// wallet2's device layer expects the host app to implement hardware-wallet
+// transports. GapVault does not support them; report "no device" instead.
+extern "C" int LedgerExchange(
+    unsigned char *, unsigned int, unsigned char *, unsigned int) {
+    return -1;
+}
+
+extern "C" int BtExchange(
+    unsigned char *, unsigned int, unsigned char *, unsigned int) {
+    return -1;
+}
+
 extern "C" {
 
 JNIEXPORT jlong JNICALL
