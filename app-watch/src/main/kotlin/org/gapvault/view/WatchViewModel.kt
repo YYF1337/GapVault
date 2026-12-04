@@ -376,6 +376,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectNetwork(network: NetworkDescriptor) {
         if (network.networkKey == selectedNetwork.networkKey) return
+        focusedAddress = null
         selectedNetwork = network
         showAdvancedActions = false
         store.selectedNetwork = network.networkKey
@@ -608,6 +609,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         store.accounts = standaloneAccounts
         message = null
         if (selectedChain != chain) selectChain(chain)
+        focusedAddress = entry.account.address
+        loadChain(chain)
         onResult(true)
     }
 
@@ -1009,23 +1012,44 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- 多链账户 ----
 
-    private fun evmAccount(): ChainAccount? =
-        accountsFor(Chain.EVM).firstOrNull()?.second
+    /** 当前地址详情页聚焦的账户；为空时各链仍使用第一个账户。 */
+    private var focusedAddress: String? = null
 
-    private fun tronAccount(): ChainAccount? =
-        accountsFor(Chain.TRON).firstOrNull()?.second
+    val focusedAccount: ChainAccount?
+        get() = focusedAddress?.let { address ->
+            allChainAccounts.firstOrNull {
+                it.second.address.equals(address, ignoreCase = true)
+            }?.second
+        }
 
-    private fun solanaAccount(): ChainAccount? =
-        accountsFor(Chain.SOLANA).firstOrNull()?.second
+    /** 优先返回地址详情页选中的账户，否则回退到该链第一个账户。 */
+    fun accountFor(chain: Chain): ChainAccount? =
+        accountsFor(chain).firstOrNull {
+            it.second.address.equals(focusedAddress, ignoreCase = true)
+        }?.second ?: accountFor(chain)
 
-    private fun cosmosAccount(): ChainAccount? =
-        accountsFor(Chain.COSMOS).firstOrNull()?.second
+    fun clearFocusedAccount() {
+        focusedAddress = null
+    }
 
-    private fun xrpAccount(): ChainAccount? =
-        accountsFor(Chain.XRP).firstOrNull()?.second
+    /** 进入非 BTC 地址详情页时锁定账户，避免误用同链其他地址。 */
+    fun focusAccount(account: ChainAccount) {
+        if (selectedChain != account.chain) selectChain(account.chain)
+        focusedAddress = account.address
+        loadChain(account.chain)
+    }
 
-    private fun tonAccount(): ChainAccount? =
-        accountsFor(Chain.TON).firstOrNull()?.second
+    private fun evmAccount(): ChainAccount? = accountFor(Chain.EVM)
+
+    private fun tronAccount(): ChainAccount? = accountFor(Chain.TRON)
+
+    private fun solanaAccount(): ChainAccount? = accountFor(Chain.SOLANA)
+
+    private fun cosmosAccount(): ChainAccount? = accountFor(Chain.COSMOS)
+
+    private fun xrpAccount(): ChainAccount? = accountFor(Chain.XRP)
+
+    private fun tonAccount(): ChainAccount? = accountFor(Chain.TON)
 
     /** 当前链余额最小单位；不支持查询的链返回零。 */
     fun balanceFor(chain: Chain): BigInteger = when (chain) {
@@ -1174,13 +1198,13 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Monero 账户是否有已保存的 view key（仅影响余额观察，不涉及花费权限）。 */
     fun hasMoneroViewKey(): Boolean {
-        val account = accountsFor(Chain.XMR).firstOrNull()?.second ?: return false
+        val account = accountFor(Chain.XMR) ?: return false
         return moneroKeys.has(account.address)
     }
 
     /** 导入 view key 并立即查询；view key 经 Keystore AES-GCM 加密后落盘。 */
     fun importMoneroViewKey(viewKeyHex: String, onResult: (Boolean) -> Unit) {
-        val account = accountsFor(Chain.XMR).firstOrNull()?.second ?: run {
+        val account = accountFor(Chain.XMR) ?: run {
             message = str(R.string.wvm_account_not_found_chain, Chain.XMR.displayName)
             onResult(false)
             return
@@ -1205,7 +1229,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun removeMoneroViewKey() {
-        accountsFor(Chain.XMR).firstOrNull()?.let { moneroKeys.remove(it.second.address) }
+        accountFor(Chain.XMR)?.let { moneroKeys.remove(it.address) }
         moneroInfo = null
         moneroTxs = emptyList()
         moneroUpdatedAt = 0L
@@ -1215,7 +1239,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 公共 LWS 只读查询余额与历史；view key 通过请求体发送，需在 UI 明示。 */
     fun refreshMonero() {
-        val account = accountsFor(Chain.XMR).firstOrNull()?.second ?: return
+        val account = accountFor(Chain.XMR) ?: return
         val viewKey = moneroKeys.get(account.address) ?: return
         if (moneroLoading) return
         moneroLoading = true
@@ -1246,7 +1270,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 只读账户链余额查询（NEAR/Sui/Aptos）；仅展示余额，不提供转账入口。 */
     fun refreshAccountChain(chain: Chain) {
-        val account = accountsFor(chain).firstOrNull()?.second ?: run {
+        val account = accountFor(chain) ?: run {
             message = str(R.string.wvm_account_not_found_chain, chain.displayName)
             return
         }
@@ -1692,8 +1716,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val address = tonAddress(account)
-                    TonRpc.wallet(tonApi, address)
+                    TonRpc.wallet(tonApi, account.address)
                 }
             }
             chainLoading = false
@@ -1703,7 +1726,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshUtxo(chain: Chain = selectedChain) {
-        val account = accountsFor(chain).firstOrNull()?.second ?: run {
+        val account = accountFor(chain) ?: run {
             message = str(R.string.wvm_no_utxo_account)
             return
         }
@@ -2592,7 +2615,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             onResult(null)
             return
         }
-        val account = accountsFor(chain).firstOrNull()?.second ?: run {
+        val account = accountFor(chain) ?: run {
             message = str(R.string.wvm_no_utxo_account)
             onResult(null)
             return
