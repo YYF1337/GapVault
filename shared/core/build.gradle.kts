@@ -27,7 +27,7 @@ dependencies {
     testImplementation("org.bitcoindevkit:bdk-jvm:1.2.0")
     testImplementation("com.gorunjinian:bcur-kotlin-jvm:1.0.5")
     testImplementation(kotlin("test-junit5"))
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.11.3")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
 }
 
 tasks.test {
