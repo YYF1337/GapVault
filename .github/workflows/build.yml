@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# 发布 Release 需要写 contents（创建 tag / 上传资产）。
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -50,3 +54,29 @@ jobs:
           path: |
             app-cold/build/outputs/apk/**/*.apk
             app-watch/build/outputs/apk/**/*.apk
+
+      # 构建成功后自动发布 GitHub Release：tag 与标题用最新提交的短 SHA，
+      # 不使用版本号；同 SHA 重跑则覆盖资产。PR 与非 main 分支只做校验不发布。
+      - name: Publish release (commit SHA)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          STAGE="${RUNNER_TEMP}/release"
+          mkdir -p "$STAGE"
+          cp app-cold/build/outputs/apk/debug/app-cold-debug.apk \
+            "$STAGE/GapVault-cold-$TAG.apk"
+          cp app-watch/build/outputs/apk/debug/app-watch-debug.apk \
+            "$STAGE/GapVault-view-$TAG.apk"
+          NOTES=$(printf 'Automated build of commit `%s`.\n\n- %s' \
+            "$GITHUB_SHA" "$(git log -1 --pretty=%s)")
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$STAGE"/* --clobber \
+              --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$STAGE"/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG" \
+              --notes "$NOTES"
+          fi
