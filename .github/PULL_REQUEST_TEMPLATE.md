@@ -19,4 +19,4 @@
       (`./gradlew :app-cold:verifyNoInternetPermission` passes)
 - [ ] No secrets, keys or recovery phrases in code, logs or tests
 - [ ] User-facing strings added to both `values/` and `values-zh-rCN/`
-- [ ] CHANGELOG.md updated under `[Unreleased]` for user-visible changes
+- [ ] docs/CHANGELOG.md updated under `[Unreleased]` for user-visible changes

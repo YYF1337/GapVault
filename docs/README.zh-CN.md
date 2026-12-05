@@ -1,4 +1,4 @@
-[English](README.md) | 简体中文
+[English](../README.md) | 简体中文
 
 # GapVault
 
@@ -94,7 +94,7 @@ CI 执行核心测试、两端单测、Android lint、debug 与 release 构建�
 
 ## 状态
 
-版本 0.1.0。采用 Apache-2.0 许可证，见 [LICENSE](LICENSE)。第三方组件见 [THIRD_PARTY.md](THIRD_PARTY.md)。缺陷通过 issue 反馈。
+版本 0.1.0。采用 Apache-2.0 许可证，见 [LICENSE](../LICENSE)。第三方组件见 [THIRD_PARTY.md](THIRD_PARTY.md)。缺陷通过 issue 反馈。
 
 ## 捐赠
 

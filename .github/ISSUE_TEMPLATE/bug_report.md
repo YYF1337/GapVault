@@ -7,7 +7,7 @@ labels: bug
 
 **Never include private keys, recovery phrases, vault files or real transaction
 data.** For vulnerabilities that could put funds at risk, do NOT open a public
-issue — use GitHub Private Vulnerability Reporting instead (see SECURITY.md).
+issue — use GitHub Private Vulnerability Reporting instead (see docs/SECURITY.md).
 
 ## Component
 

@@ -32,6 +32,14 @@ replay_pid*.log
 # Monero 原生构建产物
 native/monero/out/
 
-# 本地开发文档与代理说明不随仓库发布
-/docs/
+# 内部开发文档与代理说明不随仓库发布
+/docs/requirements.md
+/docs/progress.md
+/docs/security-review.md
+/docs/multisig.md
+/docs/chain-adapters.md
+/docs/chain-icons.md
+/docs/chain-priorities.md
+/docs/dapp-interop-*.md
+/docs/ux-backlog.md
 /AGENTS.md

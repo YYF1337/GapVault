@@ -1,4 +1,4 @@
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](docs/README.zh-CN.md)
 
 # GapVault
 
@@ -77,8 +77,8 @@ dApp requests use the `GVD1` and `GVS1` envelopes. The cold app displays transac
 
 | File | Content |
 |---|---|
-| [SECURITY.md](SECURITY.md) | Vulnerability reporting |
-| [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [SECURITY.md](docs/SECURITY.md) | Vulnerability reporting |
+| [CHANGELOG.md](docs/CHANGELOG.md) | Release history |
 
 ## Development
 
@@ -91,11 +91,11 @@ dApp requests use the `GVD1` and `GVS1` envelopes. The cold app displays transac
 
 CI runs core tests, unit tests for both apps, Android lint, debug and release builds, the permission check, and Gradle wrapper validation; see `.github/workflows/build.yml`. Instrumented tests under `app-cold/src/androidTest/` need a device or emulator.
 
-Build, test, and commit conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Build, test, and commit conventions are in [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## Status
 
-Version 0.1.0. Licensed under Apache-2.0; see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Report defects through the issue tracker.
+Version 0.1.0. Licensed under Apache-2.0; see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY.md](docs/THIRD_PARTY.md). Report defects through the issue tracker.
 
 ## Donations
 
