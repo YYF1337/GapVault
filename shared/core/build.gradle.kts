@@ -15,7 +15,7 @@ java {
 
 dependencies {
     // JSON 解析；Apache-2.0。
-    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("com.google.code.gson:gson:2.15.0")
 
     // EVM 离线签名：Keccak-256、secp256k1、PBKDF2/HMAC；MIT 风格许可。
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
