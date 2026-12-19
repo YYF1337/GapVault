@@ -758,6 +758,21 @@ class VaultSession(private val context: Context) : AutoCloseable {
         return seedAccounts.values
             .filter { it.seedId == seedId && it.chain == chain }
             .sortedBy { it.index }
+            .map { entry ->
+                // 旧版本缓存了错误的 FIL / CKB 编码。按原索引核对，下一次保存时写回。
+                if ((chain == Chain.FILECOIN && entry.address.length == 42) ||
+                    (chain == Chain.CKB && entry.address.length == 46)
+                ) {
+                    val derived = deriveSeedAccount(seedId, chain, entry.index)
+                    val updated = ChainAddresses.upgradeLegacyAddress(derived.copy(address = entry.address))
+                    if (updated.address == derived.address) {
+                        val corrected = entry.copy(address = derived.address)
+                        seedAccounts[entry.storageKey()] = corrected
+                        return@map corrected
+                    }
+                }
+                entry
+            }
     }
 
     /** 按链默认路径派生指定索引地址；不落盘，用于详情页预览。 */

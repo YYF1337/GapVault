@@ -2,16 +2,17 @@ package org.gapvault.core.btc
 
 import org.bitcoindevkit.Address
 import org.bitcoindevkit.Amount
-import org.bitcoindevkit.Connection
 import org.bitcoindevkit.Descriptor
 import org.bitcoindevkit.FeeRate
 import org.bitcoindevkit.KeychainKind
+import org.bitcoindevkit.Persister
 import org.bitcoindevkit.Psbt
 import org.bitcoindevkit.SignOptions
 import org.bitcoindevkit.Transaction
 import org.bitcoindevkit.TxBuilder
 import org.bitcoindevkit.UnconfirmedTx
 import org.bitcoindevkit.Wallet
+import org.gapvault.core.chain.Hashes
 import org.gapvault.core.vault.BtcDerivation
 import org.gapvault.core.vault.SeedMaterial
 
@@ -43,7 +44,7 @@ class BtcSingleSigWallet private constructor(
             .addRecipient(address.scriptPubkey(), Amount.fromSat(amountSat.toULong()))
             .feeRate(FeeRate.fromSatPerVb(feeRateSatPerVb.toULong()))
             .finish(wallet)
-        return psbt.serialize()
+        return psbt.use { it.serialize() }
     }
 
     fun review(psbtBase64: String): PsbtReview =
@@ -51,10 +52,11 @@ class BtcSingleSigWallet private constructor(
 
     /** 注入未确认交易；用于观察端同步或测试环境。 */
     fun applyUnconfirmed(txHex: String) {
-        val tx = Transaction(txHex.hexToUByteList())
-        wallet.applyUnconfirmedTxs(
-            listOf(UnconfirmedTx(tx, (System.currentTimeMillis() / 1000L).toULong()))
-        )
+        Transaction(Hashes.hexToBytes(txHex)).use { tx ->
+            wallet.applyUnconfirmedTxs(
+                listOf(UnconfirmedTx(tx, (System.currentTimeMillis() / 1000L).toULong()))
+            )
+        }
     }
 
     fun sign(psbtBase64: String, acknowledgeRisks: Boolean = false): String {
@@ -103,7 +105,7 @@ class BtcSingleSigWallet private constructor(
             val path = BtcDerivation.singleSigAccountPath(network, addressType, account)
             val receive = descriptor(material, network, addressType, account, withSecret, change = false)
             val change = descriptor(material, network, addressType, account, withSecret, change = true)
-            val connection = Connection(":memory:")
+            val connection = Persister.newInMemory()
             val wallet = Wallet(
                 Descriptor(receive, network.bdk),
                 Descriptor(change, network.bdk),
@@ -120,7 +122,7 @@ class BtcSingleSigWallet private constructor(
             network: BtcNetwork,
             addressType: BtcAddressType
         ): BtcSingleSigWallet {
-            val connection = Connection(":memory:")
+            val connection = Persister.newInMemory()
             val wallet = Wallet(
                 Descriptor(receiveDescriptor, network.bdk),
                 Descriptor(changeDescriptor, network.bdk),
@@ -171,6 +173,3 @@ class BtcSingleSigWallet private constructor(
         }
     }
 }
-
-private fun String.hexToUByteList(): List<UByte> =
-    chunked(2).map { it.toInt(16).toUByte() }

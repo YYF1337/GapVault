@@ -4,17 +4,15 @@ import android.content.Context
 import org.bitcoindevkit.Address
 import org.bitcoindevkit.Amount
 import org.bitcoindevkit.ChainPosition
-import org.bitcoindevkit.Connection
-import org.bitcoindevkit.Descriptor
 import org.bitcoindevkit.EsploraClient
 import org.bitcoindevkit.FeeRate
 import org.bitcoindevkit.KeychainKind
 import org.bitcoindevkit.Transaction
 import org.bitcoindevkit.TxBuilder
-import org.bitcoindevkit.Wallet
+import org.gapvault.core.btc.BtcWatchDatabase
 import org.gapvault.core.btc.PsbtOps
+import org.gapvault.core.chain.Hashes
 import java.io.File
-import kotlin.math.ceil
 
 data class WatchTx(
     val txid: String,
@@ -30,27 +28,28 @@ data class WatchTx(
  * 使用 BDK 与持久化 SQLite 文件保存链上扫描结果，只持有公钥描述符。
  */
 class WatchWallet private constructor(
-    private val wallet: Wallet,
+    private val database: BtcWatchDatabase,
     val config: WatchWalletConfig
 ) : AutoCloseable {
+
+    private val wallet get() = database.wallet
 
     companion object {
         private const val REVEAL_COUNT = 1u
 
         fun open(context: Context, config: WatchWalletConfig): WatchWallet {
-            val receive = Descriptor(config.receiveDescriptor(), config.network.bdk)
-            val change = Descriptor(config.changeDescriptor(), config.network.bdk)
-            val db = File(context.filesDir, "watch-${config.id}.sqlite")
-            val connection = Connection(db.absolutePath)
-            // 已有数据库必须 load，否则 BDK 会因钱包记录已存在而报 DataAlreadyExists。
-            val wallet = if (db.length() > 0L) {
-                Wallet.load(receive, change, connection)
-            } else {
-                Wallet(receive, change, config.network.bdk, connection)
+            val database = BtcWatchDatabase.open(
+                File(context.filesDir, "watch-${config.id}.sqlite"),
+                config.receiveDescriptor(), config.changeDescriptor(), config.network
+            )
+            try {
+                database.reveal(KeychainKind.EXTERNAL, REVEAL_COUNT)
+                database.reveal(KeychainKind.INTERNAL, REVEAL_COUNT)
+                return WatchWallet(database, config)
+            } catch (failure: Throwable) {
+                database.close()
+                throw failure
             }
-            runCatching { wallet.revealAddressesTo(KeychainKind.EXTERNAL, REVEAL_COUNT) }
-            runCatching { wallet.revealAddressesTo(KeychainKind.INTERNAL, REVEAL_COUNT) }
-            return WatchWallet(wallet, config)
         }
     }
 
@@ -62,6 +61,7 @@ class WatchWallet private constructor(
             val update = client.sync(request, 25uL)
             try {
                 wallet.applyUpdate(update)
+                database.persist()
             } finally {
                 update.close()
             }
@@ -70,21 +70,6 @@ class WatchWallet private constructor(
             client.close()
         }
     }
-
-    /** 读取 Esplora 费率估计；失败时回退到 10 sat/vB。 */
-    fun feeRate(esploraUrl: String): Long =
-        runCatching {
-            val client = EsploraClient(esploraUrl)
-            try {
-                val estimates: Map<UShort, Double> = client.getFeeEstimates()
-                val selected: Double? = listOf(2, 3, 6, 12, 144)
-                    .firstNotNullOfOrNull { target -> estimates[target.toUShort()] }
-                    ?: estimates.values.minOrNull()
-                selected?.let { ceil(it).toLong().coerceIn(1L, 1000L) } ?: 10L
-            } finally {
-                client.close()
-            }
-        }.getOrDefault(10L)
 
     @Synchronized
     fun balanceSat(): Long {
@@ -103,7 +88,8 @@ class WatchWallet private constructor(
     /** 派生到指定收款索引，供同步时跟踪已展示过的地址。 */
     @Synchronized
     fun revealReceive(index: Int) {
-        runCatching { wallet.revealAddressesTo(KeychainKind.EXTERNAL, (index + 1).toUInt()) }
+        require(index in 0 until Int.MAX_VALUE)
+        database.reveal(KeychainKind.EXTERNAL, index.toUInt() + 1u)
     }
 
     @Synchronized
@@ -118,6 +104,7 @@ class WatchWallet private constructor(
             .feeRate(FeeRate.fromSatPerVb(feeRateSatPerVb.toULong()))
             .finish(wallet)
         try {
+            database.persist()
             return psbt.serialize()
         } finally {
             psbt.close()
@@ -136,7 +123,7 @@ class WatchWallet private constructor(
 
     fun broadcast(esploraUrl: String, txHex: String) {
         val tx = Transaction(
-            txHex.chunked(2).map { it.toInt(16).toUByte() }
+            Hashes.hexToBytes(txHex)
         )
         try {
             EsploraClient(esploraUrl).use { client -> client.broadcast(tx) }
@@ -161,18 +148,17 @@ class WatchWallet private constructor(
                     ?.confirmationBlockTime?.blockId?.height?.toInt()
                 val timestamp = when (position) {
                     is ChainPosition.Confirmed ->
-                        position.confirmationBlockTime.confirmationTime?.toLong()?.times(1000L)
+                        position.confirmationBlockTime.confirmationTime.toLong() * 1000L
                     is ChainPosition.Unconfirmed ->
                         position.timestamp?.toLong()?.times(1000L)
-                    else -> null
                 }
-                WatchTx(tx.computeTxid(), sent, received, height, timestamp)
+                WatchTx(tx.computeTxid().use { it.toString() }, sent, received, height, timestamp)
             } finally {
                 canonical.destroy()
             }
         }
 
     override fun close() {
-        wallet.close()
+        database.close()
     }
 }

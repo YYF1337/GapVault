@@ -2,16 +2,17 @@ package org.gapvault.core.btc
 
 import org.bitcoindevkit.Address
 import org.bitcoindevkit.Amount
-import org.bitcoindevkit.Connection
 import org.bitcoindevkit.Descriptor
 import org.bitcoindevkit.FeeRate
 import org.bitcoindevkit.KeychainKind
+import org.bitcoindevkit.Persister
 import org.bitcoindevkit.Psbt
 import org.bitcoindevkit.SignOptions
 import org.bitcoindevkit.Transaction
 import org.bitcoindevkit.TxBuilder
 import org.bitcoindevkit.UnconfirmedTx
 import org.bitcoindevkit.Wallet
+import org.gapvault.core.chain.Hashes
 
 /**
  * 基于 BDK 的原生多签钱包。
@@ -31,7 +32,7 @@ class BtcMultisigWallet private constructor(
             val receive = Descriptor(descriptor.receive(useSecrets), network.bdk)
             val change = Descriptor(descriptor.change(useSecrets), network.bdk)
             // 冷端不落盘，使用内存连接。
-            val connection = Connection(":memory:")
+            val connection = Persister.newInMemory()
             val wallet = Wallet(receive, change, network.bdk, connection)
             return BtcMultisigWallet(wallet, descriptor, network)
         }
@@ -51,15 +52,16 @@ class BtcMultisigWallet private constructor(
             .addRecipient(address.scriptPubkey(), Amount.fromSat(amountSat.toULong()))
             .feeRate(FeeRate.fromSatPerVb(feeRateSatPerVb.toULong()))
             .finish(wallet)
-        return psbt.serialize()
+        return psbt.use { it.serialize() }
     }
 
     /** 注入未确认交易；用于观察端同步或测试环境。 */
     fun applyUnconfirmed(txHex: String) {
-        val tx = Transaction(txHex.hexToUByteList())
-        wallet.applyUnconfirmedTxs(
-            listOf(UnconfirmedTx(tx, (System.currentTimeMillis() / 1000L).toULong()))
-        )
+        Transaction(Hashes.hexToBytes(txHex)).use { tx ->
+            wallet.applyUnconfirmedTxs(
+                listOf(UnconfirmedTx(tx, (System.currentTimeMillis() / 1000L).toULong()))
+            )
+        }
     }
 
     /** 核对 PSBT 的输入、输出、找零、金额与手续费。 */
@@ -111,6 +113,3 @@ class BtcMultisigWallet private constructor(
         allowGrinding = false
     )
 }
-
-private fun String.hexToUByteList(): List<UByte> =
-    chunked(2).map { it.toInt(16).toUByte() }

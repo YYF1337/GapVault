@@ -7,8 +7,6 @@ import org.gapvault.view.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigInteger
-import java.net.HttpURLConnection
-import java.net.URL
 
 /** 观察端 TRON HTTP API（TronGrid 兼容）；冷端不联网。 */
 object TronRpc {
@@ -372,7 +370,9 @@ object TronRpc {
                 return postOnce(url, body)
             } catch (failure: Exception) {
                 val text = failure.message.orEmpty()
-                val throttled = text.contains("credit rate exceeded", ignoreCase = true) ||
+                if (url.endsWith("/broadcasttransaction")) throw failure
+                val throttled = (failure as? RpcHttp.StatusException)?.status == 429 ||
+                    text.contains("credit rate exceeded", ignoreCase = true) ||
                     text.contains("suspended", ignoreCase = true) ||
                     text.contains("SERVER_BUSY", ignoreCase = true)
                 if (!throttled || attempt >= 1) throw failure
@@ -383,28 +383,7 @@ object TronRpc {
     }
 
     private fun postOnce(url: String, body: JSONObject): JSONObject {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 10_000
-            readTimeout = 20_000
-            doOutput = true
-            setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("Accept-Encoding", "gzip")
-            headers().forEach { (name, value) -> setRequestProperty(name, value) }
-        }
-        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-        val code = connection.responseCode
-        val raw = if (code in 200..299) connection.inputStream else connection.errorStream
-        val text = raw?.let { input ->
-            val decoded = if (connection.contentEncoding?.contains("gzip", ignoreCase = true) == true) {
-                java.util.zip.GZIPInputStream(input)
-            } else {
-                input
-            }
-            decoded.bufferedReader().use { it.readText() }
-        }.orEmpty()
-        if (text.isBlank()) error(rpcString(R.string.wvm_tron_no_response))
-        val json = JSONObject(text)
+        val json = RpcHttp.post(url, body, headers())
         if (json.has("Error")) error(json.optString("Error"))
         return json
     }

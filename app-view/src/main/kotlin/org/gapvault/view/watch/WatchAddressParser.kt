@@ -5,6 +5,7 @@ import org.gapvault.core.btc.BtcNetwork
 import org.gapvault.core.chain.Base58
 import org.gapvault.core.chain.Bech32
 import org.gapvault.core.chain.Chain
+import org.gapvault.core.chain.ChainAddresses
 import org.gapvault.core.monero.MoneroAddress
 import org.gapvault.core.monero.MoneroNetwork
 import org.gapvault.core.ton.TonAddress
@@ -28,7 +29,9 @@ internal object WatchAddressParser {
             ZcashAddressKind.TRANSPARENT_P2SH -> Rejection.ZEC_P2SH
             else -> Rejection.GENERIC
         }
-    }    /** 返回规范化地址；格式不符返回 null。 */
+    }
+
+    /** 返回规范化地址；格式不符返回 null。 */
     fun normalize(chain: Chain, raw: String): String? {
         val text = raw.trim()
         if (text.isEmpty() || text.any { it.isWhitespace() }) return null
@@ -46,7 +49,12 @@ internal object WatchAddressParser {
                     require(Base58.decode(text).size == 32)
                     text
                 }
-                Chain.COSMOS -> require(bech32Hrp(text) == "cosmos").let { text }
+                Chain.COSMOS -> {
+                    val decoded = Bech32.decode(text)
+                    require(decoded.hrp == "cosmos" && decoded.data.size == 20)
+                    require(decoded.variant == Bech32.Variant.BECH32)
+                    text.lowercase()
+                }
                 Chain.XRP -> if (text.startsWith("X")) {
                     require(text.length in 47..49 && BASE58.matches(text))
                     text
@@ -74,6 +82,9 @@ internal object WatchAddressParser {
                     text
                 }
                 Chain.BCH -> if (text.lowercase().startsWith("bitcoincash:")) {
+                    require(text == text.lowercase() || text == text.uppercase())
+                    val payload = ChainAddresses.cashaddrDecode(text)
+                    require(payload.size == 21 && payload[0] == 0.toByte())
                     text.lowercase()
                 } else {
                     val payload = Base58.decodeCheck(text)
@@ -86,12 +97,24 @@ internal object WatchAddressParser {
                     text
                 }
                 Chain.FILECOIN -> {
-                    require(text.matches(Regex("^[ft][0-3][a-z0-9]{20,}$")))
+                    require(ChainAddresses.isFilecoinAddress(text))
                     text
                 }
-                Chain.CKB -> require(bech32Hrp(text) == "ckb").let { text }
+                Chain.CKB -> {
+                    val decoded = Bech32.decode(text, maxLength = 1023)
+                    require(decoded.hrp == "ckb")
+                    val data = decoded.data
+                    require(when (data.first().toInt()) {
+                        0 -> decoded.variant == Bech32.Variant.BECH32M && data.size >= 34
+                        1 -> decoded.variant == Bech32.Variant.BECH32 && data.size == 22 &&
+                            data[1].toInt() in 0..2
+                        2, 4 -> decoded.variant == Bech32.Variant.BECH32 && data.size >= 33
+                        else -> false
+                    })
+                    text.lowercase()
+                }
                 Chain.XLM -> {
-                    require(text.matches(Regex("^G[A-Z2-7]{55}$")))
+                    require(ChainAddresses.isStellarAccount(text))
                     text
                 }
                 Chain.NEAR -> {

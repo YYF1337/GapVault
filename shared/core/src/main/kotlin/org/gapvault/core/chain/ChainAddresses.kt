@@ -1,6 +1,7 @@
 package org.gapvault.core.chain
 
 import org.gapvault.core.evm.Keccak
+import org.gapvault.core.evm.Secp256k1
 import org.gapvault.core.ton.TonWalletV4R2
 import java.math.BigInteger
 
@@ -70,7 +71,7 @@ object ChainAddresses {
     }
 
     /** CashAddr 解码，用于测试自洽；只接受 bitcoincash 前缀。 */
-    internal fun cashaddrDecode(address: String): ByteArray {
+    fun cashaddrDecode(address: String): ByteArray {
         val text = address.trim().lowercase()
         require(text.startsWith("bitcoincash:")) { "CashAddr 前缀非法" }
         val charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
@@ -85,7 +86,7 @@ object ChainAddresses {
         val groups = values.subList(0, values.size - 8)
         val expected = cashaddrPolymod("bitcoincash".map { it.code and 31 } + listOf(0) + values)
         require(expected == 0L) { "CashAddr 校验和不匹配" }
-        return unpack5bit(groups)
+        return Bech32.wordsToBytes(groups)
     }
 
     /** CashAddr 40 位 BCH 校验和，GF(2^5)，5 个生成器。 */
@@ -123,31 +124,40 @@ object ChainAddresses {
         return groups
     }
 
-    private fun unpack5bit(groups: List<Int>): ByteArray {
-        var accumulator = 0L
-        var bits = 0
-        val out = mutableListOf<Byte>()
-        groups.forEach { value ->
-            accumulator = (accumulator shl 5) or value.toLong()
-            bits += 5
-            while (bits >= 8) {
-                bits -= 8
-                out += ((accumulator ushr bits) and 0xff).toByte()
-            }
-        }
-        // 5 位组转字节允许末尾补零；残留位必须为 0。
-        require(bits == 0 || (accumulator and ((1L shl bits) - 1)) == 0L) {
-            "CashAddr 补零位非法"
-        }
-        return out.toByteArray()
-    }
-
     /** Stellar strkey Ed25519 账户公钥，G 开头。 */
     fun stellarStrkey(ed25519PublicKey: ByteArray): String {
         require(ed25519PublicKey.size == 32) { "Ed25519 公钥必须为 32 字节" }
         val payload = byteArrayOf(48.toByte()) + ed25519PublicKey
         val checksum = crc16Xmodem(payload)
         return base32Standard(payload + byteArrayOf((checksum and 0xff).toByte(), (checksum ushr 8).toByte()))
+    }
+
+    fun isStellarAccount(text: String): Boolean {
+        if (text.length != 56 || !text.startsWith("G")) return false
+        val decoded = decodeBase32(text) ?: return false
+        return stellarStrkey(decoded.copyOfRange(1, 33)) == text
+    }
+
+    private fun decodeBase32(text: String): ByteArray? = runCatching {
+        Bech32.wordsToBytes(text.map { BASE32_ALPHABET.indexOf(it) })
+    }.getOrNull()
+
+    /** Filecoin ID、secp256k1、actor 和 BLS 地址。 */
+    fun isFilecoinAddress(text: String): Boolean {
+        if (text.length !in 3..86 || text.first() !in "ft") return false
+        val body = text.drop(2)
+        val size = when (text[1]) {
+            '0' -> return body.toULongOrNull()?.toString() == body
+            '1', '2' -> 20
+            '3' -> 48
+            else -> return false
+        }
+        if (body.any { it !in 'a'..'z' && it !in '2'..'7' }) return false
+        val decoded = decodeBase32(body.uppercase()) ?: return false
+        if (decoded.size != size + 4) return false
+        val payload = decoded.copyOf(size)
+        val checksum = Hashes.blake2b(byteArrayOf(text[1].digitToInt().toByte()) + payload, 32)
+        return base32(payload + checksum) == body
     }
 
     private fun crc16Xmodem(data: ByteArray): Int {
@@ -393,16 +403,46 @@ object ChainAddresses {
     /** Filecoin f1 地址。 */
     fun filecoin(uncompressedPublicKey: ByteArray): String {
         require(uncompressedPublicKey.size == 65) { "Filecoin 需要未压缩公钥" }
-        val payload = byteArrayOf(1) + Hashes.blake2b(uncompressedPublicKey, 160)
-        val checksum = Hashes.blake2b(payload, 512).copyOfRange(0, 4)
+        val payload = Hashes.blake2b(uncompressedPublicKey, 160)
+        // 协议号参与校验，但在文本中已由 f1 表示。
+        val checksum = Hashes.blake2b(byteArrayOf(1) + payload, 32)
         return "f1" + base32(payload + checksum)
     }
 
-    /** CKB 短地址，bech32m。 */
+    /** RFC 0021，主网 SECP256K1_BLAKE160_SIGHASH_ALL 锁的完整地址。 */
     fun ckb(compressedPublicKey: ByteArray): String {
         require(compressedPublicKey.size == 33) { "CKB 需要压缩公钥" }
-        val payload = byteArrayOf(0x00, 0x00) + Hashes.blake2b(compressedPublicKey, 160)
-        return Bech32.encode("ckb", payload, bech32m = true)
+        val hash = Hashes.blake2bPersonal(compressedPublicKey, 256, "ckb-default-hash".toByteArray())
+        return ckbSecpAddress(hash.copyOf(20))
+    }
+
+    internal fun ckbSecpAddress(args: ByteArray): String {
+        require(args.size == 20)
+        val codeHash = Hashes.hexToBytes("9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723bbda3cce8")
+        return Bech32.encode("ckb", byteArrayOf(0) + codeHash + byteArrayOf(1) + args, bech32m = true)
+    }
+
+    /** 只更新能用随附公钥精确复现的旧版地址，绝不替换用户输入的其他地址。 */
+    fun upgradeLegacyAddress(account: ChainAccount): ChainAccount {
+        val legacy = when (account.chain) {
+            Chain.FILECOIN -> account.address.startsWith("f1") && account.address.length == 42
+            Chain.CKB -> account.address.startsWith("ckb1") && account.address.length == 46
+            else -> false
+        }
+        if (!legacy || account.publicKeyHex.length !in setOf(66, 130)) return account
+        val point = runCatching {
+            Secp256k1.curve.decodePoint(Hashes.hexToBytes(account.publicKeyHex))
+        }.getOrNull() ?: return account
+        val key = point.getEncoded(account.chain == Chain.CKB)
+        val hash = Hashes.blake2b(key, 160)
+        val previous = if (account.chain == Chain.FILECOIN) {
+            val payload = byteArrayOf(1) + hash
+            "f1" + base32(payload + Hashes.blake2b(payload, 512).copyOf(4))
+        } else {
+            Bech32.encode("ckb", byteArrayOf(0, 0) + hash, bech32m = true)
+        }
+        if (previous != account.address) return account
+        return account.copy(address = if (account.chain == Chain.FILECOIN) filecoin(key) else ckb(key))
     }
 
     /** Cardano 企业地址，仅含支付密钥哈希。 */

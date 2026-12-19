@@ -211,6 +211,7 @@
     <string name="wvm_wc_respond_failed">Failed to return signature</string>
     <string name="wvm_wc_respond_error_failed">Failed to return error</string>
     <string name="wvm_wc_disconnect_failed">Failed to disconnect</string>
+    <string name="wvm_wc_project_id_applied">WalletConnect Project ID saved</string>
     <string name="wvm_wc_project_id_saved">Project ID saved, restart the app to apply</string>
     <string name="wvm_invalid_vote_count">Votes must be greater than zero</string>
     <string name="wvm_tron_unsupported_action">Unsupported action</string>
@@ -264,4 +265,5 @@
     <string name="wvm_monero_destination_invalid">Invalid Monero destination address</string>
     <string name="wvm_monero_busy">The Monero wallet is syncing; wait for it to finish</string>
     <string name="wvm_monero_integrated_unsupported">Integrated Monero addresses are not supported</string>
+    <string name="wvm_evm_wrong_network">The node is on a different EVM network. Check your selection or clear the custom node.</string>
 </resources>

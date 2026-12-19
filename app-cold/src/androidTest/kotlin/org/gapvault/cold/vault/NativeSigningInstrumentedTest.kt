@@ -3,7 +3,6 @@ package org.gapvault.cold.vault
 import android.content.Context
 import android.util.Base64
 import androidx.test.core.app.ApplicationProvider
-import org.gapvault.cold.auth.AuthGrant
 import org.gapvault.cold.auth.SensitiveAction
 import org.gapvault.core.chain.Base58
 import org.gapvault.core.chain.Chain
@@ -28,11 +27,12 @@ import org.junit.Test
 /**
  * 真机签名链路测试：创建保险库、派生种子账户、构造请求并由冷端签名。
  *
- * 测试会清空设备上的冷端保险库，仅用于专用测试机。
+ * 仅在空白测试设备上运行，清理本次测试创建的保险库。
  */
 class NativeSigningInstrumentedTest {
 
     private lateinit var session: VaultSession
+    private var createdHere = false
     private lateinit var seedId: String
 
     private val password = "gapvault-test-123".toCharArray()
@@ -43,22 +43,22 @@ class NativeSigningInstrumentedTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         session = VaultSession(context)
-        // 防呆：真机上已有真实保险库时拒绝自动 wipe，除非显式传 -e wipeAllowed=true
-        val wipeAllowed = androidx.test.platform.app.InstrumentationRegistry
-            .getArguments().getString("wipeAllowed") == "true"
-        check(wipeAllowed || !session.hasVault) {
-            "真机上存在真实保险库；仪器化测试会清空数据。请先手动备份并清除，" +
-                "或以 -e wipeAllowed=true 显式允许。"
-        }
-        runCatching { session.wipe(AuthGrant.issue(SensitiveAction.WIPE_VAULT)) }
+        check(!session.hasVault) { "仪器测试需要空白测试设备，已有保险库。" }
         session.create(password.copyOf())
+        createdHere = true
         seedId = session.importSeed("instrumented", mnemonic).id
     }
 
     @After
     fun tearDown() {
-        runCatching { session.wipe(AuthGrant.issue(SensitiveAction.WIPE_VAULT)) }
-        session.close()
+        if (!::session.isInitialized) return
+        try {
+            if (createdHere && session.hasVault) {
+                session.wipe(session.testGrant(password, SensitiveAction.WIPE_VAULT))
+            }
+        } finally {
+            session.close()
+        }
     }
 
     @Test

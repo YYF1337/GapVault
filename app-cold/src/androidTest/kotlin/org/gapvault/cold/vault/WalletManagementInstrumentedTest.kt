@@ -2,7 +2,6 @@ package org.gapvault.cold.vault
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import org.gapvault.cold.auth.AuthGrant
 import org.gapvault.cold.auth.SensitiveAction
 import org.gapvault.core.btc.BtcAddressType
 import org.gapvault.core.chain.Base58
@@ -23,6 +22,7 @@ import org.junit.Test
 class WalletManagementInstrumentedTest {
 
     private lateinit var session: VaultSession
+    private var createdHere = false
     private lateinit var seedId: String
     private val password = "gapvault-test-123".toCharArray()
     private val words = (
@@ -34,22 +34,22 @@ class WalletManagementInstrumentedTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         session = VaultSession(context)
-        // 防呆：真机上已有真实保险库时拒绝自动 wipe，除非显式传 -e wipeAllowed=true
-        val wipeAllowed = androidx.test.platform.app.InstrumentationRegistry
-            .getArguments().getString("wipeAllowed") == "true"
-        check(wipeAllowed || !session.hasVault) {
-            "真机上存在真实保险库；仪器化测试会清空数据。请先手动备份并清除，" +
-                "或以 -e wipeAllowed=true 显式允许。"
-        }
-        runCatching { session.wipe(AuthGrant.issue(SensitiveAction.WIPE_VAULT)) }
+        check(!session.hasVault) { "仪器测试需要空白测试设备，已有保险库。" }
         session.create(password.copyOf())
+        createdHere = true
         seedId = session.importSeed("旧名称", words.joinToString(" ")).id
     }
 
     @After
     fun tearDown() {
-        runCatching { session.wipe(AuthGrant.issue(SensitiveAction.WIPE_VAULT)) }
-        session.close()
+        if (!::session.isInitialized) return
+        try {
+            if (createdHere && session.hasVault) {
+                session.wipe(session.testGrant(password, SensitiveAction.WIPE_VAULT))
+            }
+        } finally {
+            session.close()
+        }
     }
 
     @Test
@@ -80,7 +80,7 @@ class WalletManagementInstrumentedTest {
             seedId,
             Chain.SOLANA,
             2,
-            AuthGrant.issue(SensitiveAction.DELETE_ADDRESS)
+            session.testGrant(password, SensitiveAction.DELETE_ADDRESS)
         )
         val third = session.addSeedAccount(seedId, Chain.SOLANA)
         assertEquals("已分配索引不得复用", 3, third.index)

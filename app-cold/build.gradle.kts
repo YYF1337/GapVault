@@ -48,9 +48,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // 未配置发布密钥库时回退 debug 签名，仅用于本地验证构建。
             signingConfig = signingConfigs.findByName("release")
-                ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -90,23 +88,32 @@ kotlin {
 
 /** 构建期校验：冷端合并清单不得包含 INTERNET 权限。 */
 tasks.register("verifyNoInternetPermission") {
-    dependsOn("processDebugMainManifest", "processReleaseMainManifest")
+    dependsOn("processDebugManifest", "processReleaseManifest")
     doLast {
-        val merged = fileTree(layout.buildDirectory.dir("intermediates")) {
-            include("**/merged_manifests/**/AndroidManifest.xml")
-        }.files
-        check(merged.isNotEmpty()) { "未找到合并清单" }
-        merged.forEach { manifest ->
-            check(!manifest.readText().contains("android.permission.INTERNET")) {
-                "冷端清单包含 INTERNET 权限: ${manifest.absolutePath}"
+        for (variant in listOf("debug", "release")) {
+            val manifests = fileTree(layout.buildDirectory.dir("intermediates/merged_manifests/$variant")) {
+                include("**/AndroidManifest.xml")
+            }.files
+            check(manifests.isNotEmpty()) { "未找到 $variant 合并清单" }
+            manifests.forEach { manifest ->
+                for (permission in listOf("INTERNET", "ACCESS_NETWORK_STATE")) {
+                    check(!manifest.readText().contains("android.permission.$permission")) {
+                        "冷端清单包含 $permission 权限: ${manifest.absolutePath}"
+                    }
+                }
             }
         }
     }
 }
 
 dependencies {
+    constraints {
+        implementation("net.java.dev.jna:jna:5.17.0") {
+            because("Use the same JNA version on JVM and Android with 16 KB x86_64 page support")
+        }
+    }
     implementation(project(":shared:ui"))
-    implementation("org.bitcoindevkit:bdk-android:1.2.0")
+    implementation("org.bitcoindevkit:bdk-android:2.3.0")
     implementation("com.gorunjinian:bcur-kotlin-android:1.0.5")
 
     implementation("androidx.core:core-ktx:1.13.1")

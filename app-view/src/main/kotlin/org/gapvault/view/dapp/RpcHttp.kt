@@ -3,7 +3,9 @@ package org.gapvault.view.dapp
 import android.content.Context
 import org.gapvault.view.R
 import org.json.JSONObject
+import java.io.InputStream
 import java.net.HttpURLConnection
+import java.util.zip.GZIPInputStream
 import java.net.URL
 
 /** 进程级 Application Context，供无 Context 的 Rpc 对象读取字符串资源。 */
@@ -22,20 +24,13 @@ internal fun rpcString(id: Int, vararg args: Any): String =
 /** 观察端 JSON HTTP 传输；冷端不包含此类实现。 */
 internal object RpcHttp {
 
-    fun post(url: String, body: JSONObject): JSONObject = network {
-        val connection = open(url).apply {
-            requestMethod = "POST"
-            doOutput = true
-            setRequestProperty("Content-Type", "application/json")
-        }
-        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-        JSONObject(read(connection))
-    }
+    internal class StatusException(val status: Int, val type: String?, message: String) :
+        IllegalStateException(message)
 
-    fun get(url: String): JSONObject = network {
-        val connection = open(url).apply { requestMethod = "GET" }
-        JSONObject(read(connection))
-    }
+    fun post(url: String, body: JSONObject, headers: Map<String, String> = emptyMap()): JSONObject =
+        JSONObject(postText(url, body.toString(), "application/json", headers))
+
+    fun get(url: String): JSONObject = JSONObject(getText(url))
 
     fun getText(url: String, headers: Map<String, String> = emptyMap()): String = network {
         withRetry {
@@ -47,14 +42,17 @@ internal object RpcHttp {
     fun postText(
         url: String,
         body: String,
-        contentType: String = "text/plain"
+        contentType: String = "text/plain",
+        headers: Map<String, String> = emptyMap()
     ): String = network {
-        val connection = open(url).apply {
+        val payload = body.toByteArray(Charsets.UTF_8)
+        val connection = open(url, headers).apply {
             requestMethod = "POST"
+            setFixedLengthStreamingMode(payload.size)
             doOutput = true
             setRequestProperty("Content-Type", contentType)
         }
-        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        connection.outputStream.use { it.write(payload) }
         read(connection)
     }
 
@@ -70,6 +68,7 @@ internal object RpcHttp {
         headers: Map<String, String> = emptyMap()
     ): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
             connectTimeout = 10_000
             readTimeout = 20_000
             setRequestProperty("Accept", "application/json")
@@ -88,40 +87,48 @@ internal object RpcHttp {
         error(rpcString(R.string.wvm_node_unreachable, io.message.orEmpty()))
     }
 
-    /** 公共节点常按 IP 限流，遇到 429 短暂退避后重试。 */
-    private inline fun withRetry(block: () -> String): String {
-        var attempt = 0
-        while (true) {
-            try {
-                return block()
-            } catch (failure: Exception) {
-                val text = failure.message.orEmpty()
-                val throttled = text.contains("429") ||
-                    text.contains("too many", ignoreCase = true) ||
-                    text.contains("rate limit", ignoreCase = true)
-                if (!throttled || attempt >= 1) throw failure
-                attempt += 1
-                Thread.sleep(5_500)
-            }
-        }
+    /** 只重试确实收到 HTTP 429 的 GET 请求，交易提交不自动重发。 */
+    private inline fun withRetry(block: () -> String): String = try {
+        block()
+    } catch (failure: StatusException) {
+        if (failure.status != 429) throw failure
+        Thread.sleep(5_500)
+        block()
     }
 
     private fun read(connection: HttpURLConnection): String {
         val code = connection.responseCode
-        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-        val text = stream?.let { input ->
-            val decoded = if (connection.contentEncoding?.contains("gzip", ignoreCase = true) == true) {
-                java.util.zip.GZIPInputStream(input)
-            } else {
-                input
-            }
-            decoded.bufferedReader().use { it.readText() }
+        val success = code in 200..299
+        val stream = if (success) connection.inputStream else connection.errorStream
+        val text = stream?.let {
+            readBody(it, connection.contentEncoding.equals("gzip", ignoreCase = true))
         }.orEmpty()
-        if (text.isBlank()) error(rpcString(R.string.wvm_node_no_response_http, code))
-        if (code !in 200..299) {
-            val detail = runCatching { JSONObject(text).optString("error") }.getOrNull()
-            error(detail?.takeIf { it.isNotBlank() } ?: rpcString(R.string.wvm_node_http_error, code))
+        if (!success) {
+            val json = runCatching { JSONObject(text) }.getOrNull()
+            val detail = json?.optJSONObject("error")?.optString("message")
+                ?: json?.optString("error")?.ifBlank { json.optString("Error") }
+            throw StatusException(code, json?.optString("type"),
+                detail?.takeIf { it.isNotBlank() }?.take(300)
+                    ?: rpcString(R.string.wvm_node_http_error, code))
         }
+        if (text.isBlank()) error(rpcString(R.string.wvm_node_no_response_http, code))
         return text
     }
+
+    /** 限制解压后的实际字节数，兼容没有 Content-Length 的分块响应。 */
+    internal fun readBody(input: InputStream, gzip: Boolean, limit: Int = 8 * 1024 * 1024): String =
+        input.use { raw ->
+            val decoded = if (gzip) GZIPInputStream(raw) else raw
+            decoded.use {
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (true) {
+                    val size = it.read(buffer)
+                    if (size < 0) break
+                    check(size <= limit - output.size()) { rpcString(R.string.wvm_chain_node_error) }
+                    output.write(buffer, 0, size)
+                }
+                output.toString("UTF-8")
+            }
+        }
 }

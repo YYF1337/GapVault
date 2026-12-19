@@ -80,9 +80,25 @@ class WatchAddressParserTest {
     fun `Bech32 链地址校验`() {
         val cosmos = Bech32.encode("cosmos", ByteArray(20) { 5 })
         assertEquals(cosmos, WatchAddressParser.normalize(Chain.COSMOS, cosmos))
-        val ckb = Bech32.encode("ckb", ByteArray(32) { 6 })
+        val ckb = "ckb1qyqt8xaupvm8837nv3gtc9x0ekkj64vud3jqfwyw5v"
         assertEquals(ckb, WatchAddressParser.normalize(Chain.CKB, ckb))
         assertNull(WatchAddressParser.normalize(Chain.COSMOS, ckb))
+    }
+
+    @Test
+    fun rejectsWrongChecksumsAndVariants() {
+        val addresses = mapOf(
+            Chain.XLM to "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+            Chain.FILECOIN to "f15ihq5ibzwki2b4ep2f46avlkrqzhpqgtga7pdrq",
+            Chain.CKB to "ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4",
+            Chain.BCH to "bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"
+        )
+        addresses.forEach { (chain, text) ->
+            assertEquals(text, WatchAddressParser.normalize(chain, text))
+            assertNull(WatchAddressParser.normalize(chain, text.dropLast(1) + "2"))
+        }
+        assertNull(WatchAddressParser.normalize(Chain.COSMOS, Bech32.encode("cosmos", ByteArray(20), true)))
+        assertNull(WatchAddressParser.normalize(Chain.CKB, Bech32.encode("ckb", ByteArray(22), true)))
     }
 
     @Test

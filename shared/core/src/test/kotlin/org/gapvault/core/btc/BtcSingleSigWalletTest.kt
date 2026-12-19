@@ -61,7 +61,7 @@ class BtcSingleSigWalletTest {
                 withSecret = true
             ).use { wallet ->
                 val script = org.bitcoindevkit.Address(wallet.receiveAddress(0), network.bdk)
-                    .scriptPubkey().toBytes().map { it.toByte() }.toByteArray()
+                    .scriptPubkey().toBytes()
                 wallet.applyUnconfirmed(fundingTxHex(script, 100_000_000))
                 val psbt = wallet.buildPsbt(wallet.changeAddress(0), 50_000_000, 2)
                 val review = wallet.review(psbt)
@@ -69,6 +69,7 @@ class BtcSingleSigWalletTest {
                 assertEquals(100_000_000L, review.totalInputSat)
                 val signed = wallet.sign(psbt, acknowledgeRisks = true)
                 val raw = wallet.finalizeAndExtract(signed)
+                assertEquals(review.txid, PsbtOps.txidOfTransactionHex(raw))
                 assertTrue(raw.startsWith("02000000") || raw.startsWith("01000000"))
             }
         }

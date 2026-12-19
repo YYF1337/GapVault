@@ -30,10 +30,9 @@ object Bech32 {
         }
     }
 
-    fun decode(text: String): Decoded {
-        val (hrp, words) = decodeWords(text)
-        val bytes = wordsToBytes(words)
-        return Decoded(hrp, bytes, variantOf(words, hrp))
+    fun decode(text: String, maxLength: Int = 90): Decoded {
+        val (hrp, words, variant) = parse(text, maxLength)
+        return Decoded(hrp, wordsToBytes(words), variant)
     }
 
     /** 5 位数据字转字节；用于 SegWit 见证程序等已剥离版本字的数据。 */
@@ -41,8 +40,14 @@ object Bech32 {
         convertBits(words, 5, 8, false).map { it.toByte() }.toByteArray()
 
     fun decodeWords(text: String): Pair<String, List<Int>> {
+        val (hrp, words) = parse(text, 90)
+        return hrp to words
+    }
+
+    private fun parse(text: String, maxLength: Int): Triple<String, List<Int>, Variant> {
         val value = text.trim()
-        require(value.length in 8..90) { "Bech32 长度非法" }
+        require(value.all { it.code in 33..126 }) { "Bech32 字符非法" }
+        require(value.length in 8..maxLength) { "Bech32 长度非法" }
         require(value.lowercase() == value || value.uppercase() == value) {
             "Bech32 大小写混用"
         }
@@ -55,13 +60,12 @@ object Bech32 {
             require(digit >= 0) { "Bech32 字符非法" }
             digit
         }
-        require(verifyChecksum(hrp, words)) { "Bech32 校验和错误" }
-        return hrp to words.dropLast(6)
-    }
-
-    private fun variantOf(words: List<Int>, hrp: String): Variant {
-        val checksum = polymod(hrpExpand(hrp) + words + listOf(0, 0, 0, 0, 0, 0))
-        return if (checksum == BECH32M_CONST) Variant.BECH32M else Variant.BECH32
+        val variant = when (polymod(hrpExpand(hrp) + words)) {
+            BECH32_CONST -> Variant.BECH32
+            BECH32M_CONST -> Variant.BECH32M
+            else -> throw IllegalArgumentException("Bech32 校验和错误")
+        }
+        return Triple(hrp, words.dropLast(6), variant)
     }
 
     private fun createChecksum(hrp: String, words: List<Int>, bech32m: Boolean): List<Int> {
@@ -69,11 +73,6 @@ object Bech32 {
         val values = hrpExpand(hrp) + words + listOf(0, 0, 0, 0, 0, 0)
         val polymod = polymod(values) xor constant
         return (0 until 6).map { (polymod ushr (5 * (5 - it))) and 31 }
-    }
-
-    private fun verifyChecksum(hrp: String, words: List<Int>): Boolean {
-        val checksum = polymod(hrpExpand(hrp) + words)
-        return checksum == BECH32_CONST || checksum == BECH32M_CONST
     }
 
     private fun hrpExpand(hrp: String): List<Int> =

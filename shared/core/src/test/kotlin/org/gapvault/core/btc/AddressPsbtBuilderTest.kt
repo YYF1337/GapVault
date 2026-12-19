@@ -18,7 +18,7 @@ class AddressPsbtBuilderTest {
     @Test
     fun `address watch builds decodable psbt`() {
         val script = Address(watched, BtcNetwork.MAINNET.bdk).scriptPubkey()
-            .toBytes().map { it.toByte() }.toByteArray()
+            .toBytes()
         val funding = fundingTx(script, 100_000)
         val txid = Hashes.sha256(Hashes.sha256(funding)).reversedArray().toHex()
         val psbt = AddressPsbtBuilder.build(
@@ -40,7 +40,7 @@ class AddressPsbtBuilderTest {
     @Test
     fun `insufficient balance is rejected`() {
         val script = Address(watched, BtcNetwork.MAINNET.bdk).scriptPubkey()
-            .toBytes().map { it.toByte() }.toByteArray()
+            .toBytes()
         val funding = fundingTx(script, 10_000)
         val txid = Hashes.sha256(Hashes.sha256(funding)).reversedArray().toHex()
         val error = runCatching {

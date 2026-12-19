@@ -6,21 +6,22 @@
 
 | 组件 | 版本 | 许可证 | 用途 |
 |---|---|---|---|
-| org.bitcoindevkit:bdk-jvm | 1.2.0 | Apache-2.0 OR MIT | JVM 端比特币引擎 |
-| org.bitcoindevkit:bdk-android | 1.2.0 | Apache-2.0 OR MIT | Android 端比特币引擎 |
+| org.bitcoindevkit:bdk-jvm | 2.3.0 | Apache-2.0 OR MIT | JVM 端比特币引擎 |
+| org.bitcoindevkit:bdk-android | 2.3.0 | Apache-2.0 OR MIT | Android 端比特币引擎 |
 | com.gorunjinian:bcur-kotlin-jvm | 1.0.5 | MIT | JVM 端 BC-UR v2 |
 | com.gorunjinian:bcur-kotlin-android | 1.0.5 | MIT | Android 端 BC-UR v2 |
 | androidx.compose | BOM 2024.10.01 | Apache-2.0 | 冷端界面 |
 | androidx.camera | 1.4.0 | Apache-2.0 | 二维码扫描 |
 | com.google.mlkit:barcode-scanning | 17.3.0 | Google ML Kit 条款 | 条码识别 |
-| com.google.zxing:core | 3.5.3 | Apache-2.0 | 二维码生成 |
+| com.google.zxing:core | 3.5.4 | Apache-2.0 | 二维码生成 |
 | com.lambdapioneer.argon2kt:argon2kt | 1.6.0 | MIT | Argon2id 口令派生 |
 | androidx.biometric:biometric | 1.1.0 | Apache-2.0 | 生物识别与设备密码认证 |
 | androidx.fragment:fragment-ktx | 1.8.5 | Apache-2.0 | FragmentActivity 与认证宿主 |
-| net.java.dev.jna:jna | 5.14.0 | Apache-2.0 OR LGPL-2.1 | BDK JVM 本地库绑定 |
-| org.bouncycastle:bcprov-jdk18on | 1.78.1 | MIT | secp256k1 / Ed25519 等密码学原语 |
+| net.java.dev.jna:jna | 5.17.0 | Apache-2.0 OR LGPL-2.1 | BDK JVM 与 Android 本地库绑定 |
+| org.bouncycastle:bcprov-jdk18on | 1.87 | MIT | secp256k1 / Ed25519 等密码学原语 |
 | com.google.code.gson:gson | 2.11.0 | Apache-2.0 | JSON 序列化 |
-| com.walletconnect:android-core / web3wallet | 1.35.2 | Apache-2.0 | WalletConnect v2 会话 |
+| com.reown:android-core / walletkit | 1.4.8 | Apache-2.0 | WalletConnect v2 会话 |
+| net.zetetic:sqlcipher-android | 4.6.1 | [SQLCipher Community Edition](https://www.zetetic.net/sqlcipher/license/) | WalletKit 本地会话存储 |
 | androidx.core / activity / lifecycle / material3 | 见各模块构建脚本 | Apache-2.0 | Android 基础组件 |
 | monero-project/monero (wallet2) | 0.18.3.4（Monerujo Android 分支） | BSD-3-Clause | Monero 离线签名、观察钱包同步与交易构造 |
 | Boost | 1.70.0 | Boost Software License 1.0 | wallet2 依赖 |
@@ -35,7 +36,8 @@
 
 | 组件 | 版本 | 许可证 | 用途 |
 |---|---|---|---|
-| JUnit 5 (Jupiter) | 5.11.3 | EPL-2.0 | 单元测试框架 |
+| JUnit Jupiter | 6.1.3 | EPL-2.0 | 单元测试框架 |
+| org.json:json | 20250517 | 公有领域 | 观察端 JVM 测试的 JSON 实现 |
 
 ## 规范与设计参考
 

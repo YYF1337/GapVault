@@ -249,7 +249,7 @@ private fun WalletConnectCard(vm: WatchViewModel, onConnect: () -> Unit) {
 }
 
 @Composable
-private fun WcProposalDialog(vm: WatchViewModel, proposal: com.walletconnect.web3.wallet.client.Wallet.Model.SessionProposal) {
+private fun WcProposalDialog(vm: WatchViewModel, proposal: com.reown.walletkit.client.Wallet.Model.SessionProposal) {
     // dApp 只用 optionalNamespaces 时 required 为空，回落到可选链，避免「Chains:」空白。
     val requiredEvm = proposal.requiredNamespaces["eip155"]?.chains.orEmpty()
     val optionalEvm = proposal.optionalNamespaces["eip155"]?.chains.orEmpty()

@@ -18,11 +18,13 @@ The cold app declares no `INTERNET` permission, and the view app never holds pri
 | XRP | Payment, TrustSet, NFTokenAcceptOffer, Escrow | RPC balance, fee | NFT offers, escrow create/finish/cancel |
 | TON | V4R2 external messages, Jetton transfer, TEP-62 NFT transfer | Toncenter balance, Jetton holdings, auto-fetched NFT list (Telegram usernames/gifts included) | StateInit, seqno, BOC encoding, NFT transfer card |
 | Litecoin, Dogecoin, Bitcoin Cash, Zcash | Native UTXO transfer | Esplora balance, UTXOs | BCH CashAddr, ZEC v5 and ZIP-244, transparent and unified address parsing |
-| Stellar, NEAR, Sui, Aptos | None | NEAR, Sui, Aptos balance | Address derivation and read-only queries |
-| Filecoin, CKB, Cardano, Substrate, Hedera | None | Address | Address derivation and import |
+| Stellar, NEAR, Sui, Aptos, Filecoin, Hedera | None | Mainnet native balances | Read-only queries. Hedera uses imported account IDs |
+| CKB, Cardano, Substrate | None | Address | Address derivation and import |
 | Monero | wallet2 offline signing of unsigned RingCT transaction sets | monero-lws balance and history, wallet2 watch-only sync and unsigned transaction construction | Official 25-word import, 25-word and view key export, subaddress derivation, view-only queries, `GVM1`/`GVM2` QR exchange, signed raw transaction broadcast |
 
 EVM networks: Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Base, Avalanche C-Chain, zkSync Era, Linea, Scroll, Blast, Mantle, opBNB, Cronos, Ethereum Classic, Monad, Plasma, Ink, X Layer, Hyperliquid.
+
+After upgrading from 0.1.0, verify Filecoin and CKB receive addresses on the cold device before use. It now generates standard f1 and RFC 0021 full addresses. Re-import older watch entries that lack a public key from the updated cold app. A missing balance means the node has not confirmed a value. A custom EVM endpoint must match the selected network.
 
 ## Modules
 
@@ -36,7 +38,7 @@ EVM networks: Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Base, 
 
 ## Quick start
 
-Requirements: JDK 17, Android SDK 35.
+Build with JDK 17, Android SDK 35 and Build Tools 36.0.0.
 
 ```bash
 ./gradlew :shared:core:test
@@ -51,7 +53,9 @@ app-cold/build/outputs/apk/debug/app-cold-debug.apk
 app-view/build/outputs/apk/debug/app-view-debug.apk
 ```
 
-Set `sdk.dir` in `local.properties`. The view app reads `WALLETCONNECT_PROJECT_ID` from `local.properties` or the environment; WalletConnect is unavailable when the value is empty.
+Set `sdk.dir` in `local.properties`. Enter the WalletConnect project ID in the view app settings or set `WALLETCONNECT_PROJECT_ID` in `local.properties` or the build environment. The first in-app configuration takes effect immediately. Restart the app when switching projects. After upgrading to WalletKit, you may need to pair existing sessions again.
+
+Local builds can run without Monero wallet2. For wallet2 features, build the native libraries for the target ARM device using `bash native/monero/build.sh <abi>` on Linux before assembling the APK. See [release checks](docs/CONTRIBUTING.md#github-releases).
 
 ## Usage
 
@@ -66,12 +70,12 @@ dApp requests use the `GVD1` and `GVS1` envelopes. The cold app displays transac
 
 ## Security design
 
-- The cold APK declares no `INTERNET` permission. `verifyNoInternetPermission` inspects the debug and release merged manifests and fails the build when the permission appears.
+- The cold APK declares no `INTERNET` permission. `verifyNoInternetPermission` inspects the debug and release merged manifests and rejects both internet and network state permissions.
 - The vault uses a random 256-bit DEK and AES-256-GCM. The DEK is wrapped separately by an Android Keystore key and an Argon2id password key.
 - Recovery phrases, private keys, and the DEK live in byte arrays and are zeroed on lock, backgrounding, and process exit.
 - Every PSBT or chain request is decoded before signing, with recipient, amount, change, and fee shown for review. Risk items require explicit acknowledgment; unknown requests open a dedicated risk page.
-- Activities set `FLAG_SECURE`. Clipboard content clears after 60 seconds.
-- Sensitive actions require the custom password plus biometric or device credential. Authorization tokens are bound to one action, single-use, and valid for 2 minutes.
+- Activities set `FLAG_SECURE`. After 60 seconds each app tries to clear its own copy if Android still allows access and the clipboard has not changed.
+- Sensitive actions require the custom password and a biometric or device credential. Devices without a second factor require explicit risk acknowledgment. Authorization tokens are bound to one action, single-use, and valid for 2 minutes.
 
 ## Documentation
 
@@ -89,9 +93,9 @@ dApp requests use the `GVD1` and `GVS1` envelopes. The cold app displays transac
 ./gradlew :app-cold:lintDebug :app-view:lintDebug
 ```
 
-CI runs core tests, unit tests for both apps, Android lint, debug and release builds, the permission check, and Gradle wrapper validation; see `.github/workflows/build.yml`. Instrumented tests under `app-cold/src/androidTest/` need a device or emulator.
+CI runs core tests, unit tests for both apps, Android lint, debug and release builds, the permission check, and Gradle wrapper validation; see `.github/workflows/build.yml`. CI compiles both instrumented test suites. Run them on a dedicated device or emulator with no existing vault.
 
-Build, test, and commit conventions are in [CONTRIBUTING.md](docs/CONTRIBUTING.md).
+Release builds without a keystore produce unsigned APKs. Signing, publishing, testing, and commit conventions are in [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## Status
 

@@ -26,7 +26,7 @@ internal object PsbtReviewBuilder {
         singleSigType: BtcAddressType? = null
     ): PsbtReview {
         val raw = PsbtDecoder.decode(Base64Codec.decode(psbtBase64))
-        val transaction = Transaction(raw.unsignedTx.map { it.toUByte() })
+        val transaction = Transaction(raw.unsignedTx)
         try {
             val txInputs = transaction.input()
             val txOutputs = transaction.output()
@@ -41,7 +41,7 @@ internal object PsbtReviewBuilder {
                 val match = script?.let(matcher::match)
                 ReviewedInput(
                     index = index,
-                    txid = txIn.previousOutput.txid,
+                    txid = txIn.previousOutput.txid.toString(),
                     vout = txIn.previousOutput.vout.toInt(),
                     amountSat = prevout?.valueSat,
                     address = script?.let { addressOf(it, network) },
@@ -50,11 +50,11 @@ internal object PsbtReviewBuilder {
             }
 
             val outputs = txOutputs.mapIndexed { index, txOut ->
-                val script = txOut.scriptPubkey.toBytes().map { it.toByte() }.toByteArray()
+                val script = txOut.scriptPubkey.toBytes()
                 val match = matcher.match(script)
                 ReviewedOutput(
                     index = index,
-                    amountSat = txOut.value.toLong(),
+                    amountSat = txOut.value.toSat().toLong(),
                     address = addressOf(script, network),
                     scriptHex = script.toHex(),
                     owned = match != null,
@@ -88,7 +88,7 @@ internal object PsbtReviewBuilder {
             }
 
             return PsbtReview(
-                txid = transaction.computeTxid(),
+                txid = transaction.computeTxid().use { it.toString() },
                 version = transaction.version(),
                 lockTime = transaction.lockTime().toLong(),
                 inputs = inputs,
@@ -130,28 +130,32 @@ internal object PsbtReviewBuilder {
 
         private fun record(wallet: Wallet, kind: KeychainKind, index: Int, change: Boolean) {
             val info = wallet.peekAddress(kind, index.toUInt())
-            val script = info.address.scriptPubkey().toBytes().map { it.toByte() }.toByteArray()
-            owned.putIfAbsent(script.toHex(), change)
+            try {
+                val script = info.address.scriptPubkey().use { it.toBytes() }
+                owned.putIfAbsent(script.toHex(), change)
+            } finally {
+                info.destroy()
+            }
         }
     }
 
     private fun resolvePrevout(input: RawPsbtInput, vout: Int): RawTxOut? {
         input.witnessUtxo?.let { return it }
         val bytes = input.nonWitnessUtxo ?: return null
-        val previous = Transaction(bytes.map { it.toUByte() })
+        val previous = Transaction(bytes)
         try {
             val output = previous.output().getOrNull(vout) ?: return null
-            val script = output.scriptPubkey.toBytes().map { it.toByte() }.toByteArray()
-            return RawTxOut(output.value.toLong(), script)
+            val script = output.scriptPubkey.toBytes()
+            return RawTxOut(output.value.toSat().toLong(), script)
         } finally {
             previous.close()
         }
     }
 
     private fun addressOf(script: ByteArray, network: BtcNetwork): String? = runCatching {
-        val bdkScript = Script(script.map { it.toUByte() })
+        val bdkScript = Script(script)
         try {
-            Address.fromScript(bdkScript, network.bdk).toString()
+            Address.fromScript(bdkScript, network.bdk).use { it.toString() }
         } finally {
             bdkScript.close()
         }

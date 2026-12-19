@@ -5,6 +5,7 @@ import org.gapvault.core.btc.BtcNetwork
 import org.gapvault.core.btc.ScriptType
 import org.gapvault.core.chain.Chain
 import org.gapvault.core.chain.ChainAccount
+import org.gapvault.core.chain.ChainAddresses
 import org.gapvault.core.chain.ImportedAccount
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -208,7 +209,7 @@ object WatchExport {
                 address,
                 path.ifBlank { "imported" },
                 publicKeyHex = parts.getOrNull(6).orEmpty()
-            )
+            ).let(ChainAddresses::upgradeLegacyAddress)
         )
     }
 
@@ -230,7 +231,7 @@ object WatchExport {
             parts[1],
             parts[2].ifBlank { "imported" },
             publicKeyHex = parts.getOrNull(3).orEmpty()
-        )
+        ).let(ChainAddresses::upgradeLegacyAddress)
     }
 
     private fun escape(value: String): String = URLEncoder.encode(value, "UTF-8")
