@@ -116,7 +116,7 @@ dependencies {
     implementation("org.bitcoindevkit:bdk-android:2.3.0")
     implementation("com.gorunjinian:bcur-kotlin-android:1.0.5")
 
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.biometric:biometric:1.1.0")
