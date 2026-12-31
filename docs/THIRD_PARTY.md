@@ -13,13 +13,13 @@
 | androidx.compose | BOM 2024.10.01 | Apache-2.0 | 冷端界面 |
 | androidx.camera | 1.4.0 | Apache-2.0 | 二维码扫描 |
 | com.google.mlkit:barcode-scanning | 17.3.0 | Google ML Kit 条款 | 条码识别 |
-| com.google.zxing:core | 3.5.4 | Apache-2.0 | 二维码生成 |
+| com.google.zxing:core | 3.6.0 | Apache-2.0 | 二维码生成 |
 | com.lambdapioneer.argon2kt:argon2kt | 1.6.0 | MIT | Argon2id 口令派生 |
 | androidx.biometric:biometric | 1.1.0 | Apache-2.0 | 生物识别与设备密码认证 |
-| androidx.fragment:fragment-ktx | 1.8.5 | Apache-2.0 | FragmentActivity 与认证宿主 |
+| androidx.fragment:fragment-ktx | 1.9.2 | Apache-2.0 | FragmentActivity 与认证宿主 |
 | net.java.dev.jna:jna | 5.17.0 | Apache-2.0 OR LGPL-2.1 | BDK JVM 与 Android 本地库绑定 |
 | org.bouncycastle:bcprov-jdk18on | 1.87 | MIT | secp256k1 / Ed25519 等密码学原语 |
-| com.google.code.gson:gson | 2.11.0 | Apache-2.0 | JSON 序列化 |
+| com.google.code.gson:gson | 2.15.0 | Apache-2.0 | JSON 序列化 |
 | com.reown:android-core / walletkit | 1.4.8 | Apache-2.0 | WalletConnect v2 会话 |
 | net.zetetic:sqlcipher-android | 4.6.1 | [SQLCipher Community Edition](https://www.zetetic.net/sqlcipher/license/) | WalletKit 本地会话存储 |
 | androidx.core / activity / lifecycle / material3 | 见各模块构建脚本 | Apache-2.0 | Android 基础组件 |
