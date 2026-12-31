@@ -110,6 +110,7 @@ import org.gapvault.view.dapp.UtxoRpc
 import org.gapvault.view.dapp.XrpRpc
 import org.gapvault.view.watch.WatchToken
 import org.gapvault.view.watch.WatchTx
+import org.gapvault.view.watch.BtcFeeRate
 import org.gapvault.view.watch.WatchWalletConfig
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
@@ -121,8 +122,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal val watchBalanceChains = setOf(
     Chain.BTC, Chain.EVM, Chain.TRON, Chain.SOLANA, Chain.COSMOS, Chain.XRP,
     Chain.TON, Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC,
-    Chain.NEAR, Chain.SUI, Chain.APTOS, Chain.XMR
-)
+    Chain.XMR
+) + AccountChainRpcSupport.chains
 
 /** 网络二级页可汇总全部地址原生币余额的链；BTC 按钱包展示，XMR 使用 view-key 卡片。 */
 private val watchTotalBalanceChains = watchBalanceChains - setOf(Chain.BTC, Chain.XMR)
@@ -440,15 +441,14 @@ private fun NetworkWalletsPage(
             )
         } else {
             // 可查询链先加载链状态，列表页直接给出全部地址的余额合计。
-            if (chain in watchBalanceChains) {
-                LaunchedEffect(network.networkKey) {
-                    vm.loadChain(chain)
-                    if (chain in watchTotalBalanceChains) vm.loadNetworkTotal(network)
+            if (chain in watchTotalBalanceChains && accounts.isNotEmpty()) {
+                LaunchedEffect(network.networkKey, accounts) {
+                    vm.loadNetworkTotal(network)
                 }
                 ChainBalanceCard(
                     vm,
                     network,
-                    showTotal = chain in watchTotalBalanceChains
+                    showTotal = true
                 )
             }
             if (accounts.isEmpty()) {
@@ -519,7 +519,7 @@ private fun BtcWalletRow(
             }
             if (wallet.id == vm.selectedId) {
                 Text(
-                    formatBtcCompact(vm.balanceSat),
+                    vm.balanceSat?.let(::formatBtcCompact) ?: "—",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -819,7 +819,7 @@ private fun WalletHero(vm: WatchViewModel, wallet: WatchWalletConfig) {
         )
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                formatBtcCompact(vm.balanceSat).removeSuffix(" BTC"),
+                vm.balanceSat?.let { formatBtcCompact(it).removeSuffix(" BTC") } ?: "—",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -930,9 +930,12 @@ private fun OverviewTab(vm: WatchViewModel) {
             Spacer(Modifier.height(14.dp))
             GvDivider()
             Spacer(Modifier.height(12.dp))
-            GvKeyValue(stringResource(R.string.watch_onchain_balance), formatBtcCompact(vm.balanceSat))
+            GvKeyValue(stringResource(R.string.watch_onchain_balance), vm.balanceSat?.let(::formatBtcCompact) ?: "—")
             Spacer(Modifier.height(8.dp))
-            GvKeyValue(stringResource(R.string.watch_tx_records), stringResource(R.string.watch_tx_count, vm.transactions.size))
+            GvKeyValue(
+                stringResource(R.string.watch_tx_records),
+                if (vm.balanceSat == null) "—" else stringResource(R.string.watch_tx_count, vm.transactions.size)
+            )
             Spacer(Modifier.height(8.dp))
             GvKeyValue(
                 stringResource(R.string.watch_suggested_fee_rate),
@@ -953,7 +956,7 @@ private fun OverviewTab(vm: WatchViewModel) {
                 )
                 GvSecondaryButton(
                     text = stringResource(R.string.watch_fetch_fee_rate),
-                    onClick = vm::fetchFeeRate,
+                    onClick = { vm.fetchFeeRate() },
                     icon = Icons.Outlined.Download,
                     modifier = Modifier.weight(1f)
                 )
@@ -1059,9 +1062,10 @@ private fun ReceiveTab(vm: WatchViewModel) {
 private fun SendTab(vm: WatchViewModel) {
     var recipient by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
-    var feeRate by remember(vm.suggestedFeeRate) {
-        mutableStateOf(vm.suggestedFeeRate.toString())
+    var feeRate by remember(vm.selectedId, vm.esploraUrl) {
+        mutableStateOf(vm.suggestedFeeRate?.toString().orEmpty())
     }
+    val feeValid = BtcFeeRate.parse(feeRate) != null
     var showPsbt by remember { mutableStateOf(false) }
     var showBuilt by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
@@ -1072,7 +1076,7 @@ private fun SendTab(vm: WatchViewModel) {
     val amountTooPrecise = parsedAmount != null &&
         parsedAmount.stripTrailingZeros().scale() > 8
     val canBuild = recipient.isNotBlank() && !recipientInvalid &&
-        parsedAmount != null && parsedAmount.signum() > 0 && !amountTooPrecise
+        (UtxoRpc.parseUnits(amount) ?: 0L) > 0L && feeValid
 
     if (showBuilt) {
         AlertDialog(
@@ -1134,7 +1138,8 @@ private fun SendTab(vm: WatchViewModel) {
             Spacer(Modifier.height(4.dp))
             Text(
                 if (amountTooPrecise) stringResource(R.string.watch_amount_too_precise)
-                else stringResource(R.string.watch_btc_available, UtxoRpc.formatUnits(vm.balanceSat)),
+                else vm.balanceSat?.let { stringResource(R.string.watch_btc_available, UtxoRpc.formatUnits(it)) }
+                    ?: stringResource(R.string.watch_not_synced),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (amountTooPrecise) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1143,7 +1148,8 @@ private fun SendTab(vm: WatchViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = feeRate,
-                    onValueChange = { feeRate = it.filter(Char::isDigit).take(4) },
+                    onValueChange = { feeRate = it },
+                    isError = feeRate.isNotEmpty() && !feeValid,
                     label = { Text(stringResource(R.string.watch_fee_rate)) },
                     singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
@@ -1151,7 +1157,17 @@ private fun SendTab(vm: WatchViewModel) {
                     ),
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = vm::fetchFeeRate) { Text(stringResource(R.string.watch_suggested_fee_rate)) }
+                TextButton(onClick = { vm.fetchFeeRate { feeRate = it.toString() } }) {
+                    Text(stringResource(R.string.watch_suggested_fee_rate))
+                }
+            }
+            if (!feeValid) {
+                Text(
+                    stringResource(R.string.watch_invalid_btc_fee_rate),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (feeRate.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.error
+                )
             }
             Spacer(Modifier.height(14.dp))
             GvPrimaryButton(
@@ -1308,7 +1324,7 @@ private fun ActivityTab(vm: WatchViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(stringResource(R.string.watch_tab_activity), subtitle = stringResource(R.string.watch_activity_subtitle))
         if (vm.transactions.isEmpty()) {
-            EmptyHint(stringResource(R.string.watch_empty_tx))
+            EmptyHint(stringResource(if (vm.balanceSat == null) R.string.watch_not_synced else R.string.watch_empty_tx))
         }
         vm.transactions.asReversed().forEach { tx ->
             TransactionCard(tx)

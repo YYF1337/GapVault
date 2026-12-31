@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Watch-only Stellar, Filecoin and Hedera mainnet balances, with native currency price estimates. Aptos reads the Move balance view to include migrated balances.
 - Monero: native wallet2 offline signing. The cold app matches the request address to a vault XMR key, decrypts and reviews the `unsigned_monero_tx` set (inputs, ring size, fee, destinations, change), signs it offline, and returns `GVM2` raw transactions; the view app runs a watch-only wallet2 instance, syncs from monerod, builds unsigned RingCT transaction sets as `GVM1` QR codes, and broadcasts the signed raw transactions.
 - Build: `monero-native` GitHub Actions workflow builds the official wallet2 Android libraries and the `libgapvault_monero.so` JNI bridge for arm64-v8a and armeabi-v7a. Binaries are copied from `native/monero/out/<abi>/` and are not committed.
 - dApp: TronLink real-time sessions through the WalletConnect v2 `tron:0x2b6653dc` namespace, including `tron_signTransaction` v1/v2 parameter shapes and TIP-191 `tron_signMessage`.
@@ -36,6 +37,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Repository: issue and pull request templates, Dependabot for Gradle and GitHub Actions, code of conduct.
 
 ### Changed
+- Release builds without a keystore now produce unsigned APKs. GitHub publication requires a manual run from main with verified signing credentials and both matching Monero ARM artifacts. See [the release instructions](CONTRIBUTING.md#github-releases).
+- Updated BDK to 2.3.0 and JNA to 5.17.0 for Android 16 KB page support. Watch wallets now persist updates and revealed addresses in SQLite.
+- Migrated the view app to Reown WalletKit with SDK telemetry disabled. Existing WalletConnect sessions may need to be paired again.
+- Both apps mark copied data as sensitive. Auto-clear checks that the current clip still belongs to the same copy action.
 - Build: Gradle is upgraded to 9.9.3 and AGP to 9.5.3 with built-in Kotlin; the Kotlin JVM and Compose compiler plugins remain 2.4.21. This removes the R8 Kotlin-metadata warning and the Kotlin 2.4 lint false positive; debug and release variants build for both apps.
 - Module: the watch-side Android module was renamed from `app-watch` to `app-view` (Gradle path, APK name, CI and docs); package and application id remain `org.gapvault.view`.
 - WalletConnect: the supported EVM chain list now derives from `NetworkCatalog` (all 20 catalog networks); Fantom was removed because it has no catalog entry, and previously missing Cronos, ETC, Monad, X Layer, opBNB, Hyperliquid, Plasma and Ink now work.
@@ -66,6 +71,12 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Monero import: the private-key hint explains that only the official 25-word mnemonic is accepted; README no longer advertises spend-key import (deliberately removed earlier).
 
 ### Fixed
+- Bitcoin wallets show an unknown balance until a successful sync or an existing local record. The send form accepts an explicit integer fee rate or a node estimate. Failed requests no longer display a default rate as a recommendation.
+- WalletConnect waits for the wallet delegate before pairing a browser link during startup. The first project ID saved in the app now starts the SDK immediately.
+- Filecoin f1 and CKB addresses now use the standard payload and checksum rules. The cold app can correct saved entries by index. Watch imports and saved accounts are corrected only when the old address matches the public key. Re-export entries without public keys and compare the receive addresses on the cold device.
+- Bitcoin transaction IDs exclude witness data. Amounts with fractional satoshis are rejected.
+- Balance views track network, endpoint and account selection. Unavailable balances and partial totals are distinguished from confirmed zeros. The EVM node must report the selected chain ID before the app builds or broadcasts a transfer.
+- Restored compilation of device tests and limited cleanup to vaults created by the running test.
 - Cold: sensitive-action grants now require a fresh `PasswordProof` plus either a `BiometricProof` or an explicit fallback risk acknowledgment; proofs and grants are single-use and time-limited. Keystore unlock also requires a fresh biometric proof instead of unlocking on a bare call.
 - View: the network detail page now sums the native balance of every address on that network instead of showing only the focused/first account; partial query failures surface a warning instead of silently understating the total (verified with TON).
 - Watch: the non-BTC address detail page now shows only the address you tapped instead of every address on the chain. Balance queries, NFT cards and transaction building follow the focused account; a newly imported address becomes focused automatically. TON balance queries no longer require a public key, so manually imported watch-only TON addresses display correctly.

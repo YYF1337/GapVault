@@ -49,7 +49,9 @@ object UtxoRpc {
             .round(MathContext(16)).stripTrailingZeros().toPlainString()
 
     fun parseUnits(text: String, decimals: Int = 8): Long? = runCatching {
-        val value = BigDecimal(text.trim())
+        val raw = text.trim()
+        if (raw.length !in 1..64 || raw.any { it !in '0'..'9' && it != '.' }) return null
+        val value = BigDecimal(raw)
         if (value.signum() < 0) return null
         val units = value.movePointRight(decimals).toBigIntegerExact()
         if (units.bitLength() > 62) return null

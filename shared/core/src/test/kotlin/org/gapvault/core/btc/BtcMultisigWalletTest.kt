@@ -26,8 +26,8 @@ class BtcMultisigWalletTest {
         val account = master.derive(DerivationPath("m/84'/0'/0'"))
         val publicKey = account.asPublic()
         return CosignerKey(
-            publicKey = publicKey.asString(),
-            secretKey = if (withSecret) account.asString() else null
+            publicKey = publicKey.toString(),
+            secretKey = if (withSecret) account.toString() else null
         )
     }
 
@@ -69,7 +69,7 @@ class BtcMultisigWalletTest {
             wallet(network, 1).use { signerB ->
                 val address = signerA.receiveAddress(0)
                 val script = org.bitcoindevkit.Address(address, network.bdk)
-                    .scriptPubkey().toBytes().map { it.toByte() }.toByteArray()
+                    .scriptPubkey().toBytes()
                 val funding = fundingTxHex(script, 100_000_000)
 
                 signerA.applyUnconfirmed(funding)
@@ -160,7 +160,7 @@ class BtcMultisigWalletTest {
 
     private fun scriptOf(address: String, network: BtcNetwork): ByteArray =
         org.bitcoindevkit.Address(address, network.bdk).scriptPubkey()
-            .toBytes().map { it.toByte() }.toByteArray()
+            .toBytes()
 
     /** 手工构造仅含必要字段的 PSBT v0，用于覆盖异常路径。 */
     private fun craftPsbt(

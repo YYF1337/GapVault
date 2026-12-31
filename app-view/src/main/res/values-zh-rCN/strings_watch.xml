@@ -74,6 +74,7 @@
     <string name="watch_address_copied">地址已复制</string>
     <string name="watch_broadcast_recap">金额 %1$s BTC → %2$s</string>
     <string name="watch_amount_btc">金额（BTC）</string>
+    <string name="watch_invalid_btc_fee_rate">请输入 1 至 1000 的整数费率（sat/vB），或获取建议费率。</string>
     <string name="watch_fee_rate">费率 sat/vB</string>
     <string name="watch_build_psbt">生成待签 PSBT</string>
     <string name="watch_change_note">找零将自动回到本钱包的找零链；手续费由费率与交易大小决定。</string>
@@ -97,7 +98,7 @@
     <string name="watch_tx_generated_message">已构建转账 %1$s BTC 至 %2$s 的未签名交易。</string>
     <string name="watch_tx_generated_hint">点击下方按钮显示二维码，由冷端扫码签名。</string>
     <string name="watch_wc_project_id">WalletConnect 项目 ID</string>
-    <string name="watch_wc_project_hint">填写 WalletConnect Cloud 的 Project ID，保存后重启应用生效。</string>
+    <string name="watch_wc_project_hint">首次设置 WalletConnect Project ID 后立即生效。切换项目时需重启应用。</string>
     <string name="watch_save_wc_project">保存 Project ID</string>
     <string name="watch_tron_resources">TRON 资源与治理</string>
     <string name="watch_tron_bandwidth">可用带宽</string>

@@ -4,19 +4,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import android.content.Context
 import org.gapvault.core.vault.SeedMaterial
-import org.gapvault.cold.auth.AuthGrant
-import org.gapvault.cold.auth.SensitiveAction
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * 手动 QA 辅助：在真机上重建一个演示保险库（密码 + 24 词种子 + BTC 首地址）。
+ * 手动 QA 辅助。只在专用空白设备上生成演示数据，默认跳过。
  *
- * 与其它仪器化测试相同，受 wipeAllowed 防呆约束：
- * 真机上已有保险库时必须显式传 `-e wipeAllowed=true`，否则拒绝执行。
- *
- * 运行：
  * ```
- * adb shell am instrument -e wipeAllowed=true \
+ * adb shell am instrument -e createDemoVault true \
  *   -e class org.gapvault.cold.vault.DemoVaultSetupInstrumentedTest \
  *   org.gapvault.cold.test/androidx.test.runner.AndroidJUnitRunner
  * ```
@@ -25,29 +20,15 @@ class DemoVaultSetupInstrumentedTest {
 
     @Test
     fun createDemoVault() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("createDemoVault") == "true")
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val session = VaultSession(context)
-        val wipeAllowed = InstrumentationRegistry.getArguments()
-            .getString("wipeAllowed") == "true"
-        check(wipeAllowed || !session.hasVault) {
-            "真机上存在真实保险库；本测试会清空数据。" +
-                "请先确认种子已备份，并以 -e wipeAllowed=true 显式允许。"
-        }
-        runCatching { session.wipe(AuthGrant.issue(SensitiveAction.WIPE_VAULT)) }
-        session.create("Gapvault2026x".toCharArray())
-        val seedId = try {
-            val material = SeedMaterial.generate(24)
-            try {
-                val text = material.words().joinToString(" ")
-                val record = session.importSeed("Seed 1", text)
-                // importSeed 现在会为每条可派生链自动派生地址 0
-                record.id
-            } finally {
-                material.close()
+        VaultSession(context).use { session ->
+            check(!session.hasVault) { "已有保险库，拒绝覆盖" }
+            session.create("Gapvault2026x".toCharArray())
+            SeedMaterial.generate(24).use { material ->
+                session.importSeed("Seed 1", material.words().joinToString(" "))
             }
-        } finally {
-            session.close()
+            check(session.hasVault) { "演示保险库创建失败" }
         }
-        check(session.hasVault) { "演示保险库创建失败" }
     }
 }

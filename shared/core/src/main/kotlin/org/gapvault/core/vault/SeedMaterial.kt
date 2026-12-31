@@ -37,11 +37,11 @@ class SeedMaterial private constructor(
 
     /** 账户级公钥表达式，形如 `[73c5da0a/48'/0'/0'/2']xpub...`。 */
     fun publicExpression(network: BtcNetwork, path: String): String =
-        withAccount(network, path) { it.asPublic().asString() }
+        withAccount(network, path) { it.asPublic().toString() }
 
     /** 账户级私钥表达式，形如 `[73c5da0a/48'/0'/0'/2']xprv...`。 */
     fun secretExpression(network: BtcNetwork, path: String): String =
-        withAccount(network, path) { it.asString() }
+        withAccount(network, path) { it.toString() }
 
     /** 显式清零助记词缓冲区。 */
     fun zeroize() {

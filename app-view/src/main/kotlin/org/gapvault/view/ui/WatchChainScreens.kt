@@ -126,7 +126,7 @@ internal fun ChainAccountPanel(vm: WatchViewModel) {
     val chain = network.chain
     val focused = vm.focusedAccount
     val accounts = vm.accountsFor(network).filter { entry ->
-        focused == null || entry.second.address.equals(focused.address, ignoreCase = true)
+        focused == null || entry.second.address == focused.address
     }
     var showForward by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
@@ -428,20 +428,18 @@ internal fun ChainBalanceCard(
     showTotal: Boolean = false
 ) {
     val chain = network.chain
-    val loading = vm.chainLoading || (showTotal && vm.isNetworkTotalLoading(network))
+    val loading = if (showTotal) vm.isNetworkTotalLoading(network) else vm.chainLoading
     val raw = vm.networkBalance(network, showTotal)
-    val main = when (chain) {
+    val main = if (raw == null) stringResource(R.string.watch_not_synced) else when (chain) {
         Chain.EVM -> EvmRpc.formatUnits(raw, 18) + " " + network.symbol
         Chain.TRON -> TronRpc.formatSun(raw) + " TRX"
         Chain.SOLANA -> SolanaRpc.formatUnits(raw, 9) + " SOL"
         Chain.COSMOS -> CosmosRpc.formatUnits(raw, 6) + " ATOM"
         Chain.XRP -> XrpRpc.formatUnits(raw, 6) + " XRP"
         Chain.TON -> TonRpc.formatUnits(raw, 9) + " TON"
-        Chain.LTC -> UtxoRpc.formatUnits(raw.toLong()) + " LTC"
-        Chain.DOGE -> UtxoRpc.formatUnits(raw.toLong()) + " DOGE"
-        Chain.BCH -> UtxoRpc.formatUnits(raw.toLong()) + " BCH"
-        Chain.ZEC -> UtxoRpc.formatUnits(raw.toLong()) + " ZEC"
-        Chain.NEAR, Chain.SUI, Chain.APTOS ->
+        Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC ->
+            EvmRpc.formatUnits(raw, 8) + " " + chain.symbol
+        in AccountChainRpcSupport.chains ->
             SolanaRpc.formatUnits(
                 raw,
                 AccountChainRpcSupport.decimals(chain)
@@ -465,8 +463,7 @@ internal fun ChainBalanceCard(
             StatusTag(network.symbol)
             IconButton(
                 onClick = {
-                    vm.loadChain(chain)
-                    if (showTotal) vm.loadNetworkTotal(network)
+                    if (showTotal) vm.loadNetworkTotal(network) else vm.loadChain(chain)
                     vm.refreshPrices()
                 },
                 modifier = Modifier.size(30.dp)
@@ -486,6 +483,9 @@ internal fun ChainBalanceCard(
             color = MaterialTheme.colorScheme.onSurface
         )
         if (!loading) {
+            if (showTotal && vm.networkFailedCount(network) > 0) {
+                GvBanner(stringResource(R.string.wvm_balance_partial, vm.networkFailedCount(network)))
+            }
             vm.networkUsdtValue(network, showTotal)?.let { usdt ->
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -509,8 +509,9 @@ internal fun ChainBalanceCard(
 @Composable
 private fun MoneroWatchCard(vm: WatchViewModel) {
     val keyVersion = vm.moneroKeyVersion
-    val hasKey = remember(keyVersion) { vm.hasMoneroViewKey() }
-    var viewKey by remember { mutableStateOf("") }
+    val address = vm.accountFor(Chain.XMR)?.address
+    val hasKey = remember(keyVersion, address) { vm.hasMoneroViewKey() }
+    var viewKey by remember(address) { mutableStateOf("") }
 
     if (!hasKey) {
         GvCard {
@@ -914,7 +915,11 @@ private fun ChainSendCard(
         Chain.TRON -> to.matches(Regex("T[1-9A-HJ-NP-Za-km-z]{33}"))
         else -> true
     }
-    val amountDecimals = decimals.toIntOrNull() ?: if (chain == Chain.TRON) 6 else 18
+    val amountDecimals = when {
+        kind == "native" && chain == Chain.TRON -> 6
+        kind == "native" -> 18
+        else -> decimals.toIntOrNull() ?: 18
+    }
     val precisionTooHigh = kind != "erc721" && kind != "erc1155" &&
         runCatching {
             java.math.BigDecimal(amount.trim()).stripTrailingZeros().scale() > amountDecimals
@@ -1022,10 +1027,12 @@ private fun ChainSendCard(
                 color = MaterialTheme.colorScheme.error
             )
         } else if (kind == "native") {
-            val available = when (chain) {
-                Chain.EVM -> EvmRpc.formatUnits(vm.evmBalance, 18)
-                Chain.TRON -> TronRpc.formatSun(vm.tronBalance)
-                else -> null
+            val available = vm.networkBalance(vm.selectedNetwork, total = false)?.let { balance ->
+                when (chain) {
+                    Chain.EVM -> EvmRpc.formatUnits(balance, 18)
+                    Chain.TRON -> TronRpc.formatSun(balance)
+                    else -> null
+                }
             }
             available?.let {
                 Spacer(Modifier.height(4.dp))
@@ -1099,7 +1106,7 @@ private fun TronActionsCard(vm: WatchViewModel) {
     GvCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.watch_tron_resources), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = vm::refreshTron) { Text(stringResource(R.string.watch_refresh)) }
+            TextButton(onClick = { vm.loadChain(Chain.TRON) }) { Text(stringResource(R.string.watch_refresh)) }
         }
         state?.let { info ->
             GvKeyValue(stringResource(R.string.watch_tron_bandwidth), info.bandwidth.toString())

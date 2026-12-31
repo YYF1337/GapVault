@@ -482,6 +482,7 @@ object CosmosTransaction {
 
     private fun validateAddress(address: String) {
         val decoded = Bech32.decode(address)
+        require(decoded.variant == Bech32.Variant.BECH32) { "Cosmos 地址必须使用 Bech32" }
         require(decoded.hrp == HRP) { "Cosmos 地址前缀必须为 $HRP" }
         require(decoded.data.size == 20) { "Cosmos 地址长度非法" }
     }
@@ -847,6 +848,7 @@ object CosmosTransaction {
 
     private fun validateValidator(address: String) {
         val decoded = Bech32.decode(address)
+        require(decoded.variant == Bech32.Variant.BECH32) { "Cosmos 地址必须使用 Bech32" }
         require(decoded.hrp == VALOPER_HRP) { "Cosmos 验证人地址前缀必须为 $VALOPER_HRP" }
         require(decoded.data.size == 20) { "Cosmos 验证人地址长度非法" }
     }

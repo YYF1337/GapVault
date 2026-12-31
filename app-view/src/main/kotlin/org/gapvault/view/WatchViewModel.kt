@@ -52,15 +52,12 @@ import org.gapvault.core.watch.WatchExport
 import org.gapvault.core.xrp.XrpPayment
 import org.gapvault.core.xrp.XrpTransaction
 import org.gapvault.view.dapp.AccountChainRpcSupport
-import org.gapvault.view.dapp.AptosRpc
 import org.gapvault.view.dapp.CosmosRpc
 import org.gapvault.view.dapp.EvmRpc
 import org.gapvault.view.dapp.FiatPrice
 import org.gapvault.view.dapp.MoneroDaemon
 import org.gapvault.view.dapp.MoneroLws
-import org.gapvault.view.dapp.NearRpc
 import org.gapvault.view.dapp.SolanaRpc
-import org.gapvault.view.dapp.SuiRpc
 import org.gapvault.view.dapp.TonRpc
 import org.gapvault.view.dapp.TonConnectManager
 import org.gapvault.view.dapp.TronRpc
@@ -68,6 +65,11 @@ import org.gapvault.view.dapp.XrpRpc
 import org.gapvault.view.dapp.UtxoRpc
 import org.gapvault.view.dapp.RpcStrings
 import org.gapvault.view.dapp.WalletConnectManager
+import org.gapvault.view.dapp.WalletConnectStartup
+import org.gapvault.view.watch.BalanceQuery
+import org.gapvault.view.watch.BalanceResult
+import org.gapvault.view.watch.BtcFeeRate
+import org.gapvault.view.watch.knownBtcBalance
 import org.gapvault.view.watch.EsploraAddress
 import org.gapvault.view.watch.MoneroViewKeyStore
 import org.gapvault.view.watch.MoneroWalletPasswordStore
@@ -78,13 +80,12 @@ import org.gapvault.view.watch.WatchTx
 import org.gapvault.view.watch.WatchTxRecord
 import org.gapvault.view.watch.WatchWallet
 import org.gapvault.view.watch.WatchWalletConfig
-import com.walletconnect.web3.wallet.client.Wallet
+import com.reown.walletkit.client.Wallet
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.math.BigDecimal
 import java.math.BigInteger
-import java.math.RoundingMode
 import java.util.UUID
 
 /** 手动添加的观察地址使用该路径标记，不可构造交易。 */
@@ -141,11 +142,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     var txRecords by mutableStateOf(store.transactions)
         private set
 
-    var evmBalance by mutableStateOf(BigInteger.ZERO)
-        private set
     var evmTokenBalances by mutableStateOf<Map<String, BigInteger>>(emptyMap())
-        private set
-    var tronBalance by mutableStateOf(BigInteger.ZERO)
         private set
     var tronState by mutableStateOf<TronState?>(null)
     var tronPermissions by mutableStateOf<TronPermissions?>(null)
@@ -164,32 +161,33 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var tronPendingCount by mutableStateOf(0)
         private set
-    var solanaBalance by mutableStateOf(BigInteger.ZERO)
-        private set
-    var cosmosBalance by mutableStateOf(BigInteger.ZERO)
-        private set
-    var xrpBalance by mutableStateOf(BigInteger.ZERO)
-    var utxoBalance by mutableStateOf(0L)
-        private set
-    var tonBalance by mutableStateOf(BigInteger.ZERO)
-        private set
-    /** 只读账户链（NEAR/Sui/Aptos）的余额缓存，键为链。 */
-    var accountBalances by mutableStateOf<Map<Chain, BigInteger>>(emptyMap())
-        private set
+    private var balances by mutableStateOf<Map<BalanceQuery, BigInteger>>(emptyMap())
+    private var totals by mutableStateOf<Map<BalanceQuery, BalanceResult>>(emptyMap())
+    private var pendingTotals by mutableStateOf<Set<BalanceQuery>>(emptySet())
+    private var pendingBalance by mutableStateOf<BalanceQuery?>(null)
+    private var balanceJob: kotlinx.coroutines.Job? = null
+    private var lastDetail: BalanceQuery? = null
 
-    /** 网络二级页：该网络全部观察地址的原生币余额合计（networkKey → 最小单位）。 */
-    var networkTotals by mutableStateOf<Map<String, BigInteger>>(emptyMap())
-        private set
-    private var loadingNetworkTotals by mutableStateOf<Set<String>>(emptySet())
+    private fun networkEndpoint(network: NetworkDescriptor) =
+        if (network.isEvm) evmRpcFor(network) else endpointFor(network.chain)
 
-    /** 指定网络的全量余额是否正在查询。 */
-    fun isNetworkTotalLoading(network: NetworkDescriptor): Boolean =
-        network.networkKey in loadingNetworkTotals
+    private fun detailQuery(network: NetworkDescriptor, address: String) =
+        BalanceQuery(network.networkKey, networkEndpoint(network), listOf(address))
+
+    private fun totalQuery(network: NetworkDescriptor) =
+        BalanceQuery(network.networkKey, networkEndpoint(network), accountsFor(network).map { it.second.address })
+
+    fun isNetworkTotalLoading(network: NetworkDescriptor) = totalQuery(network) in pendingTotals
+
+    fun networkFailedCount(network: NetworkDescriptor) = totals[totalQuery(network)]?.failed ?: 0
 
     // ---- Monero watch-only（view key + 公共 LWS）----
     private val moneroKeys = MoneroViewKeyStore(application)
-    var moneroInfo by mutableStateOf<MoneroLws.AddressInfo?>(null)
-        private set
+    private var moneroAddress by mutableStateOf<String?>(null)
+    private var moneroJob: kotlinx.coroutines.Job? = null
+    private var moneroSnapshot by mutableStateOf<MoneroLws.AddressInfo?>(null)
+    val moneroInfo: MoneroLws.AddressInfo?
+        get() = moneroSnapshot.takeIf { moneroAddress == accountFor(Chain.XMR)?.address }
     var moneroTxs by mutableStateOf<List<MoneroLws.Tx>>(emptyList())
         private set
     var moneroLoading by mutableStateOf(false)
@@ -224,8 +222,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var moneroSendError by mutableStateOf<String?>(null)
         private set
-    var chainLoading by mutableStateOf(false)
-        private set
+    val chainLoading get() = pendingBalance?.network == selectedNetwork.networkKey
     var forwarding by mutableStateOf<String?>(null)
         private set
 
@@ -240,7 +237,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     private var awaitingUtxoChain: Chain? = null
     private var waitingBroadcastValue: String? = null
 
-    var balanceSat by mutableStateOf(0L)
+    var balanceSat by mutableStateOf<Long?>(null)
         private set
     var transactions by mutableStateOf<List<WatchTx>>(emptyList())
         private set
@@ -258,7 +255,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var message by mutableStateOf<String?>(null)
         private set
-    var suggestedFeeRate by mutableStateOf(10L)
+    var suggestedFeeRate by mutableStateOf<Long?>(null)
         private set
 
     var unsignedPsbt by mutableStateOf<String?>(null)
@@ -299,6 +296,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     private var wallet: WatchWallet? = null
     private var openToken = 0
+    private var localRead = 0
+    private var nodeRevision = 0
+    private var feeRequest = 0
     private var pendingCreate: ((Boolean) -> Unit)? = null
     private var awaitingWc: DappRequest? = null
     private var awaitingTonConnect: TonPending? = null
@@ -438,7 +438,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         awaitingUtxoChain = null
         message = null
         closeMoneroWallet()
-        if (network.chain != Chain.BTC) loadChain(network.chain)
+        balanceJob?.cancel()
+        pendingBalance = null
     }
 
     fun clearMessage() {
@@ -562,6 +563,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             message = str(R.string.wvm_imported_accounts, bundle.accounts.size)
             onResult(true)
         }
+        refreshPrices()
     }
 
     /** 兼容旧调用：仅导入钱包。 */
@@ -659,6 +661,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         )
         standaloneAccounts = standaloneAccounts + entry
         store.accounts = standaloneAccounts
+        refreshPrices()
         message = null
         if (selectedChain != chain) selectChain(chain)
         focusedAddress = entry.account.address
@@ -682,6 +685,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                     current.receiveAddress(next)
                 }.getOrNull()
             }
+            if (wallet !== current || selectedId != id) return@launch
             if (address == null) {
                 message = str(R.string.wvm_derive_address_failed)
                 return@launch
@@ -702,7 +706,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         resetTransaction()
         selectedId = wallets.firstOrNull()?.id
         store.selectedId = selectedId
-        if (selectedId != null) open(selectedId!!)
+        selectedId?.let(::open) ?: clearWalletSnapshot()
     }
 
     fun refresh() {
@@ -711,6 +715,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     fun sync() {
         if (syncing || busy) return
+        val token = openToken
+        val endpoint = esploraUrl
+        val revision = nodeRevision
         selectedWallet?.takeIf { it.isAddressOnly }?.let { config ->
             syncing = true
             message = null
@@ -720,21 +727,25 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         val address = config.watchedAddress.orEmpty()
                         coroutineScope {
                             val balance = async {
-                                EsploraAddress.balanceSat(esploraUrl, address)
+                                EsploraAddress.balanceSat(endpoint, address)
                             }
                             val history = async {
-                                EsploraAddress.transactions(esploraUrl, address)
+                                EsploraAddress.transactions(endpoint, address)
                             }
                             AddressSnapshot(balance.await(), history.await())
                         }
                     }
                 }
+                if (token != openToken || revision != nodeRevision) return@launch
                 result.onSuccess {
                     balanceSat = it.balance
                     transactions = it.transactions
                     receiveAddress = config.watchedAddress
                     lastSynced = System.currentTimeMillis()
                 }.onFailure {
+                    balanceSat = null
+                    transactions = emptyList()
+                    lastSynced = null
                     message = str(R.string.wvm_sync_failed, it.message ?: "")
                 }
                 syncing = false
@@ -746,11 +757,11 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         message = null
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { current.sync(esploraUrl) }
+                runCatching { current.sync(endpoint) }
             }
+            if (token != openToken || revision != nodeRevision) return@launch
             result.onSuccess {
-                lastSynced = System.currentTimeMillis()
-                loadLocal()
+                loadLocal(syncedAt = System.currentTimeMillis())
             }.onFailure {
                 message = str(R.string.wvm_sync_failed, it.message ?: "")
             }
@@ -770,19 +781,25 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     var addressSyncing by mutableStateOf(false)
         private set
 
+    private var addressJob: kotlinx.coroutines.Job? = null
+    private var syncingAddress: String? = null
+
     /** 拉取单个观察地址的余额与交易（BTC 独立种子地址详情页用）。 */
     fun syncAddress(address: String) {
-        if (addressSyncing) return
+        if (addressSyncing && syncingAddress == address) return
+        if (syncingAddress != address) clearAddressSnapshot()
+        syncingAddress = address
+        val endpoint = esploraUrl
         addressSyncing = true
-        viewModelScope.launch {
+        addressJob = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     coroutineScope {
                         val balance = async {
-                            EsploraAddress.balanceSat(esploraUrl, address)
+                            EsploraAddress.balanceSat(endpoint, address)
                         }
                         val history = async {
-                            EsploraAddress.transactions(esploraUrl, address)
+                            EsploraAddress.transactions(endpoint, address)
                         }
                         AddressSnapshot(balance.await(), history.await())
                     }
@@ -792,6 +809,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 addressBalanceSat = it.balance
                 addressTxs = it.transactions
             }.onFailure {
+                addressBalanceSat = null
+                addressTxs = emptyList()
                 message = str(R.string.wvm_sync_failed, it.message ?: "")
             }
             addressSyncing = false
@@ -814,29 +833,26 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 离开地址详情页时清空快照，避免串址展示。 */
     fun clearAddressSnapshot() {
+        addressJob?.cancel()
+        syncingAddress = null
         addressBalanceSat = null
         addressTxs = emptyList()
         addressSyncing = false
     }
 
-    fun fetchFeeRate() {
-        val current = wallet
-        val config = selectedWallet?.takeIf { it.isAddressOnly }
-        if (current == null && config == null) return
+    fun fetchFeeRate(onRate: (Long) -> Unit = {}) {
+        if (selectedWallet == null) return
+        val endpoint = esploraUrl
+        val request = ++feeRequest
         viewModelScope.launch {
             val rate = withContext(Dispatchers.IO) {
-                if (current != null) {
-                    runCatching { current.feeRate(esploraUrl) }.getOrNull()
-                } else {
-                    runCatching { EsploraAddress.feeRateSatPerVb(esploraUrl) }.getOrNull()
-                }
+                runCatching { EsploraAddress.feeRateSatPerVb(endpoint) }.getOrNull()
             }
-            if (rate == null) {
-                message = str(R.string.wvm_fetch_fee_failed)
-            } else {
-                suggestedFeeRate = rate
-                message = str(R.string.wvm_fee_rate, rate)
-            }
+            if (request != feeRequest) return@launch
+            suggestedFeeRate = rate
+            if (rate != null) onRate(rate)
+            message = if (rate == null) str(R.string.wvm_fetch_fee_failed)
+                else str(R.string.wvm_fee_rate, rate)
         }
     }
 
@@ -847,24 +863,27 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         onResult: (Boolean) -> Unit
     ) {
         val current = wallet
+        val token = openToken
         val addressOnly = selectedWallet?.takeIf { it.isAddressOnly }
         if (current == null && addressOnly == null) {
             message = str(R.string.wvm_create_wallet_first)
             onResult(false)
             return
         }
-        val amountSat = runCatching {
-            BigDecimal(amountBtc.trim()).multiply(BigDecimal(100_000_000))
-                .setScale(0, RoundingMode.DOWN)
-                .longValueExact()
-        }.getOrNull()
+        val amountSat = UtxoRpc.parseUnits(amountBtc, 8)
         if (recipient.isBlank() || amountSat == null || amountSat <= 0) {
             message = str(R.string.wvm_invalid_recipient_amount)
             onResult(false)
             return
         }
-        val feeRate = feeRateText.trim().toLongOrNull()?.coerceIn(1L, 1000L)
-            ?: suggestedFeeRate
+        val feeRate = BtcFeeRate.parse(feeRateText)
+        if (feeRate == null) {
+            message = str(R.string.watch_invalid_btc_fee_rate)
+            onResult(false)
+            return
+        }
+        val endpoint = esploraUrl
+        val revision = nodeRevision
         if (busy) return
         busy = true
         message = null
@@ -875,6 +894,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         current.buildPsbt(recipient.trim(), amountSat, feeRate)
                     } else {
                         buildAddressPsbt(
+                            endpoint,
                             addressOnly?.watchedAddress.orEmpty(),
                             recipient.trim(),
                             amountSat,
@@ -884,6 +904,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             busy = false
+            if (token != openToken || revision != nodeRevision) {
+                onResult(false)
+                return@launch
+            }
             result.onSuccess {
                 unsignedPsbt = it
                 txHex = null
@@ -895,17 +919,18 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun buildAddressPsbt(
+        endpoint: String,
         address: String,
         recipient: String,
         amountSat: Long,
         feeRate: Long
     ): String = coroutineScope {
-        val utxos = EsploraAddress.utxos(esploraUrl, address)
+        val utxos = EsploraAddress.utxos(endpoint, address)
         val txids = utxos.map { it.txid }.distinct()
         val previous = txids.chunked(RPC_PARALLEL).flatMap { chunk ->
             chunk.map { txid ->
                 async(Dispatchers.IO) {
-                    txid to EsploraAddress.transactionHex(esploraUrl, txid)
+                    txid to EsploraAddress.transactionHex(endpoint, txid)
                 }
             }.awaitAll()
         }.toMap()
@@ -922,6 +947,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     /** 合并冷端返回的签名 PSBT；签名足够时完成并生成广播交易。 */
     fun mergeSigned(signedPsbt: String, onResult: (Boolean) -> Unit) {
         val current = wallet
+        val token = openToken
         val addressOnly = selectedWallet?.takeIf { it.isAddressOnly }
         if (current == null && addressOnly == null) {
             message = str(R.string.wvm_create_wallet_first)
@@ -955,6 +981,10 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             busy = false
+            if (token != openToken) {
+                onResult(false)
+                return@launch
+            }
             result.onSuccess { outcome ->
                 unsignedPsbt = outcome.combined
                 txHex = outcome.txHex
@@ -977,7 +1007,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             onResult(false)
             return
         }
+        val endpoint = esploraUrl
         val current = wallet
+        val token = openToken
         val addressOnly = selectedWallet?.takeIf { it.isAddressOnly }
         if (current == null && addressOnly == null) {
             onResult(false)
@@ -990,13 +1022,17 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     if (current != null) {
-                        current.broadcast(esploraUrl, hex)
+                        current.broadcast(endpoint, hex)
                     } else {
-                        EsploraAddress.broadcast(esploraUrl, hex)
+                        EsploraAddress.broadcast(endpoint, hex)
                     }
                 }
             }
             busy = false
+            if (token != openToken) {
+                onResult(result.isSuccess)
+                return@launch
+            }
             result.onSuccess {
                 val hash = txid
                 message = if (hash.isNullOrBlank()) {
@@ -1020,19 +1056,19 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     // ---- 多链账户 ----
 
     /** 当前地址详情页聚焦的账户；为空时各链仍使用第一个账户。 */
-    private var focusedAddress: String? = null
+    private var focusedAddress by mutableStateOf<String?>(null)
 
     val focusedAccount: ChainAccount?
         get() = focusedAddress?.let { address ->
             allChainAccounts.firstOrNull {
-                it.second.address.equals(address, ignoreCase = true)
+                it.second.chain == selectedChain && it.second.address == address
             }?.second
         }
 
     /** 优先返回地址详情页选中的账户，否则回退到该链第一个账户。 */
     fun accountFor(chain: Chain): ChainAccount? =
         accountsFor(chain).firstOrNull {
-            it.second.address.equals(focusedAddress, ignoreCase = true)
+            chain == selectedChain && it.second.address == focusedAddress
         }?.second ?: accountsFor(chain).firstOrNull()?.second
 
     fun clearFocusedAccount() {
@@ -1058,39 +1094,27 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun tonAccount(): ChainAccount? = accountFor(Chain.TON)
 
-    /** 当前链余额最小单位；不支持查询的链返回零。 */
-    fun balanceFor(chain: Chain): BigInteger = when (chain) {
-        Chain.EVM -> evmBalance
-        Chain.TRON -> tronBalance
-        Chain.SOLANA -> solanaBalance
-        Chain.COSMOS -> cosmosBalance
-        Chain.XRP -> xrpBalance
-        Chain.TON -> tonBalance
-        Chain.NEAR, Chain.SUI, Chain.APTOS -> accountBalances[chain] ?: BigInteger.ZERO
-        else -> BigInteger.ZERO
-    }
+    private fun networkFor(chain: Chain): NetworkDescriptor =
+        if (chain == selectedChain) selectedNetwork else NetworkCatalog.all.first { it.chain == chain }
 
-    /**
-     * 网络二级页的余额。
-     *
-     * [total] 为真时返回该网络全部观察地址的合计；否则返回当前聚焦（无聚焦时首个）账户余额。
-     */
-    fun networkBalance(network: NetworkDescriptor, total: Boolean): BigInteger {
-        if (total) return networkTotals[network.networkKey] ?: BigInteger.ZERO
-        return when (network.chain) {
-            Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC ->
-                BigInteger.valueOf(utxoBalance)
-            else -> balanceFor(network.chain)
-        }
+    private fun balanceFor(chain: Chain): BigInteger =
+        networkBalance(networkFor(chain), false) ?: BigInteger.ZERO
+
+    /** 未查询或失败的余额保持未知，零余额只在节点确认后展示。 */
+    fun networkBalance(network: NetworkDescriptor, total: Boolean): BigInteger? {
+        if (total) return totals[totalQuery(network)]?.amount
+        val address = accountFor(network.chain)?.address ?: return null
+        return balances[detailQuery(network, address)]
     }
 
     /** 网络二级页余额的 USDT 估算；[total] 与 [networkBalance] 一致。 */
     fun networkUsdtValue(network: NetworkDescriptor, total: Boolean): String? {
         // 读取价格版本，价格到达后触发重组。
         val version = pricesVersion
-        val usd = FiatPrice.cached(network.chain) ?: return null
+        val usd = FiatPrice.cached(network) ?: return null
         val decimals = DECIMALS[network.chain] ?: return null
-        val amount = java.math.BigDecimal(networkBalance(network, total), decimals).toDouble()
+        val raw = networkBalance(network, total) ?: return null
+        val amount = java.math.BigDecimal(raw, decimals).toDouble()
         val value = amount * usd
         return if (value >= 0.01) {
             String.format(java.util.Locale.US, "%,.2f", value)
@@ -1103,18 +1127,18 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     private val DECIMALS = mapOf(
         Chain.BTC to 8, Chain.EVM to 18, Chain.TRON to 6, Chain.SOLANA to 9,
         Chain.COSMOS to 6, Chain.XRP to 6, Chain.TON to 9,
-        Chain.LTC to 8, Chain.DOGE to 8, Chain.BCH to 8, Chain.ZEC to 8,
-        Chain.NEAR to 24, Chain.SUI to 9, Chain.APTOS to 8
-    )
+        Chain.LTC to 8, Chain.DOGE to 8, Chain.BCH to 8, Chain.ZEC to 8
+    ) + AccountChainRpcSupport.chains.associateWith(AccountChainRpcSupport::decimals)
 
     /** 余额整单位数值；USDT 换算用。 */
-    fun balanceDecimal(chain: Chain): Double {
+    private fun balanceDecimal(chain: Chain): Double? {
         if (chain == Chain.XMR) {
-            val info = moneroInfo ?: return 0.0
+            val info = moneroInfo ?: return null
             return java.math.BigDecimal(info.balance, 12).toDouble()
         }
-        val decimals = DECIMALS[chain] ?: return 0.0
-        val raw = if (chain == Chain.BTC) BigInteger.valueOf(balanceSat) else balanceFor(chain)
+        val decimals = DECIMALS[chain] ?: return null
+        val raw = if (chain == Chain.BTC) BigInteger.valueOf(balanceSat ?: return null)
+        else networkBalance(networkFor(chain), true) ?: balanceFor(chain)
         return java.math.BigDecimal(raw, decimals).toDouble()
     }
 
@@ -1131,7 +1155,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.IO) {
                 runCatching {
                     FiatPrice.refresh(setOf(Chain.BTC) + allChainAccounts.map { it.second.chain })
-                    tokens.groupBy { it.chainId }.forEach { (chainId, list) ->
+                    tokens.filter { it.chainId != Chain.EVM.id || it.network == "EVM:1" }.groupBy { it.chainId }.forEach { (chainId, list) ->
                         val chain = Chain.entries.firstOrNull { it.id == chainId }
                             ?: return@forEach
                         FiatPrice.refreshTokens(chain, list.map { it.contract }.toSet())
@@ -1146,6 +1170,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun tokenUsdtValue(token: WatchToken, raw: java.math.BigInteger): String? {
         val version = pricesVersion
         val chain = Chain.entries.firstOrNull { it.id == token.chainId } ?: return null
+        if (chain == Chain.EVM && token.network != "EVM:1") return null
         val usd = FiatPrice.tokenCached(chain, token.contract) ?: return null
         val amount = java.math.BigDecimal(raw, token.decimals).toDouble()
         val value = amount * usd
@@ -1161,7 +1186,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun usdtValue(chain: Chain): String? {
         val version = pricesVersion
         val usd = FiatPrice.cached(chain) ?: return null
-        val value = balanceDecimal(chain) * usd
+        val value = (balanceDecimal(chain) ?: return null) * usd
         return if (value >= 0.01) {
             String.format(java.util.Locale.US, "%,.2f", value)
         } else {
@@ -1177,17 +1202,23 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun totalUsdtValue(): String? {
         // 读取价格版本以在价格到达后触发重组
         val version = pricesVersion
-        val chains = (listOf(Chain.BTC) + allChainAccounts.map { it.second.chain }).distinct()
-        var total = 0.0
-        var counted = false
-        chains.forEach { chain ->
-            val price = FiatPrice.cached(chain) ?: return@forEach
-            val amount = balanceDecimal(chain)
-            if (amount <= 0.0) return@forEach
-            total += amount * price
-            counted = true
+        val loadedNetworks = (totals.keys + balances.keys).map { it.network }.toSet()
+        var total = BigDecimal.ZERO
+        for (key in loadedNetworks + setOf(Chain.BTC.id, Chain.XMR.id)) {
+            val network = NetworkCatalog.byKey(key) ?: continue
+            val price = FiatPrice.cached(network) ?: continue
+            val chain = network.chain
+            val amount = when (chain) {
+                Chain.BTC -> BigDecimal.valueOf(balanceSat ?: continue, 8)
+                Chain.XMR -> BigDecimal(moneroInfo?.balance ?: continue, 12)
+                else -> {
+                    val raw = networkBalance(network, true) ?: networkBalance(network, false) ?: continue
+                    BigDecimal(raw, DECIMALS[chain] ?: continue)
+                }
+            }
+            if (amount.signum() > 0) total += amount * BigDecimal.valueOf(price)
         }
-        if (!counted) return null
+        if (total.signum() == 0) return null
         return String.format(java.util.Locale.US, "%,.2f", total)
     }
 
@@ -1208,22 +1239,18 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         Chain.DOGE -> "https://api.blockcypher.com/v1/doge/main"
         Chain.BCH -> "https://api.blockchair.com/bitcoin-cash"
         Chain.ZEC -> "https://api.blockchair.com/zcash"
-        Chain.NEAR -> "https://rpc.mainnet.near.org"
-        Chain.SUI -> "https://graphql.mainnet.sui.io/graphql"
-        Chain.APTOS -> "https://fullnode.mainnet.aptoslabs.com/v1"
+        in AccountChainRpcSupport.chains -> AccountChainRpcSupport.endpoint(chain)
         else -> ""
     }
 
     fun loadChain(chain: Chain = selectedChain) {
+        if (chain != selectedChain) return
         when (chain) {
             Chain.EVM -> refreshEvm()
             Chain.TRON -> refreshTron()
-            Chain.SOLANA -> refreshSolana()
-            Chain.COSMOS -> refreshCosmos()
-            Chain.XRP -> refreshXrp()
-            Chain.TON -> refreshTon()
-            Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC -> refreshUtxo(chain)
-            Chain.NEAR, Chain.SUI, Chain.APTOS -> refreshAccountChain(chain)
+            Chain.SOLANA, Chain.COSMOS, Chain.XRP, Chain.TON,
+            Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC,
+            in AccountChainRpcSupport.chains -> refreshNative(chain)
             Chain.XMR -> {
                 refreshMonero()
                 refreshPrices()
@@ -1260,6 +1287,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         moneroKeyVersion++
+        clearMoneroSnapshot()
         refreshMonero()
         refreshPrices()
         onResult(true)
@@ -1268,21 +1296,30 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     fun removeMoneroViewKey() {
         closeMoneroWallet()
         accountFor(Chain.XMR)?.let { moneroKeys.remove(it.address) }
-        moneroInfo = null
+        clearMoneroSnapshot()
+        moneroKeyVersion++
+    }
+
+    private fun clearMoneroSnapshot() {
+        moneroJob?.cancel()
+        moneroLoading = false
+        moneroAddress = null
+        moneroSnapshot = null
         moneroTxs = emptyList()
         moneroUpdatedAt = 0L
         moneroError = null
-        moneroKeyVersion++
     }
 
     /** 公共 LWS 只读查询余额与历史；view key 通过请求体发送，需在 UI 明示。 */
     fun refreshMonero() {
         val account = accountFor(Chain.XMR) ?: return
-        val viewKey = moneroKeys.get(account.address) ?: return
+        if (account.address != moneroAddress) clearMoneroSnapshot()
         if (moneroLoading) return
+        val viewKey = moneroKeys.get(account.address) ?: return
+        moneroAddress = account.address
         moneroLoading = true
         val endpoint = moneroLwsUrl
-        viewModelScope.launch {
+        moneroJob = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val info = MoneroLws.addressInfo(endpoint, account.address, viewKey)
@@ -1294,7 +1331,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             }
             moneroLoading = false
             result.onSuccess {
-                moneroInfo = it.first
+                moneroSnapshot = it.first
                 moneroTxs = it.second
                 moneroUpdatedAt = System.currentTimeMillis()
                 moneroError = null
@@ -1482,71 +1519,74 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** 只读账户链余额查询（NEAR/Sui/Aptos）；仅展示余额，不提供转账入口。 */
-    fun refreshAccountChain(chain: Chain) {
-        val account = accountFor(chain) ?: run {
-            message = str(R.string.wvm_account_not_found_chain, chain.displayName)
-            return
+    /** 切换地址时取消旧任务，同一地址刷新去重。所有状态写回均在主线程。 */
+    private fun <T> refreshDetail(
+        account: ChainAccount,
+        query: suspend (BalanceQuery) -> T,
+        apply: (T) -> BigInteger
+    ) {
+        val network = selectedNetwork
+        if (account.chain != network.chain) return
+        val key = detailQuery(network, account.address)
+        if (pendingBalance == key) return
+        balanceJob?.cancel()
+        if (lastDetail != key) {
+            evmTokenBalances = emptyMap()
+            tronTokenBalances = emptyMap()
+            tronState = null
+            tronPermissions = null
+            tronDelegations = emptyList()
+            lastDetail = key
         }
-        if (chainLoading) return
-        chainLoading = true
-        val endpoint = endpointFor(chain)
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    when (chain) {
-                        Chain.NEAR -> NearRpc.balance(endpoint, account.address)
-                        Chain.SUI -> SuiRpc.balance(endpoint, account.address)
-                        Chain.APTOS -> AptosRpc.balance(endpoint, account.address)
-                        else -> error("Chain $chain has no account balance query")
-                    }
-                }
-            }
-            chainLoading = false
+        pendingBalance = key
+        balanceJob = viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { query(key) } }
+            pendingBalance = null
+            if (network != selectedNetwork || accountFor(network.chain)?.address != account.address ||
+                detailQuery(network, account.address) != key
+            ) return@launch
             result.onSuccess {
-                accountBalances = accountBalances + (chain to it)
+                balances = balances + (key to apply(it))
             }.onFailure {
-                message = str(R.string.wvm_query_failed_chain, chain.displayName, it.message ?: "")
+                balances = balances - key
+                message = str(R.string.wvm_query_failed_chain, network.displayName, it.message.orEmpty())
             }
         }
     }
 
-    fun refreshEvm() {
-        val account = evmAccount() ?: run {
-            message = str(R.string.wvm_account_not_found_evm)
-            return
-        }
-        if (chainLoading) return
-        chainLoading = true
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    coroutineScope {
-                        val balance = async { EvmRpc.balance(evmRpcFor(), account.address) }
-                        val tokenBalances = async { evmTokenBalances(account.address) }
-                        balance.await() to tokenBalances.await()
-                    }
-                }
+    private fun refreshNative(chain: Chain) {
+        val account = accountFor(chain) ?: return
+        val network = selectedNetwork
+        refreshDetail(account, { nativeBalance(network, account, it.endpoint) }) { it }
+    }
+
+    private fun refreshEvm() {
+        val account = evmAccount() ?: return
+        val network = selectedNetwork
+        val keys = tokens.filter { it.chainId == Chain.EVM.id && it.network == network.networkKey }
+        refreshDetail(account, { key ->
+            EvmRpc.verifyNetwork(key.endpoint, network.evmChainId)
+            coroutineScope {
+                val balance = async { EvmRpc.balance(key.endpoint, account.address) }
+                val tokenBalances = async { evmTokenBalances(account.address, key.endpoint, keys) }
+                balance.await() to tokenBalances.await()
             }
-            chainLoading = false
-            result.onSuccess {
-                evmBalance = it.first
-                evmTokenBalances = it.second
-            }.onFailure {
-                message = str(R.string.wvm_query_failed_evm, it.message ?: "")
-            }
+        }) {
+            evmTokenBalances = it.second
+            it.first
         }
     }
 
-    private suspend fun evmTokenBalances(address: String): Map<String, BigInteger> = coroutineScope {
-        val keys = tokens.filter { it.chainId == Chain.EVM.id && it.network == selectedNetwork.networkKey }
+    private suspend fun evmTokenBalances(
+        address: String, endpoint: String, keys: List<WatchToken>
+    ): Map<String, BigInteger> = coroutineScope {
         keys.chunked(RPC_PARALLEL).flatMap { chunk ->
             chunk.map { token ->
                 async(Dispatchers.IO) {
                     token.contract to runCatching {
                         val data = "0x70a08231" +
                             address.removePrefix("0x").padStart(64, '0')
-                        val response = EvmRpc.call(evmRpcFor(), token.contract, data)
+                        val response = EvmRpc.call(endpoint, token.contract, data)
                         EvmRpc.parseQuantity(response.optString("result")) ?: BigInteger.ZERO
                     }.getOrDefault(BigInteger.ZERO)
                 }
@@ -1554,51 +1594,38 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }.toMap()
     }
 
-    fun refreshTron() {
-        val account = tronAccount() ?: run {
-            message = str(R.string.wvm_account_not_found_tron)
-            return
-        }
-        if (chainLoading) return
-        chainLoading = true
+    private fun refreshTron() {
+        val account = tronAccount() ?: return
         refreshTronWitnesses()
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    coroutineScope {
-                        val info = async { TronRpc.account(tronApi, account.address) }
-                        val resource = async {
-                            runCatching {
-                                TronRpc.accountResource(tronApi, account.address)
-                            }.getOrDefault(JSONObject())
-                        }
-                        val balances = async { tronTokenBalances(account.address) }
-                        val delegations = async {
-                            runCatching {
-                                parseTronDelegations(account.address)
-                            }.getOrDefault(emptyList())
-                        }
-                        val infoValue = info.await()
-                        TronSnapshot(
-                            balance = BigInteger.valueOf(infoValue.optLong("balance", 0L)),
-                            tokens = balances.await(),
-                            state = parseTronState(infoValue, resource.await()),
-                            permissions = parseTronPermissions(infoValue, account.address),
-                            delegations = delegations.await()
-                        )
-                    }
+        refreshDetail(account, {
+            coroutineScope {
+                val info = async { TronRpc.account(tronApi, account.address) }
+                val resource = async {
+                    runCatching {
+                        TronRpc.accountResource(tronApi, account.address)
+                    }.getOrDefault(JSONObject())
                 }
+                val balances = async { tronTokenBalances(account.address) }
+                val delegations = async {
+                    runCatching {
+                        parseTronDelegations(account.address)
+                    }.getOrDefault(emptyList())
+                }
+                val infoValue = info.await()
+                TronSnapshot(
+                    balance = BigInteger.valueOf(infoValue.optLong("balance", 0L)),
+                    tokens = balances.await(),
+                    state = parseTronState(infoValue, resource.await()),
+                    permissions = parseTronPermissions(infoValue, account.address),
+                    delegations = delegations.await()
+                )
             }
-            chainLoading = false
-            result.onSuccess {
-                tronBalance = it.balance
-                tronTokenBalances = it.tokens
-                tronState = it.state
-                tronPermissions = it.permissions
-                tronDelegations = it.delegations
-            }.onFailure {
-                message = str(R.string.wvm_query_failed_tron, it.message ?: "")
-            }
+        }) {
+            tronTokenBalances = it.tokens
+            tronState = it.state
+            tronPermissions = it.permissions
+            tronDelegations = it.delegations
+            it.balance
         }
     }
 
@@ -2063,163 +2090,50 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshSolana() {
-        val account = solanaAccount() ?: run {
-            message = str(R.string.wvm_account_not_found_solana)
-            return
-        }
-        if (chainLoading) return
-        chainLoading = true
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { SolanaRpc.balance(solanaRpc, account.address) }
-            }
-            chainLoading = false
-            result.onSuccess { solanaBalance = it }
-                .onFailure { message = str(R.string.wvm_query_failed_solana, it.message ?: "") }
-        }
-    }
-
-    fun refreshCosmos() {
-        val account = cosmosAccount() ?: run {
-            message = str(R.string.wvm_account_not_found_cosmos)
-            return
-        }
-        if (chainLoading) return
-        chainLoading = true
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { CosmosRpc.balance(cosmosRest, account.address) }
-            }
-            chainLoading = false
-            result.onSuccess { cosmosBalance = it }
-                .onFailure { message = str(R.string.wvm_query_failed_cosmos, it.message ?: "") }
-        }
-    }
-
-    fun refreshXrp() {
-        val account = xrpAccount() ?: run {
-            message = str(R.string.wvm_account_not_found_xrp)
-            return
-        }
-        if (chainLoading) return
-        chainLoading = true
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { XrpRpc.account(xrpRpc, account.address) }
-            }
-            chainLoading = false
-            result.onSuccess { xrpBalance = it.balanceDrops }
-                .onFailure { message = str(R.string.wvm_query_failed_xrp, it.message ?: "") }
-        }
-    }
-
-    fun refreshTon() {
-        val account = tonAccount() ?: run {
-            message = str(R.string.wvm_account_not_found_ton)
-            return
-        }
-        if (chainLoading) return
-        chainLoading = true
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    TonRpc.wallet(tonApi, account.address)
-                }
-            }
-            chainLoading = false
-            result.onSuccess { tonBalance = it.balance }
-                .onFailure { message = str(R.string.wvm_query_failed_ton, it.message ?: "") }
-        }
-    }
-
-    fun refreshUtxo(chain: Chain = selectedChain) {
-        val account = accountFor(chain) ?: run {
-            message = str(R.string.wvm_no_utxo_account)
-            return
-        }
-        if (chainLoading) return
-        chainLoading = true
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    UtxoRpc.utxos(chain, account.address).sumOf { it.valueSat }
-                }
-            }
-            chainLoading = false
-            result.onSuccess { utxoBalance = it }
-                .onFailure {
-                    message = str(R.string.wvm_utxo_query_failed, it.message ?: "")
-                }
-        }
-    }
-
-    /**
-     * 汇总指定网络下全部观察地址的原生币余额。
-     *
-     * 网络二级页展示所有地址时使用；单个地址查询失败不会清零已成功的合计，
-     * 但会提示合计可能不完整。
-     */
+    /** 分批汇总，避免多地址钱包一次占满 IO 线程。旧快照不能覆盖新增或删除地址后的结果。 */
     fun loadNetworkTotal(network: NetworkDescriptor = selectedNetwork) {
         val accounts = accountsFor(network)
-        if (accounts.isEmpty()) {
-            networkTotals = networkTotals - network.networkKey
-            return
-        }
-        val key = network.networkKey
-        if (key in loadingNetworkTotals) return
-        loadingNetworkTotals = loadingNetworkTotals + key
+        val key = totalQuery(network)
+        if (accounts.isEmpty() || key in pendingTotals || network.chain !in DECIMALS || network.chain == Chain.BTC) return
+        pendingTotals = pendingTotals + key
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    coroutineScope {
-                        accounts.map { (_, account) ->
-                            async(Dispatchers.IO) {
-                                runCatching { nativeBalance(network, account) }
-                            }
+                    if (network.chain == Chain.EVM) EvmRpc.verifyNetwork(key.endpoint, network.evmChainId)
+                    val outcomes = accounts.chunked(RPC_PARALLEL).flatMap { chunk ->
+                        chunk.map { (_, account) ->
+                            async { runCatching { nativeBalance(network, account, key.endpoint) } }
                         }.awaitAll()
                     }
+                    BalanceResult.aggregate(outcomes)
                 }
             }
-            loadingNetworkTotals = loadingNetworkTotals - key
-            result.onSuccess { outcomes ->
-                val failed = outcomes.count { it.isFailure }
-                if (failed == outcomes.size) {
-                    val detail = outcomes.firstOrNull()?.exceptionOrNull()?.message.orEmpty()
-                    message = str(R.string.wvm_query_failed_chain, network.chain.displayName, detail)
-                    return@onSuccess
+            pendingTotals = pendingTotals - key
+            if (key != totalQuery(network)) return@launch
+            totals = totals.filterKeys { it.network != key.network }
+            result.onSuccess { totals = totals + (key to it) }.onFailure {
+                if (network == selectedNetwork) {
+                    message = str(R.string.wvm_query_failed_chain, network.displayName, it.message.orEmpty())
                 }
-                val total = outcomes.mapNotNull { it.getOrNull() }
-                    .fold(BigInteger.ZERO) { sum, value -> sum + value }
-                networkTotals = networkTotals + (network.networkKey to total)
-                if (failed > 0) {
-                    message = str(R.string.wvm_balance_partial, failed)
-                }
-            }.onFailure {
-                message = str(R.string.wvm_query_failed_chain, network.chain.displayName, it.message ?: "")
             }
         }
     }
 
     /** 单地址原生币余额；用于网络总余额汇总。 */
-    private suspend fun nativeBalance(network: NetworkDescriptor, account: ChainAccount): BigInteger =
+    private fun nativeBalance(network: NetworkDescriptor, account: ChainAccount, endpoint: String): BigInteger =
         when (network.chain) {
-            Chain.EVM -> EvmRpc.balance(evmRpcFor(network), account.address)
+            Chain.EVM -> EvmRpc.balance(endpoint, account.address)
             Chain.TRON -> BigInteger.valueOf(
-                TronRpc.account(tronApi, account.address).optLong("balance", 0L)
+                TronRpc.account(endpoint, account.address).optLong("balance", 0L)
             )
-            Chain.SOLANA -> SolanaRpc.balance(solanaRpc, account.address)
-            Chain.COSMOS -> CosmosRpc.balance(cosmosRest, account.address)
-            Chain.XRP -> XrpRpc.account(xrpRpc, account.address).balanceDrops
-            Chain.TON -> TonRpc.wallet(tonApi, account.address).balance
+            Chain.SOLANA -> SolanaRpc.balance(endpoint, account.address)
+            Chain.COSMOS -> CosmosRpc.balance(endpoint, account.address)
+            Chain.XRP -> XrpRpc.account(endpoint, account.address).balanceDrops
+            Chain.TON -> TonRpc.wallet(endpoint, account.address).balance
             Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC ->
-                BigInteger.valueOf(
-                    UtxoRpc.utxos(network.chain, account.address).sumOf { it.valueSat }
-                )
-            Chain.NEAR -> NearRpc.balance(endpointFor(Chain.NEAR), account.address)
-            Chain.SUI -> SuiRpc.balance(endpointFor(Chain.SUI), account.address)
-            Chain.APTOS -> AptosRpc.balance(endpointFor(Chain.APTOS), account.address)
-            else -> BigInteger.ZERO
+                UtxoRpc.utxos(network.chain, account.address).sumOf { BigInteger.valueOf(it.valueSat) }
+            in AccountChainRpcSupport.chains -> AccountChainRpcSupport.balance(network.chain, account.address)
+            else -> error("Unsupported balance query for ${network.networkKey}")
         }
 
     /** TON 账户地址；旧导出可能只含公钥，按 V4R2 现算地址。 */
@@ -2336,6 +2250,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 return
             }
         }
+        val network = selectedNetwork
+        val rpc = evmRpcFor(network)
         if (busy) return
         busy = true
         message = null
@@ -2343,11 +2259,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     coroutineScope {
-                        val rpc = evmRpcFor()
-                        // 自定义 RPC 可能指向测试网：以节点实际 chainId 为准，避免按目录主网 ID 签名。
-                        val actualChainId = runCatching { EvmRpc.chainId(rpc) }
-                            .getOrElse { selectedNetwork.evmChainId ?: 1L }
-                        tx.put("chainId", "eip155:$actualChainId")
+                        EvmRpc.verifyNetwork(rpc, network.evmChainId)
                         val priorityAsync = async { EvmRpc.maxPriorityFee(rpc) }
                         val baseAsync = async { EvmRpc.baseFee(rpc) }
                         val nonceAsync = async { EvmRpc.nonce(rpc, account.address) }
@@ -2376,11 +2288,15 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                         tx.put("gas", quantity(gasAsync.await()))
                         tx.put("maxFeePerGas", quantity(maxFee))
                         tx.put("maxPriorityFeePerGas", quantity(priority))
-                        buildDappRequest("eth_sendTransaction", JSONArray().put(tx))
+                        buildDappRequest("eth_sendTransaction", JSONArray().put(tx), tx.getString("chainId"))
                     }
                 }
             }
             busy = false
+            if (selectedNetwork != network || rpc != evmRpcFor() || evmAccount() != account) {
+                onResult(null)
+                return@launch
+            }
             result.onSuccess { raw ->
                 resetAwaitingBroadcast()
                 awaitingEvmTx = JSONObject(raw).getJSONArray("params").getJSONObject(0)
@@ -3464,6 +3380,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             it.network == token.network && it.contract.equals(token.contract, ignoreCase = true)
         } + token)
         store.tokens = tokens
+        refreshPrices()
         message = str(R.string.wvm_token_added, token.symbol)
         loadChain(chain)
         onResult(true)
@@ -3477,12 +3394,16 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateEvmRpc(value: String) {
         val normalized = value.trim().trimEnd('/')
-        if (!normalized.startsWith("https://")) {
+        if (normalized.isNotEmpty() && !normalized.startsWith("https://")) {
             message = str(R.string.wvm_evm_url_https)
             return
         }
         evmRpc = normalized
         store.evmRpc = normalized
+        if (selectedChain == Chain.EVM) {
+            loadChain()
+            loadNetworkTotal()
+        }
         message = str(R.string.wvm_evm_url_saved)
     }
 
@@ -3556,6 +3477,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             message = str(R.string.wvm_monero_lws_https)
             return
         }
+        clearMoneroSnapshot()
         moneroLwsUrl = normalized
         store.moneroLwsUrl = normalized
         message = str(R.string.wvm_monero_lws_saved)
@@ -3581,9 +3503,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateWalletConnectProjectId(value: String) {
         val normalized = value.trim()
-        walletConnectProjectId = normalized
         store.walletConnectProjectId = normalized
-        message = str(R.string.wvm_wc_project_id_saved)
+        walletConnectProjectId = store.walletConnectProjectId
+        val action = WalletConnectManager.initialize(getApplication(), walletConnectProjectId)
+        message = str(when (action) {
+            WalletConnectStartup.Action.DISABLED -> R.string.wvm_wc_missing_project_id
+            WalletConnectStartup.Action.RESTART -> R.string.wvm_wc_project_id_saved
+            else -> R.string.wvm_wc_project_id_applied
+        })
     }
 
     fun updateEsplora(value: String) {
@@ -3592,8 +3519,19 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
             message = str(R.string.wvm_node_url_https)
             return
         }
-        esploraUrl = normalized
-        store.esploraUrl = normalized
+        if (esploraUrl != normalized) {
+            nodeRevision++
+            feeRequest++
+            localRead++
+            syncing = false
+            suggestedFeeRate = null
+            lastSynced = null
+            balanceSat = null
+            transactions = emptyList()
+            clearAddressSnapshot()
+            esploraUrl = normalized
+            store.esploraUrl = normalized
+        }
         message = str(R.string.wvm_node_url_saved)
     }
 
@@ -3732,9 +3670,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun broadcastEvmSignature(signature: String, label: String) {
+        val network = selectedNetwork
+        val rpc = evmRpcFor(network)
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { EvmRpc.sendRaw(evmRpcFor(), signature) }
+                runCatching {
+                    EvmRpc.verifyNetwork(rpc, network.evmChainId)
+                    EvmRpc.sendRaw(rpc, signature)
+                }
             }
             result.onSuccess { hash ->
                 message = str(R.string.wvm_broadcast_evm_success, hash)
@@ -4008,7 +3951,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 message = str(R.string.wvm_broadcast_solana_success, hash)
                 forwarding = null
                 addTxRecord(Chain.SOLANA.id, hash, label, str(R.string.wvm_status_broadcasted))
-                refreshSolana()
+                loadChain(Chain.SOLANA)
             }.onFailure {
                 message = str(R.string.wvm_broadcast_solana_failed, it.message ?: "")
             }
@@ -4024,7 +3967,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 message = str(R.string.wvm_broadcast_cosmos_success, hash)
                 forwarding = null
                 addTxRecord(Chain.COSMOS.id, hash, label, str(R.string.wvm_status_broadcasted))
-                refreshCosmos()
+                loadChain(Chain.COSMOS)
             }.onFailure {
                 message = str(R.string.wvm_broadcast_cosmos_failed, it.message ?: "")
             }
@@ -4040,7 +3983,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 message = str(R.string.wvm_broadcast_xrp_success, hash)
                 forwarding = null
                 addTxRecord(Chain.XRP.id, hash, label, str(R.string.wvm_status_broadcasted))
-                refreshXrp()
+                loadChain(Chain.XRP)
             }.onFailure {
                 if (xrpRebuild != null && isExpiredTransaction(it.message)) {
                     busy = false
@@ -4088,7 +4031,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 message = str(R.string.wvm_broadcast_ton_success, hash)
                 forwarding = null
                 addTxRecord(Chain.TON.id, hash, label, str(R.string.wvm_status_broadcasted))
-                refreshTon()
+                loadChain(Chain.TON)
                 pending?.let { respondTonConnect(it, signature) }
             }.onFailure {
                 if (pending == null && tonRebuild != null && isExpiredTransaction(it.message)) {
@@ -4134,11 +4077,19 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         dappSignature = null
     }
 
+    private var pendingWalletLink: kotlinx.coroutines.Job? = null
+
     /** 统一处理浏览器深链：WalletConnect 配对或 TON Connect 连接。 */
     fun handleDeepLink(uri: String) {
+        pendingWalletLink?.cancel()
         val text = uri.trim()
         when {
-            text.startsWith("wc:", ignoreCase = true) -> pairWalletConnect(text) { }
+            text.startsWith("wc:", ignoreCase = true) -> {
+                pendingWalletLink = viewModelScope.launch {
+                    if (WalletConnectManager.awaitReady()) pairWalletConnect(text) { }
+                    else message = wcStatusDetail ?: str(R.string.wvm_wc_not_initialized)
+                }
+            }
             TonConnectLinks.isTonConnect(text) -> connectTon(text) { }
             else -> message = str(R.string.wvm_tc_invalid_link)
         }
@@ -4543,23 +4494,32 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         return tx
     }
 
+    private fun clearWalletSnapshot() {
+        openToken++
+        syncing = false
+        loading = false
+        lastSynced = null
+        feeRequest++
+        suggestedFeeRate = null
+        balanceSat = null
+        transactions = emptyList()
+        receiveAddress = null
+        receiveIndex = 0
+    }
+
     private fun open(id: String) {
         val config = wallets.firstOrNull { it.id == id } ?: return
+        clearWalletSnapshot()
+        val token = openToken
         if (config.isAddressOnly) {
             wallet?.close()
             wallet = null
-            loading = false
-            lastSynced = null
             receiveAddress = config.watchedAddress
-            receiveIndex = 0
-            balanceSat = 0L
-            transactions = emptyList()
             pendingCreate?.invoke(true)
             pendingCreate = null
             sync()
             return
         }
-        val token = ++openToken
         loading = true
         viewModelScope.launch {
             val opened = withContext(Dispatchers.IO) {
@@ -4587,8 +4547,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun loadLocal() {
+    private fun loadLocal(syncedAt: Long? = null) {
         val current = wallet ?: return
+        val read = ++localRead
         viewModelScope.launch {
             val index = store.receiveIndex(current.config.id)
             val result = withContext(Dispatchers.IO) {
@@ -4602,11 +4563,15 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             }
+            if (wallet !== current || read != localRead) return@launch
             result.onSuccess {
-                balanceSat = it.balance
+                if (syncedAt != null) lastSynced = syncedAt
+                balanceSat = knownBtcBalance(it.balance, it.transactions.isNotEmpty(), lastSynced != null)
                 transactions = it.transactions
-                receiveAddress = it.address
-                receiveIndex = it.index
+                if (it.index >= receiveIndex) {
+                    receiveAddress = it.address
+                    receiveIndex = it.index
+                }
             }.onFailure {
                 message = str(R.string.wvm_read_wallet_failed, it.message ?: "")
             }

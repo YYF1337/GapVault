@@ -74,6 +74,7 @@
     <string name="watch_address_copied">Address copied</string>
     <string name="watch_broadcast_recap">Amount %1$s BTC → %2$s</string>
     <string name="watch_amount_btc">Amount (BTC)</string>
+    <string name="watch_invalid_btc_fee_rate">Enter a whole fee rate from 1 to 1,000 sat/vB or fetch a suggestion.</string>
     <string name="watch_fee_rate">Fee rate (sat/vB)</string>
     <string name="watch_build_psbt">Build unsigned PSBT</string>
     <string name="watch_change_note">Change returns automatically to this wallet\'s change chain; the fee is determined by the fee rate and transaction size.</string>
@@ -97,7 +98,7 @@
     <string name="watch_tx_generated_message">Unsigned transaction built: %1$s BTC to %2$s.</string>
     <string name="watch_tx_generated_hint">Tap below to show the QR code and sign it with the cold device.</string>
     <string name="watch_wc_project_id">WalletConnect Project ID</string>
-    <string name="watch_wc_project_hint">Enter the Project ID from WalletConnect Cloud; restart the app after saving.</string>
+    <string name="watch_wc_project_hint">The first WalletConnect Project ID takes effect immediately. Restart the app to switch projects.</string>
     <string name="watch_save_wc_project">Save Project ID</string>
     <string name="watch_tron_resources">TRON resources &amp; governance</string>
     <string name="watch_tron_bandwidth">Bandwidth available</string>

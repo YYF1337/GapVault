@@ -211,6 +211,7 @@
     <string name="wvm_wc_respond_failed">回传签名失败</string>
     <string name="wvm_wc_respond_error_failed">回传错误失败</string>
     <string name="wvm_wc_disconnect_failed">断开失败</string>
+    <string name="wvm_wc_project_id_applied">已保存 WalletConnect Project ID</string>
     <string name="wvm_wc_project_id_saved">Project ID 已保存，重启应用后生效</string>
     <string name="wvm_invalid_vote_count">票数必须大于零</string>
     <string name="wvm_tron_unsupported_action">不支持的操作</string>
@@ -264,4 +265,5 @@
     <string name="wvm_monero_destination_invalid">Monero 收款地址无效</string>
     <string name="wvm_monero_busy">Monero 钱包正在同步，请等待完成</string>
     <string name="wvm_monero_integrated_unsupported">暂不支持 Monero 集成地址</string>
+    <string name="wvm_evm_wrong_network">节点与所选 EVM 网络不一致。请检查网络或清空自定义节点。</string>
 </resources>

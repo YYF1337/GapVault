@@ -131,7 +131,7 @@ class SeedMaterialTest {
 
     private fun scriptOf(address: String, network: BtcNetwork): ByteArray =
         org.bitcoindevkit.Address(address, network.bdk).scriptPubkey()
-            .toBytes().map { it.toByte() }.toByteArray()
+            .toBytes()
 
     @Test
     fun `缺少派生指纹时按输入脚本匹配`() {

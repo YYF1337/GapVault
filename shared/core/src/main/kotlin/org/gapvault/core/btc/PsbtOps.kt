@@ -1,6 +1,7 @@
 package org.gapvault.core.btc
 
 import org.bitcoindevkit.Psbt
+import org.bitcoindevkit.Transaction
 import org.gapvault.core.chain.Hashes
 
 /**
@@ -16,9 +17,7 @@ object PsbtOps {
         var merged = Psbt(psbtBase64.first())
         try {
             for (index in 1 until psbtBase64.size) {
-                val next = Psbt(psbtBase64[index])
-                val combined = merged.combine(next)
-                next.close()
+                val combined = Psbt(psbtBase64[index]).use { merged.combine(it) }
                 merged.close()
                 merged = combined
             }
@@ -33,8 +32,10 @@ object PsbtOps {
         val psbt = Psbt(psbtBase64)
         try {
             val result = psbt.finalize()
-            require(result.couldFinalize) { "PSBT 签名不足，无法完成" }
-            return result.psbt.serialize()
+            return result.psbt.use {
+                require(result.couldFinalize) { "PSBT 签名不足，无法完成" }
+                it.serialize()
+            }
         } finally {
             psbt.close()
         }
@@ -44,7 +45,7 @@ object PsbtOps {
     fun extractTransaction(psbtBase64: String): String {
         val psbt = Psbt(psbtBase64)
         try {
-            return psbt.extractTx().serialize().toHex()
+            return psbt.extractTx().use { it.serialize().toHex() }
         } finally {
             psbt.close()
         }
@@ -55,27 +56,21 @@ object PsbtOps {
         val psbt = Psbt(psbtBase64)
         try {
             val result = psbt.finalize()
-            if (!result.couldFinalize) return null
-            val finalized = result.psbt
-            try {
-                return finalized.extractTx().serialize().toHex()
-            } finally {
-                finalized.close()
+            return result.psbt.use { finalized ->
+                if (!result.couldFinalize) return null
+                finalized.extractTx().use { it.serialize().toHex() }
             }
         } finally {
             psbt.close()
         }
     }
 
-    /** 计算原始交易 txid：双重 SHA-256 后反序。 */
+    /** BDK 按 Bitcoin 交易格式计算 txid，隔离见证数据只参与 wtxid。 */
     fun txidOfTransactionHex(txHex: String): String =
-        Hashes.bytesToHex(Hashes.doubleSha256(hexToBytes(txHex)).reversedArray())
+        Transaction(Hashes.hexToBytes(txHex)).use { tx ->
+            tx.computeTxid().use { it.toString() }
+        }
 
     private fun List<UByte>.toHex(): String =
         joinToString("") { it.toString(16).padStart(2, '0') }
-
-    private fun hexToBytes(hex: String): ByteArray =
-        ByteArray(hex.length / 2) { index ->
-            hex.substring(index * 2, index * 2 + 2).toInt(16).toByte()
-        }
 }

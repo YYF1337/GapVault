@@ -2,20 +2,28 @@ name: build
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Sign and publish both APKs from main
+        type: boolean
+        default: false
   push:
   pull_request:
 
-# 发布 Release 需要写 contents（创建 tag / 上传资产）。
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       # 所有第三方 actions 固定到完整 commit SHA，由 Dependabot 负责升级。
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
@@ -32,23 +40,23 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-34" "platforms;android-35" \
-            "build-tools;34.0.0" "build-tools;35.0.0"
+            "build-tools;34.0.0" "build-tools;35.0.0" "build-tools;36.0.0"
 
-      # Monero 原生库由独立工作流构建；存在最近一次成功产物时自动带入 APK。
-      # 未构建过原生库时跳过，两端仍可编译，Monero 入口显示原生库不可用。
-      - name: Fetch Monero native libraries
-        continue-on-error: true
+      - name: Test Monero artifact selection
+        run: bash .github/scripts/test-fetch-monero.sh
+
+      # 两个 ABI 必须来自同一次 main 构建，且原生源码和构建流程没有变化。
+      - name: Fetch matching Monero native libraries
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          for abi in arm64-v8a armeabi-v7a; do
-            gh run download --repo "$GITHUB_REPOSITORY" \
-              --workflow monero-native.yml --name "monero-native-$abi" \
-              --dir "native/monero/out/$abi" || true
-          done
+          PUBLISH: ${{ inputs.publish && 'true' || 'false' }}
+        run: bash .github/scripts/fetch-monero.sh
 
       - name: Core tests
         run: ./gradlew :shared:core:test :app-cold:testDebugUnitTest :app-view:testDebugUnitTest --no-daemon
+
+      - name: Compile instrumented tests
+        run: ./gradlew :app-cold:compileDebugAndroidTestKotlin :app-view:compileDebugAndroidTestKotlin --no-daemon
 
       - name: Android lint
         run: ./gradlew :app-cold:lintDebug :app-view:lintDebug --no-daemon
@@ -59,9 +67,21 @@ jobs:
       - name: Build view app
         run: ./gradlew :app-view:assembleDebug --no-daemon
 
-      # release 变体使用 debug 签名（CI 无发布密钥库），作为 Release 资产来源。
       - name: Build release variants
-        run: ./gradlew :app-cold:assembleRelease :app-view:assembleRelease --no-daemon
+        # Avoid running two R8 optimizers at once on a hosted runner.
+        run: |
+          ./gradlew --no-daemon --no-parallel --max-workers=2 \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            -Dorg.gradle.jvmargs='-Xmx4608m -XX:ReservedCodeCacheSize=640m -Dfile.encoding=UTF-8' \
+            :app-cold:assembleRelease :app-view:assembleRelease
+
+      - name: Check final APKs and 16 KB alignment
+        run: |
+          for app in cold view; do
+            for apk in app-"$app"/build/outputs/apk/{debug,release}/*.apk; do
+              bash .github/scripts/verify-apk.sh "$app" "$apk"
+            done
+          done
 
       - name: Upload APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -70,29 +90,42 @@ jobs:
           path: |
             app-cold/build/outputs/apk/**/*.apk
             app-view/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 7
 
-      # 构建成功后自动发布 GitHub Release：tag 与标题用最新提交的短 SHA，
-      # 不使用版本号；同 SHA 重跑则覆盖资产。PR 与非 main 分支只做校验不发布。
-      - name: Publish release (commit SHA)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download this run's APKs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${GITHUB_SHA::7}"
-          STAGE="${RUNNER_TEMP}/release"
-          mkdir -p "$STAGE"
-          cp app-cold/build/outputs/apk/release/app-cold-release.apk \
-            "$STAGE/GapVault-cold-$TAG.apk"
-          cp app-view/build/outputs/apk/release/app-view-release.apk \
-            "$STAGE/GapVault-view-$TAG.apk"
-          NOTES=$(printf 'Automated build of commit `%s`.\n\n- %s' \
-            "$GITHUB_SHA" "$(git log -1 --pretty=%s)")
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$STAGE"/* --clobber \
-              --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$TAG" "$STAGE"/* \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "$TAG" \
-              --notes "$NOTES"
-          fi
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name apks --dir inputs
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+
+      - name: Sign and verify both APKs
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
+        run: bash .github/scripts/sign-release.sh inputs dist
+
+      - name: Publish verified APKs and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${GITHUB_SHA:0:12}" dist/* --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --generate-notes

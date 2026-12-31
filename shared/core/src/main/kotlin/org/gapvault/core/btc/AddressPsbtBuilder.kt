@@ -100,8 +100,6 @@ object AddressPsbtBuilder {
     private fun scriptOf(address: String): ByteArray =
         Address(address, BtcNetwork.MAINNET.bdk).scriptPubkey()
             .toBytes()
-            .map { it.toByte() }
-            .toByteArray()
 
     private fun unsignedTx(
         utxos: List<Utxo>,

@@ -25,8 +25,8 @@
 -dontwarn com.sun.jna.**
 
 # WalletConnect SDK：协议消息反射与序列化。
--keep class com.walletconnect.** { *; }
--dontwarn com.walletconnect.**
+-keep class com.reown.** { *; }
+-dontwarn com.reown.**
 
 # 保留枚举序列化相关的默认行为。
 -keepclassmembers enum * {

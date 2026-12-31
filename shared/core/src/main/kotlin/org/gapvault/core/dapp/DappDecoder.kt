@@ -488,7 +488,7 @@ object DappDecoder {
             }
         }
 
-        fields += DappField("签名支持", "TON Connect 尚未接入，仅展示")
+        fields += DappField("签名支持", "原始消息仅供展示，请通过观察端的 TON Connect 会话提交转账")
         return DappRequest(
             protocol = DappProtocol.TON_CONNECT,
             method = DappMethod.SEND_TRANSACTION,
@@ -944,23 +944,6 @@ object DappDecoder {
                 if ((review.amount.toLongOrNull() ?: 0L) > 1_000_000L) {
                     risks += DappRisk.HIGH_VALUE
                 }
-            }
-            is DappSignPayload.XrpPaymentRequest -> {
-                val review = payload.review
-                chainName = "XRP Ledger"
-                chainId = "xrpl:mainnet"
-                from = review.account
-                to = review.destination
-                amount = "${formatUnits(review.amountDrops, 6)} XRP"
-                fields += DappField("网络", "XRP Ledger 主网")
-                fields += DappField("发送方", review.account, mono = true)
-                fields += DappField("接收方", review.destination, mono = true)
-                fields += DappField("金额", amount)
-                fields += DappField("手续费", "${review.feeDrops} drops")
-                fields += DappField("Sequence", review.sequence.toString())
-                fields += DappField("LastLedgerSequence", review.lastLedgerSequence.toString())
-                review.destinationTag?.let { fields += DappField("目的标签", it.toString()) }
-                if (review.amountDrops > 1_000_000L) risks += DappRisk.HIGH_VALUE
             }
             is DappSignPayload.XrpPaymentRequest -> {
                 val review = payload.review

@@ -8,6 +8,7 @@ import org.gapvault.core.btc.MultisigDescriptor
 import org.gapvault.core.btc.ScriptType
 import org.gapvault.core.chain.Chain
 import org.gapvault.core.chain.ChainAccount
+import org.gapvault.core.chain.ChainAddresses
 import org.gapvault.core.chain.ImportedAccount
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -179,7 +180,7 @@ internal object WatchConfigCodec {
                     parts[1],
                     parts[2].ifBlank { "imported" },
                     publicKeyHex = parts.getOrNull(3).orEmpty()
-                )
+                ).let(ChainAddresses::upgradeLegacyAddress)
             }.getOrNull()
         }
 }
@@ -208,7 +209,7 @@ internal object WatchAccountCodec {
                         parts[3],
                         parts[4].ifBlank { "imported" },
                         publicKeyHex = parts.getOrNull(5).orEmpty()
-                    )
+                    ).let(ChainAddresses::upgradeLegacyAddress)
                 )
             }.getOrNull()
         }.toList()

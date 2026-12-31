@@ -18,11 +18,13 @@ GapVault 是轻量 Android 冷钱包，旨在支持不同网络的生态，兼�
 | XRP | Payment、TrustSet、NFTokenAcceptOffer、Escrow | RPC 余额、手续费 | NFT 报价、托管创建/执行/取消 |
 | TON | V4R2 外部消息、Jetton 转账、TEP-62 NFT 转移 | Toncenter 余额、Jetton 持仓、自动拉取 NFT 列表（含 Telegram 用户名与礼物） | StateInit、seqno、BOC 编解码、NFT 转移卡片 |
 | Litecoin、Dogecoin、Bitcoin Cash、Zcash | UTXO 原生转账 | Esplora 余额、UTXO | BCH CashAddr、ZEC v5 与 ZIP-244、透明地址与统一地址解析 |
-| Stellar、NEAR、Sui、Aptos | 无 | NEAR、Sui、Aptos 余额 | 地址派生与只读查询 |
-| Filecoin、CKB、Cardano、Substrate、Hedera | 无 | 地址 | 地址派生与导入 |
-| Monero | 无 | monero-lws 余额与历史 | 官方 25 词导入、25 词与 view key 导出、子地址派生、view-only 查询 |
+| Stellar、NEAR、Sui、Aptos、Filecoin、Hedera | 无 | 主网原生币余额 | 只读查询，Hedera 使用导入的账户 ID |
+| CKB、Cardano、Substrate | 无 | 地址 | 地址派生与导入 |
+| Monero | wallet2 离线签名 | monero-lws 余额与历史、wallet2 观察钱包同步及未签名交易构造 | 官方 25 词导入、25 词与 view key 导出、子地址派生、GVM1/GVM2 二维码交换与广播 |
 
 EVM 网络：Ethereum、BNB Smart Chain、Polygon、Arbitrum One、Optimism、Base、Avalanche C-Chain、zkSync Era、Linea、Scroll、Blast、Mantle、opBNB、Cronos、Ethereum Classic、Monad、Plasma、Ink、X Layer、Hyperliquid。
+
+从 0.1.0 升级后，使用 Filecoin 和 CKB 收款前请在冷端重新核对地址。冷端已改用标准 f1 和 RFC 0021 完整地址。旧观察记录如不含公钥，请从更新后的冷端重新导入。余额未同步表示节点尚未确认数值。自定义 EVM 节点必须与所选网络一致。
 
 ## 组成
 
@@ -35,7 +37,7 @@ EVM 网络：Ethereum、BNB Smart Chain、Polygon、Arbitrum One、Optimism、Ba
 
 ## 快速开始
 
-环境：JDK 17、Android SDK 35。
+构建环境需要 JDK 17、Android SDK 35 和 Build Tools 36.0.0。
 
 ```bash
 ./gradlew :shared:core:test
@@ -50,7 +52,9 @@ app-cold/build/outputs/apk/debug/app-cold-debug.apk
 app-view/build/outputs/apk/debug/app-view-debug.apk
 ```
 
-`local.properties` 写入 `sdk.dir`。观察端从 `local.properties` 或环境变量读取 `WALLETCONNECT_PROJECT_ID`；留空时 WalletConnect 不可用。
+在 `local.properties` 写入 `sdk.dir`。首次在观察端设置 WalletConnect Project ID 后立即生效，切换项目时需重启应用。也可在 `local.properties` 或构建环境中配置 `WALLETCONNECT_PROJECT_ID`。升级到 WalletKit 后，已有会话可能需要重新配对。
+
+本地构建可不包含 Monero wallet2。如需对应功能，请先在 Linux 上用 `bash native/monero/build.sh <abi>` 构建目标 ARM 设备的原生库，再打包 APK。详见[发布检查](CONTRIBUTING.md#github-releases)。
 
 ## 使用流程
 
@@ -65,12 +69,12 @@ dApp 请求使用 `GVD1`、`GVS1` 信封。冷端完整解码交易后展示字�
 
 ## 安全设计
 
-- 冷端 APK 不声明 `INTERNET` 权限。`verifyNoInternetPermission` 检查 debug 与 release 合并清单，发现该权限时构建失败。
+- 冷端 APK 不声明 `INTERNET` 权限。`verifyNoInternetPermission` 检查 debug 与 release 合并清单，发现联网或读取网络状态权限时构建失败。
 - 保险库使用随机 256 位 DEK 与 AES-256-GCM。DEK 由 Android Keystore 密钥和 Argon2id 口令密钥分别包装。
 - 助记词、私钥和 DEK 以字节数组驻留，锁定、切后台和进程退出时清零。
 - 签名前完整解码 PSBT 或链上请求，核对收款地址、金额、找零与手续费。风险项需显式确认，未知请求进入独立风险页。
-- Activity 启用 `FLAG_SECURE`。剪贴板内容 60 秒后自动清除。
-- 敏感操作需要自定义密码与生物识别或设备密码。授权令牌绑定操作、一次性使用、有效期 2 分钟。
+- Activity 启用 `FLAG_SECURE`。复制 60 秒后，若系统仍允许访问且剪贴板内容未被替换，应用会尝试清除本次复制的内容。
+- 敏感操作需要自定义密码与生物识别或设备密码。没有可用第二因素时，需要显式确认风险。授权令牌绑定操作、一次性使用、有效期 2 分钟。
 
 ## 文档
 
@@ -88,9 +92,9 @@ dApp 请求使用 `GVD1`、`GVS1` 信封。冷端完整解码交易后展示字�
 ./gradlew :app-cold:lintDebug :app-view:lintDebug
 ```
 
-CI 执行核心测试、两端单测、Android lint、debug 与 release 构建、权限校验和 Gradle Wrapper 校验，配置见 `.github/workflows/build.yml`。仪器测试位于 `app-cold/src/androidTest/`，需要设备或模拟器。
+CI 执行核心测试、两端单测、Android lint、debug 与 release 构建、权限校验和 Gradle Wrapper 校验，配置见 `.github/workflows/build.yml`。CI 还会编译两端设备测试。请在没有现存保险库的专用设备或模拟器上运行。
 
-构建、测试与提交约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+未配置密钥库的 Release 构建会生成未签名 APK。签名、发布、测试与提交约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 状态
 
